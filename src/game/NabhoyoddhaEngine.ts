@@ -328,7 +328,10 @@ export class NabhoyoddhaEngine {
   private fpsAccum = 0;
   private fpsFrames = 0;
   private currentFps = 60;
-  private autoScaleDpr = 1.5;
+  private readonly isMobileDevice =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768);
+  private autoScaleDpr = this.isMobileDevice ? 1.25 : 1.5;
   private uiTimer = 0;
   private simTime = 0;
   private prevGateDist = Infinity;
@@ -885,11 +888,13 @@ export class NabhoyoddhaEngine {
     if (this.fpsAccum >= 0.75) {
       this.currentFps = Math.round(this.fpsFrames / this.fpsAccum);
       if (this.settings.preset === 'automatic') {
-        if (this.currentFps < 36 && this.autoScaleDpr > 1.0) {
-          this.autoScaleDpr = Math.max(1.0, this.autoScaleDpr - 0.25);
+        const minDpr = this.isMobileDevice ? 0.85 : 1.0;
+        const maxAutoDpr = this.isMobileDevice ? 1.4 : 1.75;
+        if (this.currentFps < 36 && this.autoScaleDpr > minDpr) {
+          this.autoScaleDpr = Math.max(minDpr, this.autoScaleDpr - 0.2);
           this.handleResize();
-        } else if (this.currentFps > 55 && this.autoScaleDpr < 1.75) {
-          this.autoScaleDpr = Math.min(1.75, this.autoScaleDpr + 0.15);
+        } else if (this.currentFps > 55 && this.autoScaleDpr < maxAutoDpr) {
+          this.autoScaleDpr = Math.min(maxAutoDpr, this.autoScaleDpr + 0.1);
           this.handleResize();
         }
       }

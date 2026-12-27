@@ -408,7 +408,22 @@ export const SettingsPage: React.FC = () => {
                     <Slider label="Touch Controls Opacity" value={draft.controls.touchOpacity} min={0.35} max={1.0} step={0.05} onChange={(v) => patch('controls', { touchOpacity: v })} />
                     <Toggle label="Invert Pitch" checked={draft.controls.invertPitch} onChange={(v) => patch('controls', { invertPitch: v })} />
                     <Toggle label="Left-Handed Touch Layout" checked={draft.controls.leftHanded} onChange={(v) => patch('controls', { leftHanded: v })} />
-                    <Toggle label="Mobile Gyroscope Tilt" checked={draft.controls.gyroscope} onChange={(v) => patch('controls', { gyroscope: v })} />
+                    <Toggle
+                      label="Mobile Gyroscope Tilt"
+                      checked={draft.controls.gyroscope}
+                      onChange={(v) => {
+                        if (v) {
+                          const reqPerm = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })?.requestPermission;
+                          if (typeof reqPerm === 'function') {
+                            void reqPerm().then((res) => {
+                              patch('controls', { gyroscope: res === 'granted' });
+                            }).catch(() => patch('controls', { gyroscope: false }));
+                            return;
+                          }
+                        }
+                        patch('controls', { gyroscope: v });
+                      }}
+                    />
                     <Toggle label="Haptic / Rumble Feedback" checked={draft.controls.hapticFeedback} onChange={(v) => patch('controls', { hapticFeedback: v })} />
                   </div>
 
