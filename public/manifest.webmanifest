@@ -1,0 +1,19 @@
+{
+  "name": "NABHOYODDHA — नभोयोद्धा",
+  "short_name": "NABHOYODDHA",
+  "description": "3D Arcade Fighter Jet Simulator across the 48x48 km Nila Coast by SKYROOT Gaming Technology.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#040810",
+  "theme_color": "#071321",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/icons/icon-512.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}

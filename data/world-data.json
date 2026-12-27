@@ -1,0 +1,32 @@
+{
+  "title": "NABHOYODDHA | नभोयोद्धा",
+  "studio": "SKYROOT Gaming Technology",
+  "developer": "Ranjeet Kumar",
+  "world": {
+    "name": "The Nila Coast",
+    "sizeKm": 48,
+    "sizeMeters": 48000,
+    "gridCells": 6,
+    "cellSizeKm": 8,
+    "origin": "northwest-corner"
+  },
+  "waypoints": [
+    { "id": "01", "name": "Vayu Field", "grid": "B5", "xKm": 11.20, "zKm": 35.68, "gateAglM": 260, "feature": "Spawn and reset" },
+    { "id": "02", "name": "Setu Bridge", "grid": "C5", "xKm": 19.68, "zKm": 35.68, "gateAglM": 240, "feature": "Twin spans" },
+    { "id": "03", "name": "Maya City", "grid": "D4", "xKm": 28.40, "zKm": 29.12, "gateAglM": 320, "feature": "Harbour skyline" },
+    { "id": "04", "name": "Varna Bay", "grid": "E4", "xKm": 37.28, "zKm": 27.68, "gateAglM": 260, "feature": "Open water" },
+    { "id": "05", "name": "Tara Isles", "grid": "F5", "xKm": 43.60, "zKm": 36.40, "gateAglM": 250, "feature": "Island chain" },
+    { "id": "06", "name": "Deep Beacon", "grid": "D6", "xKm": 28.40, "zKm": 44.40, "gateAglM": 250, "feature": "Light tower" },
+    { "id": "07", "name": "Aranya Wood", "grid": "B3", "xKm": 12.16, "zKm": 20.88, "gateAglM": 260, "feature": "Forest canopy" },
+    { "id": "08", "name": "Rudra Bend", "grid": "C3", "xKm": 19.60, "zKm": 18.88, "gateAglM": 250, "feature": "River turn" },
+    { "id": "09", "name": "Jal Falls", "grid": "D3", "xKm": 27.44, "zKm": 21.04, "gateAglM": 270, "feature": "Waterfall" },
+    { "id": "10", "name": "Shaila Pass", "grid": "D2", "xKm": 28.64, "zKm": 10.48, "gateAglM": 290, "feature": "Saddle" },
+    { "id": "11", "name": "Hima Peak", "grid": "B1", "xKm": 12.16, "zKm": 4.32, "gateAglM": 320, "feature": "Snow ridge" },
+    { "id": "12", "name": "Surya Cliffs", "grid": "E2", "xKm": 37.12, "zKm": 12.80, "gateAglM": 270, "feature": "Cliff edge" }
+  ],
+  "routes": [
+    { "id": "first-circuit", "name": "First Circuit", "distanceKm": 37.8, "sequence": ["01", "02", "03", "01"] },
+    { "id": "ridge-climb", "name": "Ridge Climb", "distanceKm": 58.9, "sequence": ["01", "07", "08", "09", "10", "11"] },
+    { "id": "island-relay", "name": "Island Relay", "distanceKm": 80.6, "sequence": ["03", "12", "04", "05", "06", "01"] }
+  ]
+}

@@ -1,0 +1,600 @@
+rules_version = '2';
+
+// ============================================================================
+// IMPORTANT: SHARED FIREBASE PROJECT SAFETY NOTICE
+// ============================================================================
+// Firebase Project: student-placement-system-e4845
+//
+// WARNING: This Firebase project ALSO hosts an existing Student Placement
+// System application. DO NOT blindly overwrite your deployed Firestore rules
+// with this standalone file!
+//
+// When integrating into production:
+//   1. Review this file carefully (it is provided for review — NOT deployed).
+//   2. MERGE the helper functions (or namespace them) and the
+//      `match /games/nabhoyoddha/players/{uid}` block into your existing
+//      deployed `firestore.rules` file so existing placement rules remain
+//      completely intact and unaffected.
+//   3. All NABHOYODDHA data is strictly scoped under `/games/nabhoyoddha/...`
+//      and never touches or overlaps any top-level placement collections.
+// ============================================================================
+
+// ============================================================================
+// Assumed Data Model (Strictly Scoped to /games/nabhoyoddha/...)
+// ============================================================================
+//
+// 1. Collection: games/nabhoyoddha/players
+//    Document ID: {uid} (must equal request.auth.uid)
+//    Fields:
+//      - uid: string (optional, if present must equal {uid} and request.auth.uid; immutable)
+//      - callsign: string (required, 2..24 chars, non-blank after trim)
+//      - avatarId: string (required, 1..64 chars, non-blank)
+//      - rank: string (required, 1..48 chars, non-blank)
+//      - level: int (required, 1..10000)
+//      - xp: int (required, 0..1000000000)
+//      - totalFlights: int (required, 0..10000000)
+//      - totalDistance: number (required, finite, 0..1000000000)
+//      - totalFlightTime: number (required, finite, 0..1000000000)
+//      - completedMissions: int (required, 0..1000000)
+//      - selectedAircraft: string (required, 1..64 chars, non-blank)
+//      - selectedLivery: string (required, 1..64 chars, non-blank)
+//      - createdAt: timestamp (required, recent on create, immutable on update)
+//      - updatedAt: timestamp (required, recent on create, monotonic <= request.time on update)
+//      - lastLogin: timestamp (required, recent on create, monotonic <= request.time on update)
+//      - FORBIDDEN: password, passwordHash, passcode, pin, secret, token, role, roles, isAdmin, admin
+//
+// 2. Subcollection: games/nabhoyoddha/players/{uid}/settings
+//    Document ID: {settingId} (must be in ['general', 'graphics', 'controls'])
+//    Fields:
+//      - Map bounded to 1..24 top-level keys; no forbidden auth/privilege keys.
+//      - Known UserSettings fields validated when present (preset, invertPitch,
+//        sensitivity, deadZone, flightAssist, cameraShake, motionBlur,
+//        fixedBoostFov, tiltSteering, showRouteMarkers, portraitFraming, audio map).
+//      - Optional uid (immutable), createdAt (immutable once set), updatedAt.
+//
+// 3. Subcollection: games/nabhoyoddha/players/{uid}/flights
+//    Document ID: {flightId} (1..128 chars)
+//    Operations: owner read, create, update (delete denied to preserve flight log integrity)
+//    Fields:
+//      - missionId: string (required, 1..64 chars, non-blank, immutable on update)
+//      - durationSec: number (required, finite, 0..86400)
+//      - distanceKm: number (required, finite, 0..100000)
+//      - maxSpeedKmh: number (required, finite, 0..20000)
+//      - stuntScore: number (required, finite, 0..10000000)
+//      - penaltiesSec: number (required, finite, 0..86400)
+//      - Optional: uid (immutable), routeId, modeId, aircraftId, liveryId,
+//        cleanRun (bool), completed (bool), missedGates (int), gatesCleared (int),
+//        stars (int 0..5), xpEarned (int), createdAt (immutable), updatedAt, completedAt.
+//
+// 4. Subcollection: games/nabhoyoddha/players/{uid}/achievements
+//    Document ID: {achievementId} (1..64 chars)
+//    Operations: owner read, create, update (delete denied to prevent delete-and-reclaim tampering)
+//    Fields:
+//      - xpReward: int (required, bounded 0..5000, immutable on update)
+//      - Optional: uid (immutable), id/achievementId (must match {achievementId}, immutable),
+//        title, description, unlocked (bool, cannot revert true->false),
+//        claimed (bool, cannot revert true->false), progress (monotonic >= previous),
+//        target (number > 0), unlockedAt (immutable once set), createdAt (immutable), updatedAt.
+//
+// 5. Subcollection: games/nabhoyoddha/players/{uid}/progress
+//    Document ID: {missionId} (1..64 chars)
+//    Operations: owner read, create, update, delete
+//    Fields:
+//      - Map bounded to 1..24 keys from allowed mission stats schema:
+//        uid (immutable), missionId (must match {missionId}, immutable), routeId,
+//        completed, unlocked, attempts, completions, cleanRuns, canyonCleanRuns,
+//        formationCompleted, bestTimeSec (number or null), bestTimeTrialSec (number or null),
+//        bestScore, highScore, bestStars (0..5), stars (0..5), bestDistanceKm,
+//        totalTimeSec, bestGatesCleared, lastStatus, status, createdAt (immutable),
+//        updatedAt, lastPlayedAt.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================================
+    // Helper Functions
+    // ========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged(userId) {
+      return !('uid' in request.resource.data) ||
+             (request.resource.data.uid is string &&
+              request.resource.data.uid == userId &&
+              request.resource.data.uid == request.auth.uid);
+    }
+
+    function uidNotModified() {
+      return (!('uid' in resource.data) &&
+              (!('uid' in request.resource.data) ||
+               (request.resource.data.uid is string &&
+                request.resource.data.uid == request.auth.uid))) ||
+             (('uid' in resource.data) &&
+              ('uid' in request.resource.data) &&
+              request.resource.data.uid == resource.data.uid);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function hasNoForbiddenAuthFields(data) {
+      return !data.keys().hasAny([
+        'password',
+        'passwordHash',
+        'passcode',
+        'pin',
+        'secret',
+        'token',
+        'role',
+        'roles',
+        'isAdmin',
+        'admin'
+      ]);
+    }
+
+    function isValidStringLen(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNonBlankString(val, minLen, maxLen) {
+      return val is string &&
+             val.size() >= minLen &&
+             val.size() <= maxLen &&
+             val.trim().size() >= minLen;
+    }
+
+    function isFiniteIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isFiniteNonNegInt(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    // In CEL, NaN fails (>= 0) and +/-Infinity fails (<= maxVal), guaranteeing finite values.
+    function isFiniteNonNegNumber(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isFiniteNumberRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isRecentTimestamp(ts) {
+      return ts is timestamp &&
+             ts <= request.time &&
+             ts >= request.time - duration.value(5, 'm');
+    }
+
+    function isValidTimestampUpdate(newTs, prevTs) {
+      return newTs is timestamp &&
+             newTs >= prevTs &&
+             newTs <= request.time;
+    }
+
+    // ========================================================================
+    // Domain Validators
+    // ========================================================================
+
+    function isValidPlayerProfile(data, uid) {
+      let allowedFields = [
+        'uid',
+        'callsign',
+        'avatarId',
+        'rank',
+        'level',
+        'xp',
+        'totalFlights',
+        'totalDistance',
+        'totalFlightTime',
+        'completedMissions',
+        'selectedAircraft',
+        'selectedLivery',
+        'createdAt',
+        'updatedAt',
+        'lastLogin'
+      ];
+      let requiredFields = [
+        'callsign',
+        'avatarId',
+        'rank',
+        'level',
+        'xp',
+        'totalFlights',
+        'totalDistance',
+        'totalFlightTime',
+        'completedMissions',
+        'selectedAircraft',
+        'selectedLivery',
+        'createdAt',
+        'updatedAt',
+        'lastLogin'
+      ];
+
+      return data is map &&
+             hasOnlyAllowedFields(data, allowedFields) &&
+             hasRequiredFields(data, requiredFields) &&
+             hasNoForbiddenAuthFields(data) &&
+             (!('uid' in data) || (data.uid is string && data.uid == uid)) &&
+             isValidNonBlankString(data.callsign, 2, 24) &&
+             isValidNonBlankString(data.avatarId, 1, 64) &&
+             isValidNonBlankString(data.rank, 1, 48) &&
+             isFiniteIntRange(data.level, 1, 10000) &&
+             isFiniteNonNegInt(data.xp, 1000000000) &&
+             isFiniteNonNegInt(data.totalFlights, 10000000) &&
+             isFiniteNonNegNumber(data.totalDistance, 1000000000) &&
+             isFiniteNonNegNumber(data.totalFlightTime, 1000000000) &&
+             isFiniteNonNegInt(data.completedMissions, 1000000) &&
+             isValidNonBlankString(data.selectedAircraft, 1, 64) &&
+             isValidNonBlankString(data.selectedLivery, 1, 64) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.lastLogin is timestamp;
+    }
+
+    function isValidSettingId(settingId) {
+      return settingId in ['general', 'graphics', 'controls'];
+    }
+
+    function isValidAudioMap(audio) {
+      return audio is map &&
+             audio.keys().size() <= 8 &&
+             hasOnlyAllowedFields(audio, ['muted', 'engine', 'wind', 'alerts', 'master', 'music', 'sfx']) &&
+             (!('muted' in audio) || audio.muted is bool) &&
+             (!('engine' in audio) || isFiniteNumberRange(audio.engine, 0, 1)) &&
+             (!('wind' in audio) || isFiniteNumberRange(audio.wind, 0, 1)) &&
+             (!('alerts' in audio) || isFiniteNumberRange(audio.alerts, 0, 1)) &&
+             (!('master' in audio) || isFiniteNumberRange(audio.master, 0, 1)) &&
+             (!('music' in audio) || isFiniteNumberRange(audio.music, 0, 1)) &&
+             (!('sfx' in audio) || isFiniteNumberRange(audio.sfx, 0, 1));
+    }
+
+    function isValidSettingsDoc(data, uid) {
+      return data is map &&
+             data.keys().size() >= 1 &&
+             data.keys().size() <= 24 &&
+             hasNoForbiddenAuthFields(data) &&
+             (!('uid' in data) || (data.uid is string && data.uid == uid)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time)) &&
+             (!('preset' in data) || (data.preset in ['automatic', 'low', 'medium', 'high', 'ultra', 'cinematic'])) &&
+             (!('invertPitch' in data) || data.invertPitch is bool) &&
+             (!('sensitivity' in data) || isFiniteNumberRange(data.sensitivity, 0, 10)) &&
+             (!('deadZone' in data) || isFiniteNumberRange(data.deadZone, 0, 1)) &&
+             (!('flightAssist' in data) || data.flightAssist is bool) &&
+             (!('cameraShake' in data) || data.cameraShake is bool) &&
+             (!('motionBlur' in data) || data.motionBlur is bool) &&
+             (!('fixedBoostFov' in data) || data.fixedBoostFov is bool) &&
+             (!('tiltSteering' in data) || data.tiltSteering is bool) &&
+             (!('showRouteMarkers' in data) || data.showRouteMarkers is bool) &&
+             (!('portraitFraming' in data) || data.portraitFraming is bool) &&
+             (!('audio' in data) || isValidAudioMap(data.audio)) &&
+             (!('keybindings' in data) || (data.keybindings is map && data.keybindings.keys().size() <= 32)) &&
+             (!('language' in data) || isValidNonBlankString(data.language, 2, 16)) &&
+             (!('units' in data) || (data.units in ['metric', 'imperial']));
+    }
+
+    function isValidFlightDoc(data, uid) {
+      let allowedFields = [
+        'uid',
+        'missionId',
+        'routeId',
+        'modeId',
+        'aircraftId',
+        'liveryId',
+        'durationSec',
+        'distanceKm',
+        'maxSpeedKmh',
+        'stuntScore',
+        'penaltiesSec',
+        'cleanRun',
+        'completed',
+        'missedGates',
+        'gatesCleared',
+        'stars',
+        'xpEarned',
+        'createdAt',
+        'updatedAt',
+        'completedAt'
+      ];
+      let requiredFields = [
+        'missionId',
+        'durationSec',
+        'distanceKm',
+        'maxSpeedKmh',
+        'stuntScore',
+        'penaltiesSec'
+      ];
+
+      return data is map &&
+             hasOnlyAllowedFields(data, allowedFields) &&
+             hasRequiredFields(data, requiredFields) &&
+             hasNoForbiddenAuthFields(data) &&
+             (!('uid' in data) || (data.uid is string && data.uid == uid)) &&
+             isValidNonBlankString(data.missionId, 1, 64) &&
+             isFiniteNonNegNumber(data.durationSec, 86400) &&
+             isFiniteNonNegNumber(data.distanceKm, 100000) &&
+             isFiniteNonNegNumber(data.maxSpeedKmh, 20000) &&
+             isFiniteNonNegNumber(data.stuntScore, 10000000) &&
+             isFiniteNonNegNumber(data.penaltiesSec, 86400) &&
+             (!('routeId' in data) || isValidNonBlankString(data.routeId, 1, 64)) &&
+             (!('modeId' in data) || isValidNonBlankString(data.modeId, 1, 64)) &&
+             (!('aircraftId' in data) || isValidNonBlankString(data.aircraftId, 1, 64)) &&
+             (!('liveryId' in data) || isValidNonBlankString(data.liveryId, 1, 64)) &&
+             (!('cleanRun' in data) || data.cleanRun is bool) &&
+             (!('completed' in data) || data.completed is bool) &&
+             (!('missedGates' in data) || isFiniteNonNegInt(data.missedGates, 10000)) &&
+             (!('gatesCleared' in data) || isFiniteNonNegInt(data.gatesCleared, 10000)) &&
+             (!('stars' in data) || isFiniteIntRange(data.stars, 0, 5)) &&
+             (!('xpEarned' in data) || isFiniteNonNegInt(data.xpEarned, 100000)) &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+             (!('completedAt' in data) || data.completedAt is timestamp);
+    }
+
+    function isValidAchievementDoc(data, uid, achievementId) {
+      let allowedFields = [
+        'uid',
+        'id',
+        'achievementId',
+        'title',
+        'description',
+        'xpReward',
+        'unlocked',
+        'claimed',
+        'progress',
+        'target',
+        'unlockedAt',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return data is map &&
+             hasOnlyAllowedFields(data, allowedFields) &&
+             hasRequiredFields(data, ['xpReward']) &&
+             hasNoForbiddenAuthFields(data) &&
+             (!('uid' in data) || (data.uid is string && data.uid == uid)) &&
+             (!('id' in data) || (data.id is string && data.id == achievementId)) &&
+             (!('achievementId' in data) || (data.achievementId is string && data.achievementId == achievementId)) &&
+             (!('title' in data) || isValidNonBlankString(data.title, 1, 80)) &&
+             (!('description' in data) || isValidNonBlankString(data.description, 1, 240)) &&
+             isFiniteIntRange(data.xpReward, 0, 5000) &&
+             (!('unlocked' in data) || data.unlocked is bool) &&
+             (!('claimed' in data) || data.claimed is bool) &&
+             (!('progress' in data) || isFiniteNonNegNumber(data.progress, 1000000)) &&
+             (!('target' in data) || (data.target is number && data.target > 0 && data.target <= 1000000)) &&
+             (!('unlockedAt' in data) || (data.unlockedAt is timestamp && data.unlockedAt <= request.time)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isSafeAchievementUpdate(newData, oldData) {
+      return newData.xpReward == oldData.xpReward &&
+             (!('id' in oldData) ||
+              ('id' in newData && newData.id == oldData.id)) &&
+             (!('achievementId' in oldData) ||
+              ('achievementId' in newData && newData.achievementId == oldData.achievementId)) &&
+             (!('unlockedAt' in oldData) ||
+              ('unlockedAt' in newData && newData.unlockedAt == oldData.unlockedAt)) &&
+             (!('createdAt' in oldData) ||
+              ('createdAt' in newData && newData.createdAt == oldData.createdAt)) &&
+             (oldData.get('unlocked', false) == false ||
+              newData.get('unlocked', false) == true) &&
+             (oldData.get('claimed', false) == false ||
+              newData.get('claimed', false) == true) &&
+             (!('progress' in oldData) ||
+              ('progress' in newData && newData.progress >= oldData.progress));
+    }
+
+    function isValidProgressDoc(data, uid, missionId) {
+      let allowedFields = [
+        'uid',
+        'missionId',
+        'routeId',
+        'completed',
+        'unlocked',
+        'attempts',
+        'completions',
+        'cleanRuns',
+        'canyonCleanRuns',
+        'formationCompleted',
+        'bestTimeSec',
+        'bestTimeTrialSec',
+        'bestScore',
+        'highScore',
+        'bestStars',
+        'stars',
+        'bestDistanceKm',
+        'totalTimeSec',
+        'bestGatesCleared',
+        'lastStatus',
+        'status',
+        'createdAt',
+        'updatedAt',
+        'lastPlayedAt'
+      ];
+
+      return data is map &&
+             data.keys().size() >= 1 &&
+             data.keys().size() <= 24 &&
+             hasOnlyAllowedFields(data, allowedFields) &&
+             hasNoForbiddenAuthFields(data) &&
+             (!('uid' in data) || (data.uid is string && data.uid == uid)) &&
+             (!('missionId' in data) || (data.missionId is string && data.missionId == missionId)) &&
+             (!('routeId' in data) || isValidNonBlankString(data.routeId, 1, 64)) &&
+             (!('completed' in data) || data.completed is bool) &&
+             (!('unlocked' in data) || data.unlocked is bool) &&
+             (!('attempts' in data) || isFiniteNonNegInt(data.attempts, 1000000)) &&
+             (!('completions' in data) || isFiniteNonNegInt(data.completions, 1000000)) &&
+             (!('cleanRuns' in data) || isFiniteNonNegInt(data.cleanRuns, 1000000)) &&
+             (!('canyonCleanRuns' in data) || isFiniteNonNegInt(data.canyonCleanRuns, 1000000)) &&
+             (!('formationCompleted' in data) || isFiniteNonNegInt(data.formationCompleted, 1000000)) &&
+             (!('bestTimeSec' in data) || data.bestTimeSec == null || isFiniteNonNegNumber(data.bestTimeSec, 86400)) &&
+             (!('bestTimeTrialSec' in data) || data.bestTimeTrialSec == null || isFiniteNonNegNumber(data.bestTimeTrialSec, 86400)) &&
+             (!('bestScore' in data) || isFiniteNonNegNumber(data.bestScore, 10000000)) &&
+             (!('highScore' in data) || isFiniteNonNegNumber(data.highScore, 10000000)) &&
+             (!('bestStars' in data) || isFiniteIntRange(data.bestStars, 0, 5)) &&
+             (!('stars' in data) || isFiniteIntRange(data.stars, 0, 5)) &&
+             (!('bestDistanceKm' in data) || isFiniteNonNegNumber(data.bestDistanceKm, 1000000)) &&
+             (!('totalTimeSec' in data) || isFiniteNonNegNumber(data.totalTimeSec, 100000000)) &&
+             (!('bestGatesCleared' in data) || isFiniteNonNegInt(data.bestGatesCleared, 10000)) &&
+             (!('lastStatus' in data) || isValidStringLen(data.lastStatus, 0, 80)) &&
+             (!('status' in data) || isValidStringLen(data.status, 0, 40)) &&
+             (!('createdAt' in data) || (data.createdAt is timestamp && data.createdAt <= request.time)) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time)) &&
+             (!('lastPlayedAt' in data) || (data.lastPlayedAt is timestamp && data.lastPlayedAt <= request.time));
+    }
+
+    // ========================================================================
+    // NABHOYODDHA Rules (Strictly isolated under /games/nabhoyoddha/...)
+    // ========================================================================
+
+    match /games/nabhoyoddha/players/{uid} {
+      allow read: if isOwner(uid);
+
+      allow create: if isOwner(uid) &&
+                    isValidStringLen(uid, 1, 128) &&
+                    isValidPlayerProfile(request.resource.data, uid) &&
+                    uidUnchanged(uid) &&
+                    isRecentTimestamp(request.resource.data.createdAt) &&
+                    isRecentTimestamp(request.resource.data.updatedAt) &&
+                    isRecentTimestamp(request.resource.data.lastLogin);
+
+      allow update: if isOwner(uid) &&
+                    isValidPlayerProfile(request.resource.data, uid) &&
+                    uidNotModified() &&
+                    areImmutableFieldsUnchanged(['createdAt']) &&
+                    isValidTimestampUpdate(request.resource.data.updatedAt, resource.data.updatedAt) &&
+                    isValidTimestampUpdate(request.resource.data.lastLogin, resource.data.lastLogin);
+
+      // Deny client deletion of profile docs to prevent orphaned subcollections.
+      allow delete: if false;
+
+      // ----------------------------------------------------------------------
+      // Settings: general, graphics, controls
+      // ----------------------------------------------------------------------
+      match /settings/{settingId} {
+        allow read: if isOwner(uid) && isValidSettingId(settingId);
+
+        allow create: if isOwner(uid) &&
+                      isValidSettingId(settingId) &&
+                      isValidSettingsDoc(request.resource.data, uid) &&
+                      uidUnchanged(uid);
+
+        allow update: if isOwner(uid) &&
+                      isValidSettingId(settingId) &&
+                      isValidSettingsDoc(request.resource.data, uid) &&
+                      uidNotModified() &&
+                      (!('createdAt' in resource.data) ||
+                       (('createdAt' in request.resource.data) &&
+                        request.resource.data.createdAt == resource.data.createdAt));
+
+        allow delete: if isOwner(uid) && isValidSettingId(settingId);
+      }
+
+      // ----------------------------------------------------------------------
+      // Flight Logs: owner read/create/update (no client delete)
+      // ----------------------------------------------------------------------
+      match /flights/{flightId} {
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid) &&
+                      isValidStringLen(flightId, 1, 128) &&
+                      isValidFlightDoc(request.resource.data, uid) &&
+                      uidUnchanged(uid) &&
+                      (!('createdAt' in request.resource.data) ||
+                       isRecentTimestamp(request.resource.data.createdAt)) &&
+                      (!('updatedAt' in request.resource.data) ||
+                       isRecentTimestamp(request.resource.data.updatedAt)) &&
+                      (!('completedAt' in request.resource.data) ||
+                       request.resource.data.completedAt <= request.time);
+
+        allow update: if isOwner(uid) &&
+                      isValidFlightDoc(request.resource.data, uid) &&
+                      uidNotModified() &&
+                      areImmutableFieldsUnchanged(['missionId']) &&
+                      (!('createdAt' in resource.data) ||
+                       (('createdAt' in request.resource.data) &&
+                        request.resource.data.createdAt == resource.data.createdAt)) &&
+                      (!('updatedAt' in request.resource.data) ||
+                       request.resource.data.updatedAt <= request.time) &&
+                      (!('completedAt' in request.resource.data) ||
+                       request.resource.data.completedAt <= request.time);
+
+        allow delete: if false;
+      }
+
+      // ----------------------------------------------------------------------
+      // Achievements: owner read/create/update (no delete; anti-tampering)
+      // ----------------------------------------------------------------------
+      match /achievements/{achievementId} {
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid) &&
+                      isValidStringLen(achievementId, 1, 64) &&
+                      isValidAchievementDoc(request.resource.data, uid, achievementId) &&
+                      uidUnchanged(uid) &&
+                      (!('createdAt' in request.resource.data) ||
+                       isRecentTimestamp(request.resource.data.createdAt));
+
+        allow update: if isOwner(uid) &&
+                      isValidAchievementDoc(request.resource.data, uid, achievementId) &&
+                      isSafeAchievementUpdate(request.resource.data, resource.data) &&
+                      uidNotModified();
+
+        allow delete: if false;
+      }
+
+      // ----------------------------------------------------------------------
+      // Mission Progress Stats: owner read/write
+      // ----------------------------------------------------------------------
+      match /progress/{missionId} {
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid) &&
+                      isValidStringLen(missionId, 1, 64) &&
+                      isValidProgressDoc(request.resource.data, uid, missionId) &&
+                      uidUnchanged(uid) &&
+                      (!('createdAt' in request.resource.data) ||
+                       isRecentTimestamp(request.resource.data.createdAt));
+
+        allow update: if isOwner(uid) &&
+                      isValidProgressDoc(request.resource.data, uid, missionId) &&
+                      uidNotModified() &&
+                      (!('missionId' in resource.data) ||
+                       (('missionId' in request.resource.data) &&
+                        request.resource.data.missionId == resource.data.missionId)) &&
+                      (!('createdAt' in resource.data) ||
+                       (('createdAt' in request.resource.data) &&
+                        request.resource.data.createdAt == resource.data.createdAt));
+
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // ========================================================================
+    // Default Deny Fallback
+    // ========================================================================
+    // Note for shared-project merge: Keep only ONE catch-all deny rule at the
+    // end of your combined student-placement-system-e4845 firestore.rules file.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
