@@ -1,13 +1,36 @@
 {
   "name": "nabhoyoddha",
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "NABHOYODDHA (नभोयोद्धा) — Cross-platform 3D arcade fighter jet simulator built with React 19, Three.js WebGL 2, GLSL, Firebase, Capacitor Android, and GMA Next-Gen SDK.",
+  "author": "Ranjeet Kumar (SKYROOT Gaming Technology)",
+  "homepage": "https://nabhoyoddha.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ranjeet7680/NABHOYODDHA.git"
+  },
+  "keywords": [
+    "nabhoyoddha",
+    "threejs",
+    "webgl2",
+    "glsl",
+    "flight-simulator",
+    "react",
+    "typescript",
+    "capacitor",
+    "android",
+    "firebase",
+    "pwa"
+  ],
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc && vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "verify": "node data/verify.mjs",
     "android:sync": "npm run build && npx cap sync android",
+    "android:open": "npx cap open android",
     "test": "playwright test",
     "verify:visual": "playwright test tests/visual.spec.ts",
     "inspect:canvas": "node scripts/inspect-threejs-canvas.mjs"

@@ -105,6 +105,7 @@ NABHOYODDHA packages cleanly into an Android APK via **Capacitor** (`android/`, 
 - **Native Capacitor Bridge:** [`NabhoyoddhaAdsPlugin.kt`](android/app/src/main/java/com/skyroot/nabhoyoddha/NabhoyoddhaAdsPlugin.kt) and [`src/services/adsService.ts`](src/services/adsService.ts):
   - **Adaptive Banner (`AdView` + `BannerAdRequest`):** Anchored cleanly at the bottom above Android gesture/navigation bar insets on menu and results routes (`/hangar`, `/missions`, `/briefing`, `/aircraft`, `/world-map`, `/training`, `/profile`, `/achievements`, `/records`, `/settings`, `/results`) and automatically hidden during `/play` 3D flight.
   - **Preloaded Interstitial (`InterstitialAd`):** Preloads during sorties and shows with a `60_000` ms cooldown on mission completion/crash screens.
+- **Native Firebase Android Integration:** [`android/build.gradle`](android/build.gradle) (`google-services:4.6.0`) and [`android/app/build.gradle`](android/app/build.gradle) (`firebase-bom:34.19.0` + `firebase-analytics`) automatically apply `com.google.gms.google-services` when your local `android/app/google-services.json` (gitignored) is present.
 - **Safe Debug vs Release IDs:** Configured in [`android/app/build.gradle`](android/app/build.gradle) via `BuildConfig`:
   - `debug`: Uses Google official test Adaptive Banner & Interstitial ad unit IDs so local testing never triggers invalid-traffic policy issues.
   - `release`: Uses production AdMob App ID (`strings.xml`) and live Banner/Interstitial ad unit IDs.
@@ -114,7 +115,7 @@ NABHOYODDHA packages cleanly into an Android APK via **Capacitor** (`android/`, 
 ```bash
 npm run android:sync
 cd android
-.\gradlew.bat assembleDebug --no-daemon      # Debug APK (test ad units)
+.\gradlew.bat assembleDebug --no-daemon      # Debug APK (test ad units + Firebase Analytics)
 .\gradlew.bat assembleRelease --no-daemon    # Release APK (R8 minified, live ad units)
 ```
 
@@ -122,8 +123,8 @@ cd android
 
 | Artifact | Size | Details | Download |
 | --- | --- | --- | --- |
-| `Nabhoyoddha-v1.0.0-debug.apk` | ~32.9 MB | Debug-signed, ready to install directly on Android 8.0+ (SDK 26+); uses Google test AdMob units | [Download Debug APK](https://github.com/Ranjeet7680/NABHOYODDHA/releases/download/v1.0.0/Nabhoyoddha-v1.0.0-debug.apk) |
-| `Nabhoyoddha-v1.0.0-release-unsigned.apk` | ~24.2 MB | R8-minified release build configured with live AdMob App & Unit IDs (requires signing before install/Play Store upload) | [View Release `v1.0.0`](https://github.com/Ranjeet7680/NABHOYODDHA/releases/tag/v1.0.0) |
+| `Nabhoyoddha-v1.0.0-debug.apk` | ~33.8 MB | Debug-signed with Firebase Analytics bundled; ready to install on Android 8.0+ (SDK 26+); uses Google test AdMob units | [Download Debug APK](https://github.com/Ranjeet7680/NABHOYODDHA/releases/download/v1.0.0/Nabhoyoddha-v1.0.0-debug.apk) |
+| `Nabhoyoddha-v1.0.0-release-unsigned.apk` | ~24.8 MB | R8-minified release build with Firebase Analytics and live AdMob App & Unit IDs (requires signing before install/Play Store upload) | [View Release `v1.0.0`](https://github.com/Ranjeet7680/NABHOYODDHA/releases/tag/v1.0.0) |
 
 > **Note:** Configure a Play Store upload keystore (`signingConfigs` in `android/app/build.gradle` or Android Studio **Generate Signed App Bundle / APK**) before signing `app-release-unsigned.apk` for distribution.
 
@@ -160,14 +161,18 @@ cp .env.example .env.local   # Add your Firebase Web App config
 npm run dev
 ```
 
-Run verification suite:
+### Package Scripts
 
-```bash
-node data/verify.mjs
-npx tsc --noEmit
-npm run build
-npm run verify:visual
-```
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Start Vite dev server on `127.0.0.1:5188` |
+| `npm run build` | TypeScript check (`tsc`) + production Vite bundle (`dist/`) |
+| `npm run typecheck` | Run strict `tsc --noEmit` check |
+| `npm run verify` | Run `node data/verify.mjs` (`84` structural & handbook assertions) |
+| `npm run verify:visual` | Run Playwright desktop & mobile E2E suite (`tests/visual.spec.ts`) |
+| `npm run inspect:canvas` | Capture WebGL 2 canvas telemetry & frame metrics |
+| `npm run android:sync` | Build production web bundle and sync assets into `android/` |
+| `npm run android:open` | Open the native project in Android Studio |
 
 ---
 
