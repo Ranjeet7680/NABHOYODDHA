@@ -1,5 +1,7 @@
 node_modules
 dist
+android
+capacitor.config.ts
 reference
 media
 artifacts

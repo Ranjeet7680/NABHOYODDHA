@@ -10,6 +10,7 @@ import {
   type WeatherId,
 } from '../../data/worldData';
 import { NabhoyoddhaEngine, type EngineUiSnapshot } from '../../game/NabhoyoddhaEngine';
+import { preloadInterstitialAd } from '../../services/adsService';
 import { useGameStore } from '../../store/useGameStore';
 import { FlightHud } from '../../ui/FlightHud';
 import { TouchControls } from '../../ui/TouchControls';
@@ -39,6 +40,7 @@ export const GameplayPage: React.FC = () => {
   const activeMode: GameModeId = GAME_MODES.some((m) => m.id === modeParam) ? modeParam : selectedMission;
 
   useEffect(() => {
+    void preloadInterstitialAd();
     const canvas = canvasRef.current;
     if (!canvas) return;
 

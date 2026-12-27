@@ -1,14 +1,21 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, Award, Compass, Play, RotateCcw, Settings, Star, Trophy } from 'lucide-react';
 import artSunset from '../../assets/art-sunset-coast.jpg';
 import { ACHIEVEMENTS } from '../../data/gameCatalog';
 import { GAME_MODES } from '../../data/worldData';
+import { maybeShowInterstitialAd } from '../../services/adsService';
 import { useGameStore } from '../../store/useGameStore';
 
 export const MissionCompletePage: React.FC = () => {
   const navigate = useNavigate();
   const { lastFlightSummary, setSelectedMission } = useGameStore();
+
+  useEffect(() => {
+    if (lastFlightSummary) {
+      void maybeShowInterstitialAd();
+    }
+  }, [lastFlightSummary]);
 
   if (!lastFlightSummary) {
     return (
@@ -116,6 +123,12 @@ export const FlightFailedPage: React.FC = () => {
   const navigate = useNavigate();
   const { lastFlightSummary } = useGameStore();
   const rec = lastFlightSummary?.record;
+
+  useEffect(() => {
+    if (lastFlightSummary) {
+      void maybeShowInterstitialAd();
+    }
+  }, [lastFlightSummary]);
 
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-[#040810] p-4 text-white">

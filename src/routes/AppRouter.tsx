@@ -1,7 +1,8 @@
-import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { GuestImportModal } from '../components/auth/GuestImportModal';
 import { NotificationToast } from '../components/ui/NotificationToast';
+import { syncBannerForRoute } from '../services/adsService';
 import { AuthErrorPage, ForgotPasswordPage, ResetLinkSentPage, ResetPasswordPage } from '../pages/ForgotPassword/ForgotPasswordPages';
 import { AboutPage, HelpPage, PrivacyPage, SystemStatusPage, TermsPage } from '../pages/Help/HelpAndSystemPages';
 import { LoadingPage } from '../pages/Loading/LoadingPage';
@@ -47,6 +48,14 @@ const RequirePilotSession: React.FC<{ children: React.ReactElement; allowQueryGu
   return children;
 };
 
+const RouteAdSync: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    void syncBannerForRoute(pathname);
+  }, [pathname]);
+  return null;
+};
+
 export const AppRouter: React.FC = () => {
   const { settings } = useGameStore();
   const rootClasses = [
@@ -60,6 +69,7 @@ export const AppRouter: React.FC = () => {
   return (
     <div className={rootClasses}>
       <BrowserRouter>
+        <RouteAdSync />
         <NotificationToast />
         <GuestImportModal />
         <Suspense fallback={<RouteFallback />}>

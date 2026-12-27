@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NABHOYODDHA</string>
+    <string name="title_activity_main">NABHOYODDHA</string>
+    <string name="package_name">com.skyroot.nabhoyoddha</string>
+    <string name="custom_url_scheme">com.skyroot.nabhoyoddha</string>
+    <!-- Production Google Mobile Ads App ID -->
+    <string name="admob_app_id">ca-app-pub-7972644926949728~3444892031</string>
+</resources>
