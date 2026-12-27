@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://nabhoyoddha.vercel.app"><b>Live Web App (Vercel)</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/Ranjeet7680/NABHOYODDHA/releases/latest"><b>Download Android APK (v1.0.0)</b></a> &nbsp;·&nbsp;
   <a href="#live-rendered-proof">Live Proof</a> &nbsp;·&nbsp;
   <a href="#game-modes--flight-systems">Game Modes</a> &nbsp;·&nbsp;
   <a href="#android--gma-next-gen-sdk">Android + AdMob</a> &nbsp;·&nbsp;
@@ -19,6 +20,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Ranjeet7680/NABHOYODDHA/releases/download/v1.0.0/Nabhoyoddha-v1.0.0-debug.apk"><img src="https://img.shields.io/badge/Download_APK-v1.0.0-36D399?style=for-the-badge&logo=android&logoColor=071321" alt="Download Android APK v1.0.0" /></a>
   <img src="https://img.shields.io/badge/React-19-071321?style=for-the-badge&logo=react&logoColor=82DCDE" alt="React 19" />
   <img src="https://img.shields.io/badge/Three.js-WebGL_2_%2B_GLSL-071321?style=for-the-badge&logo=threedotjs&logoColor=FFB341" alt="Three.js WebGL 2" />
   <img src="https://img.shields.io/badge/TypeScript-Strict-071321?style=for-the-badge&logo=typescript&logoColor=82DCDE" alt="TypeScript" />
@@ -116,7 +118,14 @@ cd android
 .\gradlew.bat assembleRelease --no-daemon    # Release APK (R8 minified, live ad units)
 ```
 
-> **Note:** `assembleRelease` outputs `android/app/build/outputs/apk/release/app-release-unsigned.apk`. Configure a Play Store upload keystore (`signingConfigs` in `android/app/build.gradle` or Android Studio **Generate Signed App Bundle / APK**) before distribution.
+### Prebuilt APKs (GitHub Releases `v1.0.0`)
+
+| Artifact | Size | Details | Download |
+| --- | --- | --- | --- |
+| `Nabhoyoddha-v1.0.0-debug.apk` | ~32.9 MB | Debug-signed, ready to install directly on Android 8.0+ (SDK 26+); uses Google test AdMob units | [Download Debug APK](https://github.com/Ranjeet7680/NABHOYODDHA/releases/download/v1.0.0/Nabhoyoddha-v1.0.0-debug.apk) |
+| `Nabhoyoddha-v1.0.0-release-unsigned.apk` | ~24.2 MB | R8-minified release build configured with live AdMob App & Unit IDs (requires signing before install/Play Store upload) | [View Release `v1.0.0`](https://github.com/Ranjeet7680/NABHOYODDHA/releases/tag/v1.0.0) |
+
+> **Note:** Configure a Play Store upload keystore (`signingConfigs` in `android/app/build.gradle` or Android Studio **Generate Signed App Bundle / APK**) before signing `app-release-unsigned.apk` for distribution.
 
 ---
 
