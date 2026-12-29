@@ -4,7 +4,7 @@ import {
   computeRankAndLevel,
   createDefaultSettings,
 } from '../data/gameCatalog';
-import type { GameModeId } from '../data/worldData';
+import type { CustomFlightRoute, GameModeId } from '../data/worldData';
 import { configureAnalytics, trackGameEvent } from '../services/analyticsService';
 import {
   loginWithEmail,
@@ -102,6 +102,8 @@ interface GameStoreState {
 
   selectedMission: GameModeId;
   departureWaypoint: string;
+  customRouteWaypoints: string[];
+  savedCustomRoutes: CustomFlightRoute[];
   lobbyState: LobbyProgressionState;
   activeAircraftConfig: AircraftCustomizationConfig;
   aircraftConfigs: Record<string, AircraftCustomizationConfig>;
@@ -126,6 +128,10 @@ interface GameStoreState {
   setSplashSeen: (seen: boolean) => void;
   setLoadingDone: (done: boolean) => void;
   setSelectedMission: (mode: GameModeId, departureWp?: string) => void;
+  setCustomRouteWaypoints: (waypointIds: string[]) => void;
+  saveCustomRoute: (route: CustomFlightRoute) => void;
+  deleteCustomRoute: (routeId: string) => void;
+  clearCustomRoute: () => void;
   setSquadMode: (squadMode: SquadModeId) => void;
   claimDailyMission: (missionId: string) => void;
   purchaseStoreItem: (itemId: string) => boolean;
@@ -210,6 +216,16 @@ const GUEST_SESSION_KEY = 'nabhoyoddha_guest_active';
 const initialGuest = loadGuestBundle();
 const hasSavedGuestSession = typeof localStorage !== 'undefined' && localStorage.getItem(GUEST_SESSION_KEY) === '1';
 
+const CUSTOM_ROUTES_KEY = 'nabhoyoddha_custom_routes_v1';
+function loadCustomRoutes(): CustomFlightRoute[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_ROUTES_KEY);
+    return raw ? (JSON.parse(raw) as CustomFlightRoute[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const useGameStore = create<GameStoreState>((set, get) => ({
   booted: false,
   splashSeen: !initialGuest.settings.general.startupAnimation,
@@ -230,6 +246,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   selectedMission: 'free-flight',
   departureWaypoint: '01',
+  customRouteWaypoints: [],
+  savedCustomRoutes: loadCustomRoutes(),
   lobbyState: loadLobbyProgression(initialGuest.profile.uid),
   activeAircraftConfig: getAircraftConfigOrDefault(
     initialGuest.profile.uid,
@@ -373,6 +391,32 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   setLoadingDone: (done) => set({ loadingDone: done }),
   setSelectedMission: (mode, departureWp) =>
     set((s) => ({ selectedMission: mode, departureWaypoint: departureWp ?? s.departureWaypoint })),
+
+  setCustomRouteWaypoints: (waypointIds) => set({ customRouteWaypoints: waypointIds }),
+
+  saveCustomRoute: (route) =>
+    set((s) => {
+      const next = [route, ...s.savedCustomRoutes.filter((r) => r.id !== route.id)].slice(0, 12);
+      try {
+        localStorage.setItem(CUSTOM_ROUTES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota
+      }
+      return { savedCustomRoutes: next, customRouteWaypoints: route.waypointIds };
+    }),
+
+  deleteCustomRoute: (routeId) =>
+    set((s) => {
+      const next = s.savedCustomRoutes.filter((r) => r.id !== routeId);
+      try {
+        localStorage.setItem(CUSTOM_ROUTES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return { savedCustomRoutes: next };
+    }),
+
+  clearCustomRoute: () => set({ customRouteWaypoints: [] }),
 
   enterGuestMode: () => {
     localStorage.setItem(GUEST_SESSION_KEY, '1');

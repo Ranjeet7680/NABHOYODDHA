@@ -70,12 +70,12 @@ export const SplashPage: React.FC = () => {
           navigate('/loading', { replace: true });
         },
       });
-      tl.fromTo(rootRef.current, { opacity: 0 }, { opacity: 1, duration: 0.6 })
-        .fromTo(studioRef.current, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.55 }, '-=0.1')
-        .fromTo(logoRef.current, { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.75, ease: 'power3.out' })
-        .fromTo(titleRef.current, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6 }, '-=0.25')
-        .to({}, { duration: 1.0 })
-        .to(rootRef.current, { opacity: 0, duration: 0.45 });
+      tl.fromTo(rootRef.current, { opacity: 0 }, { opacity: 1, duration: 0.4 })
+        .fromTo(studioRef.current, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4 }, '-=0.1')
+        .fromTo(logoRef.current, { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.55, ease: 'power3.out' })
+        .fromTo(titleRef.current, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45 }, '-=0.2')
+        .to({}, { duration: 0.5 })
+        .to(rootRef.current, { opacity: 0, duration: 0.35 });
     }, rootRef);
 
     return () => ctx.revert();

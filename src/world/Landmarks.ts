@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { WAYPOINT_BY_ID, type WeatherId } from '../data/worldData';
 import { createSeededRandom } from '../utils/random';
+import { getRoadAsphaltPbrSet, getRunwayPbrSet } from './PbrTextureLibrary';
 import { getWaypointWorldPos, sampleTerrainHeight } from './TerrainHeight';
 
 export interface GateVisual {
@@ -28,64 +29,6 @@ interface BridgeCar {
   zOff: number;
   dir: number;
   speed: number;
-}
-
-function createRunwayTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 128;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#1f242c';
-  ctx.fillRect(0, 0, 1024, 128);
-
-  // Subtle asphalt grain
-  ctx.fillStyle = 'rgba(255,255,255,0.03)';
-  for (let i = 0; i < 600; i += 1) {
-    ctx.fillRect((i * 73) % 1024, (i * 41) % 128, 3, 2);
-  }
-
-  // Edge stripes
-  ctx.fillStyle = '#dce2ea';
-  ctx.fillRect(0, 6, 1024, 3);
-  ctx.fillRect(0, 119, 1024, 3);
-
-  // Threshold piano keys on both ends
-  for (let y = 14; y < 114; y += 14) {
-    ctx.fillRect(16, y, 36, 7);
-    ctx.fillRect(972, y, 36, 7);
-  }
-
-  // Touchdown bars
-  ctx.fillRect(120, 26, 48, 12);
-  ctx.fillRect(120, 90, 48, 12);
-  ctx.fillRect(856, 26, 48, 12);
-  ctx.fillRect(856, 90, 48, 12);
-
-  // Runway numbers 09 / 27
-  ctx.fillStyle = '#e5ebf2';
-  ctx.font = 'bold 28px monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.save();
-  ctx.translate(82, 64);
-  ctx.rotate(Math.PI / 2);
-  ctx.fillText('09', 0, 0);
-  ctx.restore();
-  ctx.save();
-  ctx.translate(942, 64);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillText('27', 0, 0);
-  ctx.restore();
-
-  // Dashed centerline
-  for (let x = 185; x < 840; x += 38) {
-    ctx.fillRect(x, 61, 22, 6);
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
 }
 
 export class Landmarks {
@@ -186,20 +129,31 @@ export class Landmarks {
     base.position.set(vayu.x, 34.4, vayu.z);
     base.rotation.y = THREE.MathUtils.degToRad(-52);
 
-    const rwTex = createRunwayTexture();
-    this.textures.push(rwTex);
+    const rwPbr = getRunwayPbrSet(8);
+    const roadPbr = getRoadAsphaltPbrSet(8);
 
     const runwayMat = this.addMat(
       new THREE.MeshStandardMaterial({
-        map: rwTex,
-        roughness: 0.72,
+        map: rwPbr.map,
+        normalMap: rwPbr.normalMap,
+        normalScale: new THREE.Vector2(0.42, 0.42),
+        roughnessMap: rwPbr.roughnessMap,
+        roughness: 0.78,
         metalness: 0.08,
         polygonOffset: true,
         polygonOffsetFactor: -1,
       }),
     );
     const asphaltMat = this.addMat(
-      new THREE.MeshStandardMaterial({ color: 0x222831, roughness: 0.82, metalness: 0.06 }),
+      new THREE.MeshStandardMaterial({
+        map: roadPbr.map,
+        normalMap: roadPbr.normalMap,
+        normalScale: new THREE.Vector2(0.3, 0.3),
+        roughnessMap: roadPbr.roughnessMap,
+        color: 0x94a3b8,
+        roughness: 0.85,
+        metalness: 0.06,
+      }),
     );
     const lightAmberMat = this.addMat(
       new THREE.MeshStandardMaterial({

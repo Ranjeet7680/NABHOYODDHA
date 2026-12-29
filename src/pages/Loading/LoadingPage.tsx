@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, RefreshCw, Wifi, WifiOff } from 'lucide-react';
-import artValley from '../../assets/art-river-valley.jpg';
-import artSunset from '../../assets/art-sunset-coast.jpg';
+import artFlightKeyart from '../../assets/art-flight-keyart.jpg';
 import logoImg from '../../assets/logo-nabhoyoddha.jpg';
 import { useT } from '../../locales/translations';
 import { useGameStore } from '../../store/useGameStore';
@@ -63,31 +62,23 @@ export const LoadingPage: React.FC = () => {
     const run = async () => {
       try {
         setStageIndex(0);
-        setProgress(12);
-        await new Promise((r) => setTimeout(r, 120));
-        if (cancelled) return;
+        setProgress(18);
 
-        setStageIndex(1);
-        await Promise.all([preloadImage(logoImg), preloadImage(artValley), preloadImage(artSunset)]);
-        setProgress(38);
-        if (cancelled) return;
-
-        setStageIndex(2);
-        // Warm terrain sampler across key Nila Coast coordinates
-        for (let i = 0; i < 6; i += 1) {
-          sampleTerrainHeight(8000 + i * 6000, 10000 + i * 5000, true);
-        }
-        setProgress(64);
+        // Run image preloading, terrain cache warm-up, and 3D engine import in parallel for fast startup
+        await Promise.all([
+          preloadImage(logoImg),
+          preloadImage(artFlightKeyart),
+          import('../../game/NabhoyoddhaEngine'),
+          Promise.resolve().then(() => {
+            for (let i = 0; i < 6; i += 1) {
+              sampleTerrainHeight(8000 + i * 6000, 10000 + i * 5000, true);
+            }
+          }),
+        ]);
         if (cancelled) return;
 
         setStageIndex(3);
-        await import('../../game/NabhoyoddhaEngine');
-        setProgress(82);
-        if (cancelled) return;
-
-        setStageIndex(4);
-        await new Promise((r) => setTimeout(r, 100));
-        setProgress(92);
+        setProgress(78);
         if (cancelled) return;
 
         setStageIndex(5);
@@ -101,7 +92,7 @@ export const LoadingPage: React.FC = () => {
           } else {
             navigate('/login', { replace: true });
           }
-        }, 260);
+        }, 80);
       } catch (err) {
         if (!cancelled) {
           setFailed(err instanceof Error ? err.message : 'Asset initialization failed');
@@ -117,8 +108,8 @@ export const LoadingPage: React.FC = () => {
 
   return (
     <div className="relative flex h-[100dvh] w-screen flex-col items-center justify-between overflow-hidden bg-[#040810] p-6 text-white">
-      <img src={artValley} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040810] via-[#071321]/80 to-[#040810]" />
+      <img src={artFlightKeyart} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040810]/95 via-[#071321]/55 to-[#040810]/85" />
 
       {/* Top status */}
       <div className="relative z-10 flex w-full max-w-4xl items-center justify-between">

@@ -24,10 +24,13 @@ import type { FullSettings, LiveryId } from '../types/game';
 import { createSeededRandom } from '../utils/random';
 import { createDefaultCustomizationConfig } from './customization/AircraftPresets';
 import type { AircraftCustomizationConfig } from './customization/types';
+import { DestructibleProps } from '../world/DestructibleProps';
 import { Landmarks } from '../world/Landmarks';
 import { NilaCoastWorld } from '../world/NilaCoastWorld';
 import { OceanSimulation } from '../world/OceanShader';
 import { ParticleEffects } from '../world/ParticleEffects';
+import { ProceduralCities } from '../world/ProceduralCities';
+import { TransportNetwork } from '../world/TransportNetwork';
 import { getWaypointWorldPos, sampleTerrainHeight } from '../world/TerrainHeight';
 import { ProceduralAircraft } from './aircraft/AircraftBuilder';
 import { VolumetricClouds } from '../world/VolumetricClouds';
@@ -265,6 +268,11 @@ export class NabhoyoddhaEngine {
   private readonly ocean: OceanSimulation;
   private readonly clouds: VolumetricClouds;
   private readonly landmarks: Landmarks;
+  private readonly proceduralCities: ProceduralCities;
+  private readonly transportNetwork: TransportNetwork;
+  private readonly destructibles: DestructibleProps;
+  private customRouteWaypoints: string[] | null = null;
+  private customRouteColor = '#55E6FF';
   private readonly particles: ParticleEffects;
   private readonly wingVapor = new WingVapor();
   private readonly speedLines = new SpeedLines();
@@ -456,6 +464,9 @@ export class NabhoyoddhaEngine {
     this.ocean = new OceanSimulation(this.world.heightTexture);
     this.clouds = new VolumetricClouds();
     this.landmarks = new Landmarks();
+    this.proceduralCities = new ProceduralCities();
+    this.transportNetwork = new TransportNetwork();
+    this.destructibles = new DestructibleProps();
     this.particles = new ParticleEffects();
 
     this.scene.add(
@@ -463,6 +474,9 @@ export class NabhoyoddhaEngine {
       this.ocean.mesh,
       this.clouds.group,
       this.landmarks.group,
+      this.proceduralCities.group,
+      this.transportNetwork.group,
+      this.destructibles.group,
       this.particles.group,
       this.wingVapor.group,
       this.speedLines.group,
@@ -897,12 +911,25 @@ export class NabhoyoddhaEngine {
     this.wingVapor.reset(_leftTipWorld, _rightTipWorld, _jetRightAxis);
   }
 
+  setCustomRoute(waypointIds: string[], color = '#55E6FF'): void {
+    this.customRouteWaypoints = waypointIds.length > 0 ? [...waypointIds] : null;
+    this.customRouteColor = color;
+    if (this.customRouteWaypoints) {
+      this.landmarks.setRouteGates(this.customRouteWaypoints, this.customRouteColor);
+      this.activeGateIndex = 0;
+      this.emitSnapshot();
+    }
+  }
+
   startMode(modeId: GameModeId, enterFlight = true, runwayStart = false): void {
     this.modeId = modeId;
     const def = GAME_MODES.find((m) => m.id === modeId) ?? GAME_MODES[0];
     this.routeId = def.routeId;
     const route = ROUTES.find((r) => r.id === this.routeId) ?? ROUTES[0];
-    this.landmarks.setRouteGates(route.waypointIds, route.color);
+    const activeWps = this.customRouteWaypoints ?? route.waypointIds;
+    const activeColor = this.customRouteWaypoints ? this.customRouteColor : route.color;
+    this.landmarks.setRouteGates(activeWps, activeColor);
+    this.destructibles.reset();
 
     this.activeGateIndex = 0;
     this.modeTimerSec = 0;
@@ -1517,6 +1544,11 @@ export class NabhoyoddhaEngine {
       0.7 + this.weatherSystem.current.windIntensity * 1.4,
     );
 
+    this.world.updateStreaming(this.flight.position.x, this.flight.position.z);
+    this.proceduralCities.update(gfx.city, pal.isNight);
+    this.transportNetwork.update(animDelta, gfx.city, pal.isNight);
+    this.destructibles.update(animDelta);
+
     this.landmarks.update(
       animDelta,
       this.simTime,
@@ -2084,6 +2116,9 @@ export class NabhoyoddhaEngine {
     this.ocean.dispose();
     this.clouds.dispose();
     this.landmarks.dispose();
+    this.proceduralCities.dispose();
+    this.transportNetwork.dispose();
+    this.destructibles.dispose();
     this.particles.dispose();
     this.wingVapor.dispose();
     this.speedLines.dispose();

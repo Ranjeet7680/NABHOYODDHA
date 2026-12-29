@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WAYPOINT_BY_ID, WORLD_SIZE_M } from '../data/worldData';
 import { createSeededRandom } from '../utils/random';
+import { ChunkTerrainStreamer } from './ChunkTerrainStreamer';
 import { distanceToRiver, sampleTerrainHeight } from './TerrainHeight';
 
 function sampleGridHeight(pos: Float32Array, segs: number, x: number, z: number): number {
@@ -49,6 +50,7 @@ export class NilaCoastWorld {
   readonly miniMapDataUrl: string;
 
   private readonly pineMesh: THREE.InstancedMesh;
+  private readonly chunkStreamer: ChunkTerrainStreamer;
   private readonly broadleafMesh: THREE.InstancedMesh;
   private readonly palmMesh: THREE.InstancedMesh;
   private readonly rockMesh: THREE.InstancedMesh;
@@ -258,6 +260,13 @@ export class NilaCoastWorld {
            detailAlbedo = mix(detailAlbedo, cropTint * detailShade, flatMask * 0.34);
            detailAlbedo = mix(detailAlbedo, cliffColor * (0.78 + 0.35 * microGrain), smoothstep(0.18, 0.48, slope));
 
+           // Slope-based alpine snow accumulation (flatter high-altitude valleys retain snow, steep faces reveal rock)
+           float snowAlt = smoothstep(640.0, 960.0, vWorldTerrainPos.y + macroPatch * 110.0);
+           float snowFlat = 1.0 - smoothstep(0.20, 0.48, slope);
+           float snowMask = snowAlt * snowFlat;
+           vec3 snowAlbedo = vec3(0.84, 0.89, 0.95) * (0.86 + 0.14 * microGrain);
+           detailAlbedo = mix(detailAlbedo, snowAlbedo, snowMask * 0.92);
+
            diffuseColor.rgb = mix(diffuseColor.rgb, detailAlbedo, uDetail);`,
         ).replace(
           '#include <roughnessmap_fragment>',
@@ -304,6 +313,10 @@ export class NilaCoastWorld {
       this.rockMesh,
       this.foliageLowMesh,
     );
+
+    this.chunkStreamer = new ChunkTerrainStreamer(this.terrainMat);
+    this.chunkStreamer.update(WAYPOINT_BY_ID['01'].x, WAYPOINT_BY_ID['01'].z);
+    this.group.add(this.chunkStreamer.group);
   }
 
   private bakeMapTextures(ridgedPositions: Float32Array, segs: number): { heightTex: THREE.DataTexture; miniMapDataUrl: string } {
@@ -654,7 +667,12 @@ export class NilaCoastWorld {
     }
   }
 
+  updateStreaming(jetX: number, jetZ: number, drawDistanceM = 42_000): void {
+    this.chunkStreamer.update(jetX, jetZ, drawDistanceM);
+  }
+
   dispose(): void {
+    this.chunkStreamer.dispose();
     this.terrainMesh.geometry.dispose();
     this.terrainMat.dispose();
     this.heightTexture.dispose();

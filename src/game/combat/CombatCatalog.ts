@@ -416,7 +416,7 @@ export const COMBAT_MODES: Record<CombatModeId, CombatModeDef> = {
   },
 };
 
-export type ArenaMapId = 'nila-coast' | 'hima-shikhara' | 'maru-bhoomi' | 'megha-loka' | 'vajra-nagari';
+export type ArenaMapId = 'nila-coast' | 'hima-shikhara' | 'maru-bhoomi' | 'megha-loka' | 'vajra-nagari' | 'agni-dweep';
 
 export interface ArenaMapSpec {
   id: ArenaMapId;
@@ -503,6 +503,20 @@ export const ARENA_MAPS: ArenaMapSpec[] = [
     waterColor: 0x182b3f,
     sunColor: 0xffb36c,
     hasWater: false,
+  },
+  {
+    id: 'agni-dweep',
+    name: 'Agni Dweep',
+    sanskrit: 'अग्नि द्वीपः',
+    subtitle: 'Volcanic island caldera & basalt spires',
+    skyTop: 0x1a0b0e,
+    skyMid: 0x5c1d18,
+    skyHorizon: 0xf97316,
+    fogColor: 0x451a17,
+    groundColor: 0x292524,
+    waterColor: 0x0f2938,
+    sunColor: 0xff8a3d,
+    hasWater: true,
   },
 ];
 

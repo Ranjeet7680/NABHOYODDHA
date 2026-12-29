@@ -12,8 +12,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import bgLoginHangar from '../../assets/bg-login-hangar.jpg';
 import logoImg from '../../assets/logo-nabhoyoddha.jpg';
-import { LoginDawnScene } from '../../components/auth/LoginDawnScene';
 import { useT } from '../../locales/translations';
 import { useGameStore } from '../../store/useGameStore';
 
@@ -100,9 +100,15 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="scrollable-page relative min-h-[100dvh] w-screen overflow-x-hidden bg-gradient-to-br from-[#061121] via-[#091c34] to-[#050d1a] text-white">
-      {/* Real-time 3D Dawn Coastline + VY-01 Backdrop */}
-      <LoginDawnScene reducedMotion={reducedMotion} />
-      <div className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-r from-[#040c18]/85 via-[#061426]/40 to-transparent" />
+      {/* Hangar VY-01 Sunset Backdrop */}
+      <img
+        src={bgLoginHangar}
+        alt=""
+        className={`pointer-events-none fixed inset-0 z-0 h-full w-full object-cover object-center transition-transform duration-[14000ms] ease-out ${
+          reducedMotion ? 'scale-100' : 'scale-105'
+        }`}
+      />
+      <div className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-r from-[#040c18]/88 via-[#061426]/45 to-transparent" />
 
       {/* Top Utility Controls (Language / Sound / Reduced Motion / Help) */}
       <header className="relative z-20 flex items-center justify-end gap-2 px-4 pt-3 sm:px-8 sm:pt-4">

@@ -28,6 +28,7 @@ import {
 import { NabhoyoddhaEngine, type EngineUiSnapshot } from '../../game/NabhoyoddhaEngine';
 import { preloadInterstitialAd } from '../../services/adsService';
 import { useGameStore } from '../../store/useGameStore';
+import { FlightDeckLoader } from '../../components/ui/FlightDeckLoader';
 import { FlightHud } from '../../ui/FlightHud';
 import { TouchControls } from '../../ui/TouchControls';
 
@@ -44,6 +45,7 @@ export const GameplayPage: React.FC = () => {
     lobbyState,
     settings,
     selectedMission,
+    customRouteWaypoints,
     updateSettings,
     recordFlight,
     discoverWaypoint,
@@ -176,6 +178,9 @@ export const GameplayPage: React.FC = () => {
       inst.applyAircraftCustomization(activeAircraftConfig);
       inst.setEquippedFlarePack(lobbyState.equippedFlareId);
       inst.startMode(activeMode, true, runwayStart);
+      if (customRouteWaypoints.length > 0 && activeMode === 'free-flight') {
+        inst.setCustomRoute(customRouteWaypoints, '#55E6FF');
+      }
       if (wpParam && activeMode === 'free-flight') {
         inst.selectFreeWaypoint(wpParam);
       }
@@ -286,6 +291,12 @@ export const GameplayPage: React.FC = () => {
           aria-label="NABHOYODDHA 3D Fighter Jet Canvas"
           className="block h-full w-full touch-none"
         />
+
+        {!snap && (
+          <div className="fixed inset-0 z-50">
+            <FlightDeckLoader label="PREPARING FLIGHT DECK..." sublabel="LOADING NILA COAST · VY-01" />
+          </div>
+        )}
 
         {snap && engine && (
           <>

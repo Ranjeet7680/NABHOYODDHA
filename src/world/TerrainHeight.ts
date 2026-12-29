@@ -72,7 +72,7 @@ function distToSegment(px: number, pz: number, ax: number, az: number, bx: numbe
 }
 
 // Key river spine matching the Nila Coast World Map (from Hima foothills -> Rudra Bend -> Jal Falls -> Setu Bridge mouth)
-const RIVER_POINTS: [number, number][] = [
+export const RIVER_POINTS: [number, number][] = [
   [16000, 6200],
   [21500, 12500],
   [20800, 16800],
@@ -106,12 +106,12 @@ export function sampleTerrainHeight(x: number, z: number, ridgedDetail = true): 
   const nz = z / WORLD_SIZE_M; // 0..1 north -> south
 
   // Coastline boundary: landmass covers NW, West, Central, North; sea in SE, S, East Sound
-  // Diagonal + curved bay silhouette matching Nila Coast map
+  // Smoothly extends into the 96x96 km outer ring (-24 km to +72 km) while preserving the 0..48 km coastline
   const coastlineNoise = (fbm2(nx * 4.5 + 1.3, nz * 4.5 + 2.7, 3) - 0.5) * 0.11;
   const eastSound = smoothstep(0.76, 0.52, nx + coastlineNoise + (nz - 0.35) * 0.42);
   const southSea = smoothstep(0.84, 0.64, nz + coastlineNoise * 0.8 + Math.max(0, nx - 0.35) * 0.16);
-  const westEdge = smoothstep(0.01, 0.08, nx + coastlineNoise * 0.4);
-  const northEdge = smoothstep(0.01, 0.06, nz + coastlineNoise * 0.3);
+  const westEdge = smoothstep(-0.48, -0.32, nx + coastlineNoise * 0.4);
+  const northEdge = smoothstep(-0.48, -0.32, nz + coastlineNoise * 0.3);
 
   let landMask = eastSound * southSea * westEdge * northEdge;
 
@@ -133,7 +133,28 @@ export function sampleTerrainHeight(x: number, z: number, ridgedDetail = true): 
   const dSouthShoal = Math.hypot(x - 24500, z - 39200);
   const southShoal = smoothstep(2400, 750, dSouthShoal) * 0.55;
 
-  landMask = Math.max(landMask, taraIsland, taraNorth, taraWest, beaconIsland, southShoal);
+  // Outer 96x96 km islands & plateaus (Agni Dweep, Neel Coral Lagoon, Dakshin Atoll, Vajra Nagari Arena)
+  const dAgni = Math.hypot(x - 62500, z - 55000);
+  const agniIsland = smoothstep(4800, 1400, dAgni) * 0.92;
+  const dNeelLagoon = Math.hypot(x - 47200, z - 51400);
+  const neelIsland = smoothstep(3400, 1000, dNeelLagoon) * 0.68;
+  const dDakshin = Math.hypot(x - 16400, z - 57600);
+  const dakshinIsland = smoothstep(3200, 1000, dDakshin) * 0.72;
+  const dVajraArena = Math.hypot(x - 52400, z - 6400);
+  const vajraArenaIsland = smoothstep(5200, 1800, dVajraArena) * 0.85;
+
+  landMask = Math.max(
+    landMask,
+    taraIsland,
+    taraNorth,
+    taraWest,
+    beaconIsland,
+    southShoal,
+    agniIsland,
+    neelIsland,
+    dakshinIsland,
+    vajraArenaIsland,
+  );
 
   // Base elevation across the continent
   let elevation = -55;
@@ -156,10 +177,18 @@ export function sampleTerrainHeight(x: number, z: number, ridgedDetail = true): 
     // Central plateau near Jal Falls
     const jalDrop = smoothstep(24000, 17500, z) * smoothstep(32000, 21000, x) * 260;
 
+    // Outer 96x96 km peaks (Kailash Ridge, Nanda Glacier, Agni Dweep volcano)
+    const dKailash = Math.hypot(x - 4800, z - -16400);
+    const kailashMassif = Math.exp(-(dKailash * dKailash) / (2 * 8200 * 8200)) * 1650;
+    const dNanda = Math.hypot(x - 46200, z - -6800);
+    const nandaMassif = Math.exp(-(dNanda * dNanda) / (2 * 7400 * 7400)) * 1380;
+    const dAgniPeak = Math.hypot(x - 62500, z - 55000);
+    const agniCone = Math.exp(-(dAgniPeak * dAgniPeak) / (2 * 2200 * 2200)) * 780;
+
     const ridgeStrength = ridgedDetail ? 1.0 : 0.28;
     const ridges =
       ridgedFbm2(nx * 9.5 + 4.1, nz * 9.5 + 1.9, 4) *
-      (140 + himaMassif * 0.45 + northRidge * 0.35 + suryaMassif * 0.45) *
+      (140 + himaMassif * 0.45 + northRidge * 0.35 + suryaMassif * 0.45 + kailashMassif * 0.35) *
       ridgeStrength;
     const fineNoise = ridgedDetail
       ? (fbm2(nx * 28, nz * 28, 3) - 0.5) * 45 * landMask
@@ -172,6 +201,9 @@ export function sampleTerrainHeight(x: number, z: number, ridgedDetail = true): 
       suryaMassif +
       aranyaHills +
       jalDrop +
+      kailashMassif +
+      nandaMassif +
+      agniCone +
       ridges +
       fbm2(nx * 11.0 + 2.3, nz * 11.0 + 5.1, 3) * 85 * landMask +
       fineNoise;
@@ -205,12 +237,31 @@ export function sampleTerrainHeight(x: number, z: number, ridgedDetail = true): 
     elevation = elevation * (1 - channel) + -12 * channel;
   }
 
-  // Flatten Maya City (03) coastal plain (28400, 29120) at ~28m MSL
+  // Flatten Maya City (03) coastal plain (28400, 29120) at ~26m MSL
   const maya = WAYPOINT_BY_ID['03'];
   const dMaya = Math.hypot(x - maya.x, z - maya.z);
   if (dMaya < 2800) {
     const cityFlat = smoothstep(2800, 1300, dMaya);
     elevation = elevation * (1 - cityFlat) + 26 * cityFlat;
+  }
+
+  // Flatten additional major cities & airfields across 96x96 km world
+  const cityPads: [string, number, number][] = [
+    ['13', 2800, 82], // Indraprastha
+    ['14', 2600, 44], // Vajrapura
+    ['15', 2500, 28], // Garuda Nagar
+    ['16', 2200, 18], // Ratnapura
+    ['17', 2400, 56], // Chandrapura
+    ['25', 2400, 38], // Vikram Airbase
+  ];
+  for (const [id, rad, targetH] of cityPads) {
+    const w = WAYPOINT_BY_ID[id];
+    if (!w) continue;
+    const d = Math.hypot(x - w.x, z - w.z);
+    if (d < rad) {
+      const f = smoothstep(rad, rad * 0.45, d);
+      elevation = elevation * (1 - f) + targetH * f;
+    }
   }
 
   // Flatten Shaila Pass saddle (10) slightly so the canyon route threads cleanly

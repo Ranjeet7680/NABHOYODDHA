@@ -7,6 +7,9 @@ import type { AircraftCustomizationConfig } from '../game/customization/types';
 import { EngineExhaust } from '../game/effects/EngineExhaust';
 import { ShockCone } from '../game/effects/ShockCone';
 import type { LiveryId } from '../types/game';
+import { getAircraftDetailPbrSet } from './PbrTextureLibrary';
+
+export type AircraftDamageState = 'clean' | 'light' | 'medium' | 'heavy' | 'destroyed';
 
 function createRoundelTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -48,113 +51,6 @@ function createFinFlashTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
-}
-
-function createFuselageTextures(): {
-  albedo: THREE.CanvasTexture;
-  normal: THREE.CanvasTexture;
-  roughness: THREE.CanvasTexture;
-} {
-  const size = 512;
-  const cAlb = document.createElement('canvas');
-  cAlb.width = size;
-  cAlb.height = size;
-  const ctxA = cAlb.getContext('2d')!;
-
-  // Calibrated titanium base (not pure white — preserves surface detail in direct sunlight)
-  ctxA.fillStyle = '#9aa7b8';
-  ctxA.fillRect(0, 0, size, size);
-
-  // Subtle panel variation & weathering gradients
-  for (let y = 0; y < size; y += 64) {
-    for (let x = 0; x < size; x += 64) {
-      const idx = ((x / 64) * 7 + (y / 64) * 13) % 5;
-      const shade = 148 + idx * 5;
-      ctxA.fillStyle = `rgb(${shade - 8}, ${shade}, ${shade + 12})`;
-      ctxA.fillRect(x + 2, y + 2, 60, 60);
-    }
-  }
-
-  // Crisp panel seam lines & rivet ticks
-  ctxA.strokeStyle = 'rgba(28, 38, 52, 0.42)';
-  ctxA.lineWidth = 2;
-  for (let y = 0; y < size; y += 64) {
-    ctxA.beginPath();
-    ctxA.moveTo(0, y);
-    ctxA.lineTo(size, y);
-    ctxA.stroke();
-  }
-  for (let x = 0; x < size; x += 64) {
-    ctxA.beginPath();
-    ctxA.moveTo(x, 0);
-    ctxA.lineTo(x, size);
-    ctxA.stroke();
-  }
-
-  // Subtle rivets along panel seams
-  ctxA.fillStyle = 'rgba(22, 30, 42, 0.38)';
-  for (let y = 6; y < size; y += 64) {
-    for (let x = 10; x < size; x += 16) {
-      ctxA.fillRect(x, y, 2, 2);
-    }
-  }
-
-  // Indian-inspired tricolour accent stripe band
-  ctxA.fillStyle = '#ea7b1c';
-  ctxA.fillRect(0, 120, size, 6);
-  ctxA.fillStyle = '#dce3ec';
-  ctxA.fillRect(0, 126, size, 5);
-  ctxA.fillStyle = '#157a3c';
-  ctxA.fillRect(0, 131, size, 6);
-
-  // Normal map for panel bevel grooves
-  const cNorm = document.createElement('canvas');
-  cNorm.width = size;
-  cNorm.height = size;
-  const ctxN = cNorm.getContext('2d')!;
-  ctxN.fillStyle = 'rgb(128, 128, 255)';
-  ctxN.fillRect(0, 0, size, size);
-  for (let y = 0; y < size; y += 64) {
-    ctxN.fillStyle = 'rgb(128, 102, 255)';
-    ctxN.fillRect(0, y, size, 2);
-    ctxN.fillStyle = 'rgb(128, 152, 255)';
-    ctxN.fillRect(0, y + 2, size, 2);
-  }
-  for (let x = 0; x < size; x += 64) {
-    ctxN.fillStyle = 'rgb(102, 128, 255)';
-    ctxN.fillRect(x, 0, 2, size);
-    ctxN.fillStyle = 'rgb(152, 128, 255)';
-    ctxN.fillRect(x + 2, 0, 2, size);
-  }
-
-  // Roughness / AO map (darker seams = slightly higher roughness & AO feel)
-  const cRough = document.createElement('canvas');
-  cRough.width = size;
-  cRough.height = size;
-  const ctxR = cRough.getContext('2d')!;
-  ctxR.fillStyle = 'rgb(112, 112, 112)';
-  ctxR.fillRect(0, 0, size, size);
-  ctxR.strokeStyle = 'rgb(185, 185, 185)';
-  ctxR.lineWidth = 3;
-  for (let i = 0; i < size; i += 64) {
-    ctxR.strokeRect(i, 0, 64, size);
-    ctxR.strokeRect(0, i, size, 64);
-  }
-
-  const albedo = new THREE.CanvasTexture(cAlb);
-  albedo.colorSpace = THREE.SRGBColorSpace;
-  albedo.wrapS = THREE.RepeatWrapping;
-  albedo.wrapT = THREE.RepeatWrapping;
-
-  const normal = new THREE.CanvasTexture(cNorm);
-  normal.wrapS = THREE.RepeatWrapping;
-  normal.wrapT = THREE.RepeatWrapping;
-
-  const roughness = new THREE.CanvasTexture(cRough);
-  roughness.wrapS = THREE.RepeatWrapping;
-  roughness.wrapT = THREE.RepeatWrapping;
-
-  return { albedo, normal, roughness };
 }
 
 export class VayuJet {
@@ -203,27 +99,30 @@ export class VayuJet {
   private readonly textures: THREE.Texture[] = [];
   private readonly materials: THREE.Material[] = [];
   private readonly geometries: THREE.BufferGeometry[] = [];
+  private damageState: AircraftDamageState = 'clean';
 
   private currentAirbrake = 0;
 
   constructor(isWingman = false) {
     const roundelTex = createRoundelTexture();
     const finFlashTex = createFinFlashTexture();
-    const { albedo, normal, roughness } = createFuselageTextures();
-    this.textures.push(roundelTex, finFlashTex, albedo, normal, roughness);
+    const pbrSet = getAircraftDetailPbrSet(1024, 8);
+    const { map: albedo, normalMap: normal, roughnessMap: roughness, metalnessMap } = pbrSet;
+    this.textures.push(roundelTex, finFlashTex);
 
     // Calibrated metallic titanium PBR — never blows out to flat white under sunlight
     this.hullMat = new THREE.MeshPhysicalMaterial({
       color: isWingman ? 0x8b99ab : 0xaab6c4,
       map: albedo,
       normalMap: normal,
-      normalScale: new THREE.Vector2(0.45, 0.45),
+      normalScale: new THREE.Vector2(0.55, 0.55),
       roughnessMap: roughness,
-      metalness: 0.62,
-      roughness: 0.38,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.24,
-      envMapIntensity: 0.72,
+      metalnessMap,
+      metalness: 0.72,
+      roughness: 0.34,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 0.85,
     });
 
     this.trimMat = new THREE.MeshStandardMaterial({
@@ -794,10 +693,13 @@ export class VayuJet {
     this.nozzleMat.emissive.setHex(abLevel > 0.25 ? 0xff9a3c : 0x38bdf8);
     this.nozzleMat.emissiveIntensity = 0.35 + throttle * 0.6 + abLevel * 1.6;
 
-    // Navigation & anti-collision strobe lights
+    // Navigation & anti-collision strobe lights (flicker on heavy damage)
     const strobePhase = elapsed % 1.4;
     const strobeOn = strobePhase < 0.09 || (strobePhase > 0.18 && strobePhase < 0.25);
-    this.strobeMat.emissiveIntensity = strobeOn ? 3.2 : 0.0;
+    const flicker = this.damageState === 'heavy' ? (Math.sin(elapsed * 42) > 0.1 ? 0.55 : 0.08) : 1.0;
+    this.strobeMat.emissiveIntensity = (strobeOn ? 3.2 : 0.0) * flicker;
+    this.navRedMat.emissiveIntensity = 1.6 * flicker;
+    this.navGreenMat.emissiveIntensity = 1.6 * flicker;
 
     // 6-layer Afterburner exhaust & transonic shock cone
     this.exhaust.update(
@@ -819,6 +721,39 @@ export class VayuJet {
       0.15,
     );
     this.overwingVapor.visible = this.vaporMat.uniforms.uIntensity.value > 0.04;
+  }
+
+  setDamageState(state: AircraftDamageState): void {
+    this.damageState = state;
+    if (state === 'clean') {
+      this.hullMat.roughness = 0.34;
+      this.hullMat.clearcoat = 0.48;
+      this.wingMat.roughness = 0.36;
+      this.hullMat.emissive.setHex(0x000000);
+      this.hullMat.emissiveIntensity = 0;
+    } else if (state === 'light') {
+      this.hullMat.roughness = 0.48;
+      this.hullMat.clearcoat = 0.30;
+      this.wingMat.roughness = 0.50;
+      this.hullMat.emissive.setHex(0x000000);
+      this.hullMat.emissiveIntensity = 0;
+    } else if (state === 'medium') {
+      this.hullMat.roughness = 0.66;
+      this.hullMat.clearcoat = 0.14;
+      this.wingMat.roughness = 0.68;
+      this.hullMat.emissive.setHex(0x1f140d);
+      this.hullMat.emissiveIntensity = 0.18;
+    } else if (state === 'heavy' || state === 'destroyed') {
+      this.hullMat.roughness = 0.86;
+      this.hullMat.clearcoat = 0.04;
+      this.wingMat.roughness = 0.88;
+      this.hullMat.emissive.setHex(state === 'destroyed' ? 0x3b1206 : 0x2c1108);
+      this.hullMat.emissiveIntensity = state === 'destroyed' ? 0.55 : 0.35;
+    }
+  }
+
+  resetDamage(): void {
+    this.setDamageState('clean');
   }
 
   dispose(): void {

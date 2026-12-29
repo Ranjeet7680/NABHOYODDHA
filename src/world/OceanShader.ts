@@ -6,7 +6,7 @@ export class OceanSimulation {
   readonly material: THREE.ShaderMaterial;
 
   constructor(heightTex: THREE.DataTexture) {
-    const geometry = new THREE.PlaneGeometry(WORLD_SIZE_M * 1.5, WORLD_SIZE_M * 1.5, 128, 128);
+    const geometry = new THREE.PlaneGeometry(WORLD_SIZE_M * 2.6, WORLD_SIZE_M * 2.6, 144, 144);
     geometry.rotateX(-Math.PI / 2);
 
     this.material = new THREE.ShaderMaterial({
@@ -112,9 +112,12 @@ export class OceanSimulation {
           float depth = max(0.0, -terrainY);
 
           float colorPatch = noise(vWorldPos.xz * 0.0012);
-          float shallowMix = 1.0 - smoothstep(1.0, 48.0, depth);
+          float reefCaustics = noise(vWorldPos.xz * 0.032 + vec2(uTime * 0.16, -uTime * 0.12));
+          float shallowMix = 1.0 - smoothstep(1.0, 42.0, depth);
+          float reefSandMix = 1.0 - smoothstep(0.0, 11.0, depth);
           vec3 deepTint = mix(uDeepColor, uDeepColor * 1.18 + vec3(0.0, 0.03, 0.05), colorPatch);
-          vec3 waterBase = mix(deepTint, uShallowColor, shallowMix * (0.45 + 0.55 * uWaveSpectrum));
+          vec3 turquoiseShallow = mix(uShallowColor, vec3(0.16, 0.72, 0.74), reefSandMix * 0.65 + reefCaustics * 0.16 * reefSandMix);
+          vec3 waterBase = mix(deepTint, turquoiseShallow, shallowMix * (0.5 + 0.5 * uWaveSpectrum));
 
           float NdotV = max(0.001, dot(N, V));
           float fresnel = 0.04 + 0.94 * pow(max(0.0001, 1.0 - NdotV), 4.6);
@@ -139,7 +142,7 @@ export class OceanSimulation {
           col += specular * broadFade;
           col = mix(col, vec3(0.92, 0.97, 1.0) * (0.45 + 0.55 * max(0.25, sunD.y + 0.3)), foam * 0.72);
 
-          float fogFactor = smoothstep(9500.0, 42000.0, dist);
+          float fogFactor = smoothstep(16000.0, 62000.0, dist);
           col = mix(col, uSkyHorizon, fogFactor);
 
           gl_FragColor = vec4(col, 1.0);

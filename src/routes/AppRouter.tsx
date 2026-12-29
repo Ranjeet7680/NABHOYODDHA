@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { GuestImportModal } from '../components/auth/GuestImportModal';
+import { FlightDeckLoader } from '../components/ui/FlightDeckLoader';
 import { NotificationToast } from '../components/ui/NotificationToast';
 import { syncBannerForRoute } from '../services/adsService';
 import { AuthErrorPage, ForgotPasswordPage, ResetLinkSentPage, ResetPasswordPage } from '../pages/ForgotPassword/ForgotPasswordPages';
@@ -31,11 +32,7 @@ const AchievementsPage = lazy(() => import('../pages/Achievements/AchievementsPa
 const FlightLogPage = lazy(() => import('../pages/FlightLog/FlightLogPage').then((m) => ({ default: m.FlightLogPage })));
 const SettingsPage = lazy(() => import('../pages/Settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
-const RouteFallback: React.FC = () => (
-  <div className="flex h-[100dvh] w-screen items-center justify-center bg-[#040810] text-xs font-bold tracking-widest text-cyan-300">
-    PREPARING FLIGHT DECK...
-  </div>
-);
+const RouteFallback: React.FC = () => <FlightDeckLoader />;
 
 const RequirePilotSession: React.FC<{ children: React.ReactElement; allowQueryGuest?: boolean }> = ({
   children,
