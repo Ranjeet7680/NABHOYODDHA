@@ -223,77 +223,77 @@ export const HangarPage: React.FC = () => {
 
       {/* CENTRAL ARENA HUD: LEFT COMMAND RAIL · OPEN 3D HANGAR · RIGHT SORTIE STACK */}
       <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between gap-4 px-3 py-3 sm:px-6 lg:flex-row lg:items-center lg:py-4 pointer-events-none">
-        {/* LEFT RAIL: Store, Missions, Events, Inventory + Quick Routes */}
-        <section className="pointer-events-auto flex flex-col gap-2.5 lg:w-56">
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+        {/* LEFT RAIL: Compact horizontal scroll strip on mobile so 3D jet stays visible; vertical rail on desktop */}
+        <section className="pointer-events-auto flex flex-col gap-2 lg:w-56">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto lg:grid lg:grid-cols-1">
             <button
               type="button"
               onClick={() => setActiveModal('store')}
-              className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+              className="group flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center gap-2.5 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
             >
-              <ShoppingBag className="h-5 w-5 shrink-0 text-[#FFB341]" />
-              <div>
-                <div className="font-heading text-xs sm:text-sm font-black tracking-wider text-white">STORE</div>
-                <div className="text-[10px] text-slate-400">Flares &amp; Liveries</div>
+              <ShoppingBag className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
+              <div className="whitespace-nowrap">
+                <div className="font-heading text-xs lg:text-sm font-black tracking-wider text-white">STORE</div>
+                <div className="hidden lg:block text-[10px] text-slate-400">Flares &amp; Liveries</div>
               </div>
             </button>
 
             <Link
               to="/missions"
-              className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3.5 backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+              className="group flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center gap-2.5 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3 lg:px-3.5 backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
             >
-              <Target className="h-5 w-5 shrink-0 text-[#55E6FF]" />
-              <div>
-                <div className="font-heading text-xs sm:text-sm font-black tracking-wider text-white">MISSIONS</div>
-                <div className="text-[10px] text-slate-400">7 Aerial Modes</div>
+              <Target className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#55E6FF]" />
+              <div className="whitespace-nowrap">
+                <div className="font-heading text-xs lg:text-sm font-black tracking-wider text-white">MISSIONS</div>
+                <div className="hidden lg:block text-[10px] text-slate-400">7 Aerial Modes</div>
               </div>
             </Link>
 
             <button
               type="button"
               onClick={() => setActiveModal('events')}
-              className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+              className="group flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center gap-2.5 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
             >
-              <Calendar className="h-5 w-5 shrink-0 text-[#FFB341]" />
-              <div>
-                <div className="font-heading text-xs sm:text-sm font-black tracking-wider text-white">EVENTS</div>
-                <div className="text-[10px] text-emerald-300">Live Dawn Ops</div>
+              <Calendar className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
+              <div className="whitespace-nowrap">
+                <div className="font-heading text-xs lg:text-sm font-black tracking-wider text-white">EVENTS</div>
+                <div className="hidden lg:block text-[10px] text-emerald-300">Live Dawn Ops</div>
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveModal('inventory')}
-              className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+              className="group flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center gap-2.5 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
             >
-              <Package className="h-5 w-5 shrink-0 text-[#43E99A]" />
-              <div>
-                <div className="font-heading text-xs sm:text-sm font-black tracking-wider text-white">INVENTORY</div>
-                <div className="text-[10px] text-slate-400">{lobbyState.unlockedItemIds.length} Items Owned</div>
+              <Package className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#43E99A]" />
+              <div className="whitespace-nowrap">
+                <div className="font-heading text-xs lg:text-sm font-black tracking-wider text-white">INVENTORY</div>
+                <div className="hidden lg:block text-[10px] text-slate-400">{lobbyState.unlockedItemIds.length} Items Owned</div>
               </div>
             </button>
+
+            <Link
+              to="/tdm?mode=tdm"
+              className="flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center justify-between gap-2 rounded-xl border border-[#55E6FF]/55 bg-gradient-to-r from-[#07213d]/92 via-[#0d2238]/88 to-[#2b140d]/90 px-3 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341]"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Swords className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
+                <div className="min-w-0 whitespace-nowrap">
+                  <div className="font-heading text-[11px] font-black tracking-wide text-white">
+                    AKASHA YUDDHA
+                  </div>
+                  <div className="hidden lg:block text-[10px] font-bold text-[#55E6FF]">4v4 TDM · आकाश युद्ध</div>
+                </div>
+              </div>
+              <span className="hidden xl:inline shrink-0 rounded bg-orange-500/20 px-1.5 py-0.5 text-[9px] font-black text-orange-300">
+                PLAY
+              </span>
+            </Link>
           </div>
 
-          <Link
-            to="/tdm?mode=tdm"
-            className="flex min-h-[54px] items-center justify-between gap-2 rounded-xl border border-[#55E6FF]/55 bg-gradient-to-r from-[#07213d]/92 via-[#0d2238]/88 to-[#2b140d]/90 px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341]"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Swords className="h-5 w-5 shrink-0 text-[#FFB341]" />
-              <div className="min-w-0">
-                <div className="font-heading text-[11px] font-black tracking-wide text-white whitespace-nowrap">
-                  AKASHA YUDDHA
-                </div>
-                <div className="text-[10px] font-bold text-[#55E6FF] whitespace-nowrap">4v4 TDM · आकाश युद्ध</div>
-              </div>
-            </div>
-            <span className="hidden xl:inline shrink-0 rounded bg-orange-500/20 px-1.5 py-0.5 text-[9px] font-black text-orange-300">
-              PLAY
-            </span>
-          </Link>
-
           {/* Secondary Utility Chips preserving all existing modules */}
-          <div className="grid grid-cols-3 lg:grid-cols-2 gap-1.5 pt-1">
+          <div className="no-scrollbar flex gap-1.5 overflow-x-auto lg:grid lg:grid-cols-2 lg:pt-1">
             {[
               { to: '/astrashala', icon: Swords, label: 'Astrashala' },
               { to: '/world-map', icon: MapIcon, label: 'Map' },
@@ -307,7 +307,7 @@ export const HangarPage: React.FC = () => {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/10 bg-[#050d18]/75 px-2.5 text-[11px] font-semibold text-slate-300 hover:border-cyan-400/50 hover:text-white"
+                  className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-[#050d18]/75 px-2.5 text-[11px] font-semibold text-slate-300 whitespace-nowrap hover:border-cyan-400/50 hover:text-white"
                 >
                   <Icon className="h-3.5 w-3.5 text-[#55E6FF]" />
                   <span>{item.label}</span>
@@ -318,7 +318,7 @@ export const HangarPage: React.FC = () => {
         </section>
 
         {/* CENTER SPACER FOR 3D PILOT + VY-01 VIEWPORT */}
-        <section className="flex min-h-[210px] flex-1 flex-col items-center justify-end pb-1 lg:min-h-[420px]">
+        <section className="flex min-h-[240px] sm:min-h-[280px] flex-1 flex-col items-center justify-end pb-1 lg:min-h-[420px]">
           <div className="pointer-events-auto rounded-full border border-white/15 bg-[#050e1c]/75 px-4 py-1 text-[11px] text-slate-200 backdrop-blur-md">
             <span className="font-bold text-[#FFB341]">{aircraft.code}</span> · {aircraft.name} · Drag 3D View
           </div>

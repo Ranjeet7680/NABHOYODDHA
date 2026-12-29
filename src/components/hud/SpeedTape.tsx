@@ -26,11 +26,11 @@ export const SpeedTape: React.FC<SpeedTapeProps> = ({
 
   return (
     <div
-      className="flex items-center gap-2 rounded-xl border border-[#55E6FF]/28 px-2.5 py-2 backdrop-blur-md"
+      className="flex items-center gap-2 rounded-xl border border-[#55E6FF]/28 px-2 py-1.5 lg:px-2.5 lg:py-2 backdrop-blur-md"
       style={{ backgroundColor: 'rgba(5, 15, 28, 0.68)' }}
     >
-      {/* Animated vertical scale ticks */}
-      <div className="relative hidden sm:block h-28 w-12 overflow-hidden border-r border-[#55E6FF]/25 pr-1 font-hud text-[11px] tabular-nums">
+      {/* Animated vertical scale ticks (desktop only so landscape mobile stays clutter-free) */}
+      <div className="relative hidden lg:block h-28 w-12 overflow-hidden border-r border-[#55E6FF]/25 pr-1 font-hud text-[11px] tabular-nums">
         {ticks.map((val) => {
           const yOffset = (speedKmh - val) * 0.24;
           return (
@@ -48,13 +48,13 @@ export const SpeedTape: React.FC<SpeedTapeProps> = ({
       </div>
 
       {/* Primary digital speed readout */}
-      <div className="min-w-[76px] font-hud tabular-nums">
-        <div className="flex items-center justify-between text-[10px] font-bold tracking-widest text-[#55E6FF]">
+      <div className="min-w-[64px] lg:min-w-[76px] font-hud tabular-nums">
+        <div className="flex items-center justify-between text-[9px] lg:text-[10px] font-bold tracking-widest text-[#55E6FF]">
           <span>IAS</span>
           <span style={{ color: accelColor }}>{accelLabel}</span>
         </div>
         <div
-          className={`text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight ${
+          className={`text-xl lg:text-3xl font-extrabold leading-tight tracking-tight ${
             overspeedWarning ? 'text-[#FF4848]' : afterburner ? 'text-[#FFB341]' : 'text-[#F5F8FF]'
           }`}
         >

@@ -24,26 +24,26 @@ export const AltitudeTape: React.FC<AltitudeTapeProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 backdrop-blur-md ${
+      className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 lg:px-2.5 lg:py-2 backdrop-blur-md ${
         terrainWarning ? 'border-[#FF4848]/80' : 'border-[#55E6FF]/28'
       }`}
       style={{ backgroundColor: 'rgba(5, 15, 28, 0.68)' }}
     >
-      <div className="min-w-[78px] text-right font-hud tabular-nums">
-        <div className="flex items-center justify-between text-[10px] font-bold tracking-widest text-[#55E6FF]">
+      <div className="min-w-[66px] lg:min-w-[78px] text-right font-hud tabular-nums">
+        <div className="flex items-center justify-between text-[9px] lg:text-[10px] font-bold tracking-widest text-[#55E6FF]">
           <span style={{ color: vsColor }}>
             {vsSign} {verticalSpeedMs >= 0 ? `+${verticalSpeedMs}` : verticalSpeedMs}
           </span>
           <span>ALT</span>
         </div>
         <div
-          className={`text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight ${
+          className={`text-xl lg:text-3xl font-extrabold leading-tight tracking-tight ${
             terrainWarning ? 'text-[#FF4848]' : 'text-[#F5F8FF]'
           }`}
         >
           {altitudeM}
         </div>
-        <div className="flex items-center justify-between text-[11px] text-[#F5F8FF]/70">
+        <div className="flex items-center justify-between text-[10px] lg:text-[11px] text-[#F5F8FF]/70">
           <span className={aglM < 95 ? 'font-bold text-[#FFB341]' : 'text-[#43E99A]'}>
             AGL {aglM}m
           </span>
@@ -51,8 +51,8 @@ export const AltitudeTape: React.FC<AltitudeTapeProps> = ({
         </div>
       </div>
 
-      {/* Animated vertical altitude scale */}
-      <div className="relative hidden sm:block h-28 w-12 overflow-hidden border-l border-[#55E6FF]/25 pl-1 font-hud text-[11px] tabular-nums">
+      {/* Animated vertical altitude scale (desktop only so landscape mobile stays clutter-free) */}
+      <div className="relative hidden lg:block h-28 w-12 overflow-hidden border-l border-[#55E6FF]/25 pl-1 font-hud text-[11px] tabular-nums">
         {ticks.map((val) => {
           const yOffset = (altitudeM - val) * 0.24;
           return (

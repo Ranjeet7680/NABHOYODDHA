@@ -70,7 +70,9 @@ export const FlightHud: React.FC<FlightHudProps> = ({
   onEnterPhotoMode,
   onEnterReplay,
 }) => {
-  const [missionCollapsed, setMissionCollapsed] = useState(false);
+  const [missionCollapsed, setMissionCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerHeight < 560,
+  );
   const [actionsOpen, setActionsOpen] = useState(false);
 
   const { telemetry, navigation } = snap;
@@ -127,7 +129,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
               <button
                 type="button"
                 onClick={() => setMissionCollapsed((v) => !v)}
-                className="pointer-events-auto hidden sm:flex h-6 w-6 items-center justify-center rounded-lg border border-white/15 bg-[#071321]/75 text-[#55E6FF]"
+                className="pointer-events-auto flex h-6 w-6 items-center justify-center rounded-lg border border-white/15 bg-[#071321]/75 text-[#55E6FF]"
                 title="Toggle Mission Details"
               >
                 {missionCollapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
@@ -167,7 +169,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
           </div>
 
           {/* TOP RIGHT: Camera, Autopilot, Map, Sound, Fullscreen, Settings, More */}
-          <div className="pointer-events-auto relative flex flex-wrap items-center justify-end gap-1.5">
+          <div className="pointer-events-auto relative flex flex-nowrap items-center justify-end gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={onCycleCamera}
@@ -431,7 +433,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
 
       {/* LEFT CENTER: Animated Speed Tape */}
       {!snap.photoMode.active && (
-        <div className="absolute left-2.5 top-[28%] sm:top-[34%] lg:top-1/2 -translate-y-1/2 lg:left-6">
+        <div className="absolute left-2 top-[38%] lg:top-1/2 -translate-y-1/2 lg:left-6">
           <SpeedTape
             speedKmh={telemetry.speedKmh}
             mach={telemetry.mach}
@@ -444,7 +446,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
 
       {/* RIGHT CENTER: Animated Altitude Tape */}
       {!snap.photoMode.active && (
-        <div className="absolute right-2.5 top-[28%] sm:top-[34%] lg:top-1/2 -translate-y-1/2 lg:right-6">
+        <div className="absolute right-2 top-[38%] lg:top-1/2 -translate-y-1/2 lg:right-6">
           <AltitudeTape
             altitudeM={telemetry.altitudeM}
             aglM={telemetry.aglM}
