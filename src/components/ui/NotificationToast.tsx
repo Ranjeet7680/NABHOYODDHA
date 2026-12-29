@@ -13,10 +13,11 @@ export const NotificationToast: React.FC = () => {
         {notifications.map((n) => (
           <motion.div
             key={n.id}
-            initial={{ opacity: 0, y: -12, scale: 0.96 }}
+            initial={{ opacity: 0, y: -14, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 40 }}
-            className="pointer-events-auto ny-glass rounded-xl p-3 text-xs text-white"
+            exit={{ opacity: 0, x: 48, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            className="pointer-events-auto ny-glass relative overflow-hidden rounded-xl border-l-2 border-l-cyan-400 p-3 text-xs text-white"
           >
             <div className="flex items-start gap-2.5">
               {n.type === 'achievement' ? (

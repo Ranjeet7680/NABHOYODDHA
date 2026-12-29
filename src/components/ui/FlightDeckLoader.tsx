@@ -14,17 +14,18 @@ export const FlightDeckLoader: React.FC<FlightDeckLoaderProps> = ({
   label = 'PREPARING FLIGHT DECK...',
   sublabel = 'INITIALIZING SYSTEMS · SKYROOT GAMING TECH',
 }) => (
-  <div className="relative flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-[#040810] px-6 text-white">
+  <div className="ny-scanline relative flex h-[100dvh] w-screen flex-col items-center justify-center overflow-hidden bg-[#040810] px-6 text-white">
     <img
       src={artFlightKeyart}
       alt=""
-      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50"
+      className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50 scale-[1.02]"
     />
     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040810]/95 via-[#071321]/55 to-[#040810]/85" />
 
-    <div className="relative z-10 flex w-full max-w-md flex-col items-center text-center">
-      <div className="relative mb-5 flex h-24 w-24 items-center justify-center rounded-full border border-cyan-400/40 bg-[#071321]/80 shadow-[0_0_40px_rgba(34,211,238,0.28)] backdrop-blur-md">
-        <div className="absolute inset-1.5 rounded-full border border-dashed border-amber-400/60 animate-[spin_6s_linear_infinite]" />
+    <div className="ny-enter relative z-10 flex w-full max-w-md flex-col items-center text-center">
+      <div className="ny-pulse-glow relative mb-5 flex h-24 w-24 items-center justify-center rounded-full border border-cyan-400/45 bg-[#071321]/80 backdrop-blur-md">
+        <div className="absolute inset-1 rounded-full border border-dashed border-amber-400/60 animate-[spin_6s_linear_infinite]" />
+        <div className="absolute inset-2.5 rounded-full border border-dotted border-cyan-300/45 animate-[spin_10s_linear_infinite_reverse]" />
         <img
           src={logoImg}
           alt="NABHOYODDHA"
