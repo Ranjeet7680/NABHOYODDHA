@@ -59,29 +59,29 @@ export const TopNavBar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/10 bg-[#040810]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-5">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-3 py-2 sm:px-5">
         {/* Left: Logo + Brand */}
-        <Link to="/hangar" className="flex items-center gap-2.5 min-w-0">
-          <img src={logoImg} alt="Nabhoyoddha Logo" className="h-9 w-9 rounded-lg object-cover border border-amber-400/40" />
-          <div className="leading-tight truncate">
-            <div className="font-heading text-sm sm:text-base font-extrabold tracking-wider text-white">
-              {t('brand')} <span className="font-devanagari text-amber-400 text-xs sm:text-sm font-bold">नभोयोद्धा</span>
+        <Link to="/hangar" className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
+          <img src={logoImg} alt="Nabhoyoddha Logo" className="h-9 w-9 shrink-0 rounded-lg object-cover border border-amber-400/40" />
+          <div className="leading-tight">
+            <div className="font-heading text-sm xl:text-base font-extrabold tracking-wider text-white whitespace-nowrap">
+              {t('brand')} <span className="font-devanagari text-amber-400 text-xs xl:text-sm font-bold">नभोयोद्धा</span>
             </div>
-            <div className="hidden sm:block text-[10px] tracking-[0.2em] text-cyan-300/80 uppercase">
+            <div className="hidden xl:block text-[10px] tracking-[0.2em] text-cyan-300/80 uppercase whitespace-nowrap">
               {t('studio')}
             </div>
           </div>
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden lg:flex items-center gap-1">
+        <nav className="hidden lg:flex min-w-0 items-center gap-0.5 xl:gap-1 overflow-x-auto no-scrollbar">
           {navLinks.map((item) => {
             const active = location.pathname === item.to;
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold tracking-wide transition ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-2 xl:px-2.5 py-1.5 text-[11px] xl:text-xs font-semibold tracking-wide transition ${
                   active ? 'bg-amber-400/15 text-amber-300 border border-amber-400/40' : 'text-slate-300 hover:text-white hover:bg-white/5'
                 }`}
               >
@@ -92,14 +92,14 @@ export const TopNavBar: React.FC = () => {
         </nav>
 
         {/* Right: Pilot Card + Cloud Status + Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Link
             to="/profile"
-            className="flex items-center gap-2 rounded-lg border border-white/15 bg-slate-900/75 px-2.5 py-1.5 hover:border-cyan-400/50"
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-slate-900/75 px-2.5 py-1.5 hover:border-cyan-400/50"
           >
-            <span className="text-base" role="img" aria-label={avatar.label}>{avatar.symbol}</span>
+            <span className="text-base shrink-0" role="img" aria-label={avatar.label}>{avatar.symbol}</span>
             <div className="hidden sm:block leading-tight">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-white whitespace-nowrap">
                 <span>{profile.callsign}</span>
                 <span className="text-[10px] text-amber-300">Lv.{profile.level}</span>
               </div>

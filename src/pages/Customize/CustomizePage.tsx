@@ -1244,9 +1244,9 @@ export const CustomizePage: React.FC = () => {
             </div>
           </section>
 
-          {/* Right Customization Inspector (Collapsible Bottom Sheet on Mobile) */}
-          <aside className="rounded-2xl border border-white/10 bg-[#071321]/85 p-3.5 lg:col-span-4 flex flex-col justify-between">
-            <div>
+          {/* Right Customization Inspector (Collapsible Bottom Sheet on Mobile, Scrollable on Desktop) */}
+          <aside className="rounded-2xl border border-white/10 bg-[#071321]/85 p-3.5 lg:col-span-4 lg:max-h-[calc(100dvh-180px)] flex flex-col justify-between overflow-hidden">
+            <div className="flex-1 overflow-y-auto pr-1">
               <button
                 type="button"
                 onClick={() => setMobileSheetOpen((v) => !v)}
@@ -1260,7 +1260,7 @@ export const CustomizePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+            <div className="mt-3 shrink-0 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
               <button
                 type="button"
                 onClick={handleRestoreDefaults}
