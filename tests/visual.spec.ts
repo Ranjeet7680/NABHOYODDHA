@@ -74,7 +74,7 @@ test('full cross-platform flow: Splash -> Login -> Guest Hangar -> Map/Aircraft/
   expect(hasOverflow).toBe(false);
 
   await page.goto('/aircraft');
-  await expect(page.getByText(/Select Squadron Livery/i)).toBeVisible();
+  await expect(page.getByText(/WORLD AIRCRAFT COLLECTION/i)).toBeVisible();
 
   await page.goto('/settings');
   await expect(page.getByText(/Restore All Defaults/i)).toBeVisible();

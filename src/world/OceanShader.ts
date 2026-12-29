@@ -6,7 +6,7 @@ export class OceanSimulation {
   readonly material: THREE.ShaderMaterial;
 
   constructor(heightTex: THREE.DataTexture) {
-    const geometry = new THREE.PlaneGeometry(WORLD_SIZE_M * 1.45, WORLD_SIZE_M * 1.45, 160, 160);
+    const geometry = new THREE.PlaneGeometry(WORLD_SIZE_M * 1.5, WORLD_SIZE_M * 1.5, 128, 128);
     geometry.rotateX(-Math.PI / 2);
 
     this.material = new THREE.ShaderMaterial({
@@ -16,30 +16,41 @@ export class OceanSimulation {
         uSunColor: { value: new THREE.Color(0xfff0cc) },
         uSkyHorizon: { value: new THREE.Color(0x8ec5e8) },
         uSkyZenith: { value: new THREE.Color(0x1f568d) },
-        uDeepColor: { value: new THREE.Color(0x062840) },
-        uShallowColor: { value: new THREE.Color(0x16808f) },
-        uWaveSpectrum: { value: 1.0 }, // 0 = basic flat water, 1 = full Gerstner + capillary + foam
+        uDeepColor: { value: new THREE.Color(0x05243b) },
+        uShallowColor: { value: new THREE.Color(0x147e8e) },
+        uWaveSpectrum: { value: 1.0 },
         uReflectionStrength: { value: 0.9 },
+        uWindIntensity: { value: 0.3 },
         uHeightMap: { value: heightTex },
         uWorldSize: { value: WORLD_SIZE_M },
       },
       vertexShader: `
         uniform float uTime;
         uniform float uWaveSpectrum;
+        uniform float uWindIntensity;
         varying vec3 vWorldPos;
         varying vec2 vWorldUv;
         varying float vWaveHeight;
 
+        vec3 gerstner(vec2 pos, vec2 dir, float steep, float wl, float spd, float t) {
+          float k = 6.28318 / wl;
+          float a = steep / k;
+          float f = k * (dot(dir, pos) - spd * t);
+          return vec3(dir.x * a * cos(f), a * sin(f), dir.y * a * cos(f));
+        }
+
         void main() {
           vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-          vec2 p = worldPosition.xz * 0.0045;
-          float swell1 = sin(p.x * 1.7 + p.y * 0.8 + uTime * 0.85) * 2.1;
-          float swell2 = cos(p.x * 0.9 - p.y * 2.2 + uTime * 1.15) * 1.3;
-          float h = (swell1 + swell2) * uWaveSpectrum;
-          worldPosition.y += h;
+          float ampScale = (0.75 + uWindIntensity * 0.85) * uWaveSpectrum;
+          vec3 g1 = gerstner(worldPosition.xz, normalize(vec2(0.85, 0.52)), 0.19 * ampScale, 340.0, 26.0, uTime);
+          vec3 g2 = gerstner(worldPosition.xz, normalize(vec2(-0.42, 0.91)), 0.15 * ampScale, 200.0, 20.0, uTime);
+          vec3 g3 = gerstner(worldPosition.xz, normalize(vec2(0.65, -0.76)), 0.11 * ampScale, 118.0, 15.0, uTime);
+          vec3 g4 = gerstner(worldPosition.xz, normalize(vec2(-0.78, -0.62)), 0.08 * ampScale, 72.0, 11.0, uTime);
+          vec3 disp = g1 + g2 + g3 + g4;
+          worldPosition.xyz += disp;
           vWorldPos = worldPosition.xyz;
           vWorldUv = worldPosition.xz / 48000.0;
-          vWaveHeight = h;
+          vWaveHeight = disp.y;
           gl_Position = projectionMatrix * viewMatrix * worldPosition;
         }
       `,
@@ -53,6 +64,7 @@ export class OceanSimulation {
         uniform vec3 uShallowColor;
         uniform float uWaveSpectrum;
         uniform float uReflectionStrength;
+        uniform float uWindIntensity;
         uniform sampler2D uHeightMap;
 
         varying vec3 vWorldPos;
@@ -71,61 +83,63 @@ export class OceanSimulation {
           );
         }
 
-        float waveSurface(vec2 pos, float t) {
-          float w1 = sin(pos.x * 0.012 + pos.y * 0.008 + t * 1.1) * 0.5;
-          float w2 = cos(pos.x * 0.023 - pos.y * 0.019 + t * 1.55) * 0.35;
-          float r1 = noise(pos * 0.045 + vec2(t * 0.5, -t * 0.35));
-          float r2 = noise(pos * 0.13 - vec2(t * 0.85, t * 0.6));
-          return (w1 + w2 + r1 * 0.65 + r2 * 0.35) * uWaveSpectrum;
+        // Band-limited dual-layer wave height so far ocean fades smoothly without horizon stripes
+        float waveSurface(vec2 pos, float t, float detailWeight) {
+          float wBroad = noise(pos * 0.0085 + vec2(t * 0.14, t * 0.09)) * 0.95;
+          float wMed = noise(pos * 0.024 - vec2(t * 0.28, -t * 0.22)) * 0.62;
+          float wFine = (noise(pos * 0.072 + vec2(t * 0.52, -t * 0.44)) * 0.45
+                       + noise(pos * 0.155 - vec2(t * 0.78, t * 0.62)) * 0.24) * detailWeight;
+          return (wBroad + wMed + wFine) * (0.75 + uWindIntensity * 0.65) * uWaveSpectrum;
         }
 
         void main() {
           vec3 viewVec = cameraPosition - vWorldPos;
           float dist = length(viewVec);
-          vec3 V = normalize(viewVec + vec3(1e-5));
+          vec3 V = viewVec / max(dist, 0.001);
 
-          // Analytical finite-difference wave normal (fades smoothly in far distance to prevent aliasing)
-          float detailFade = 1.0 - smoothstep(2500.0, 16000.0, dist);
-          float eps = 3.5;
-          float hC = waveSurface(vWorldPos.xz, uTime);
-          float hX = waveSurface(vWorldPos.xz + vec2(eps, 0.0), uTime);
-          float hZ = waveSurface(vWorldPos.xz + vec2(0.0, eps), uTime);
-          vec3 N = normalize(vec3((hC - hX) * 0.42 * detailFade, 1.0, (hC - hZ) * 0.42 * detailFade));
+          // Anti-alias wave normals smoothly as distance increases toward horizon
+          float nearRippleFade = 1.0 - smoothstep(1400.0, 9500.0, dist);
+          float broadFade = 1.0 - smoothstep(6000.0, 26000.0, dist);
+          float eps = mix(8.0, 2.6, nearRippleFade);
+          float hC = waveSurface(vWorldPos.xz, uTime, nearRippleFade);
+          float hX = waveSurface(vWorldPos.xz + vec2(eps, 0.0), uTime, nearRippleFade);
+          float hZ = waveSurface(vWorldPos.xz + vec2(0.0, eps), uTime, nearRippleFade);
+          vec3 N = normalize(vec3((hC - hX) * 0.42 * broadFade, 1.0, (hC - hZ) * 0.42 * broadFade));
 
-          // Sample terrain height from pre-baked normalized map (0..1 -> -60..2000m)
           vec2 clampedUv = clamp(vWorldUv, 0.0, 1.0);
           float encodedH = texture2D(uHeightMap, clampedUv).r;
           float terrainY = encodedH * 2060.0 - 60.0;
           float depth = max(0.0, -terrainY);
 
-          // Shallow turquoise reefs -> deep oceanic blue
-          float shallowMix = 1.0 - smoothstep(1.0, 42.0, depth);
-          vec3 waterBase = mix(uDeepColor, uShallowColor, shallowMix * (0.45 + 0.55 * uWaveSpectrum));
+          float colorPatch = noise(vWorldPos.xz * 0.0012);
+          float shallowMix = 1.0 - smoothstep(1.0, 48.0, depth);
+          vec3 deepTint = mix(uDeepColor, uDeepColor * 1.18 + vec3(0.0, 0.03, 0.05), colorPatch);
+          vec3 waterBase = mix(deepTint, uShallowColor, shallowMix * (0.45 + 0.55 * uWaveSpectrum));
 
-          // Fresnel sky reflection
           float NdotV = max(0.001, dot(N, V));
-          float fresnel = 0.04 + 0.96 * pow(max(0.0001, 1.0 - NdotV), 4.2);
+          float fresnel = 0.04 + 0.94 * pow(max(0.0001, 1.0 - NdotV), 4.6);
           vec3 R = reflect(-V, N);
           float skyPitch = clamp(R.y, 0.0, 1.0);
           vec3 envReflect = mix(uSkyHorizon, uSkyZenith, pow(max(0.0001, skyPitch), 0.65));
 
-          // Sun specular glitter
-          vec3 H = normalize(V + normalize(uSunDir + vec3(1e-5)));
-          float spec = pow(max(0.0001, dot(N, H)), mix(64.0, 260.0, uWaveSpectrum)) * (0.55 + 1.45 * uReflectionStrength);
+          vec3 sunD = normalize(uSunDir + vec3(0.0, 0.0001, 0.0));
+          vec3 H = normalize(V + sunD);
+          float specPow = mix(48.0, 220.0, nearRippleFade);
+          float spec = pow(max(0.0001, dot(N, H)), specPow) * (0.45 + 0.95 * uReflectionStrength) * (0.4 + 0.6 * nearRippleFade);
           vec3 specular = uSunColor * spec;
 
-          // Shoreline surf foam
-          float foamBand = smoothstep(11.0, 0.5, depth) * step(-18.0, terrainY);
-          float foamNoise = noise(vWorldPos.xz * 0.06 + vec2(uTime * 0.4, -uTime * 0.3));
-          float crestFoam = smoothstep(1.85, 3.1, vWaveHeight + hC * 0.5) * 0.35;
-          float foam = clamp((foamBand * (0.5 + 0.7 * sin(depth * 0.75 - uTime * 2.4) * 0.5 + foamNoise * 0.5) + crestFoam) * uWaveSpectrum, 0.0, 0.9);
+          // Organic shoreline surf + whitecaps attenuated by distance so far bays never stipple
+          float foamBand = (1.0 - smoothstep(0.5, 13.0, depth)) * step(-16.0, terrainY) * nearRippleFade;
+          float foamNoise = noise(vWorldPos.xz * 0.048 + vec2(uTime * 0.32, -uTime * 0.24)) * 0.65
+                          + noise(vWorldPos.xz * 0.11 - vec2(uTime * 0.38, uTime * 0.28)) * 0.35;
+          float crestFoam = smoothstep(1.45, 2.5, hC) * nearRippleFade * (0.14 + uWindIntensity * 0.3);
+          float foam = clamp((foamBand * smoothstep(0.36, 0.80, foamNoise) + crestFoam) * uWaveSpectrum, 0.0, 0.82);
 
-          vec3 col = mix(waterBase, envReflect, fresnel * (0.45 + 0.45 * uReflectionStrength));
-          col += specular;
-          col = mix(col, vec3(0.92, 0.97, 1.0) * (0.4 + 0.6 * max(0.25, uSunDir.y + 0.3)), foam * 0.85);
+          vec3 col = mix(waterBase, envReflect, fresnel * (0.42 + 0.48 * uReflectionStrength));
+          col += specular * broadFade;
+          col = mix(col, vec3(0.92, 0.97, 1.0) * (0.45 + 0.55 * max(0.25, sunD.y + 0.3)), foam * 0.72);
 
-          // Atmospheric distance fog blend toward horizon
-          float fogFactor = smoothstep(10000.0, 42000.0, dist);
+          float fogFactor = smoothstep(9500.0, 42000.0, dist);
           col = mix(col, uSkyHorizon, fogFactor);
 
           gl_FragColor = vec4(col, 1.0);
@@ -146,6 +160,7 @@ export class OceanSimulation {
     zenithColor: THREE.Color,
     waveSpectrumEnabled: boolean,
     ssrEnabled: boolean,
+    windIntensity = 0.3,
   ): void {
     this.material.uniforms.uTime.value = elapsed;
     this.material.uniforms.uSunDir.value.copy(sunDir);
@@ -154,6 +169,7 @@ export class OceanSimulation {
     this.material.uniforms.uSkyZenith.value.copy(zenithColor);
     this.material.uniforms.uWaveSpectrum.value = waveSpectrumEnabled ? 1.0 : 0.0;
     this.material.uniforms.uReflectionStrength.value = ssrEnabled ? 1.0 : 0.35;
+    this.material.uniforms.uWindIntensity.value = windIntensity;
   }
 
   dispose(): void {

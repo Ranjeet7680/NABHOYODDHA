@@ -6,18 +6,12 @@ import type {
   WeatherId,
 } from '../data/worldData';
 
-export type LanguageId = 'en' | 'hi';
+export type LanguageId = 'en' | 'hi' | 'sa';
 export type UnitSystem = 'metric' | 'imperial';
 export type HandlingMode = 'arcade' | 'advanced';
 export type DifficultyId = 'rookie' | 'pilot' | 'ace';
 
-export type LiveryId =
-  | 'titanium-silver'
-  | 'saffron-gold'
-  | 'midnight-stealth'
-  | 'arctic-white'
-  | 'ocean-blue'
-  | 'emerald-green';
+export type LiveryId = string;
 
 export type PilotRank =
   | 'Cadet'
@@ -63,6 +57,11 @@ export interface KeyBindings {
   yawLeft: string;
   yawRight: string;
   boost: string;
+  airbrake: string;
+  landingGear: string;
+  flaps: string;
+  landingLights: string;
+  wheelBrakes: string;
   cycleCamera: string;
   toggleHud: string;
   worldMap: string;
@@ -70,8 +69,44 @@ export interface KeyBindings {
   reset: string;
   graphicsCompare: string;
   graphicsEvolution: string;
+  flares?: string;
   fullscreen: string;
   pause: string;
+}
+
+export type SquadModeId = 'solo' | 'duo' | 'squad';
+
+export interface DailyMissionItem {
+  id: string;
+  label: string;
+  xpReward: number;
+  coinsReward: number;
+  diamondsReward: number;
+  progress: number;
+  target: number;
+  claimed: boolean;
+}
+
+export interface LobbyProgressionState {
+  schemaVersion: number;
+  coins: number;
+  diamonds: number;
+  rankPoints: number;
+  rankTitle: string;
+  seasonPassPremium: boolean;
+  seasonTier: number;
+  seasonXp: number;
+  squadMode: SquadModeId;
+  dailyDateKey: string;
+  dailyMissions: DailyMissionItem[];
+  unlockedItemIds: string[];
+  equippedFlareId: string;
+  clanId: string;
+  clanName: string;
+  clanTag: string;
+  clanRole: string;
+  mailUnreadCount: number;
+  squadFriendsOnline: number;
 }
 
 export interface FullSettings {
@@ -100,12 +135,24 @@ export interface FullSettings {
     vegetationDensity: number; // 0..1
     drawDistance: number; // 20000..55000
     particleEffects: boolean;
+    particleQuality: 'low' | 'medium' | 'high' | 'ultra';
     motionBlur: boolean;
+    motionBlurIntensity: number; // 0..1
+    motionBlurQuality: 'low' | 'medium' | 'high' | 'ultra' | 'cinematic';
+    peripheralBlur: boolean;
+    cameraMotionBlur: boolean;
     bloom: boolean;
     ambientOcclusion: boolean;
     sunShafts: boolean;
     lensFlare: boolean;
+    chromaticAberration: boolean;
+    colorGrading: boolean;
     anisotropicFiltering: boolean;
+    volumetricLighting: boolean;
+    atmosphericScattering: boolean;
+    heatDistortion: boolean;
+    vaporEffects: boolean;
+    exhaustQuality: 'low' | 'medium' | 'high' | 'ultra';
     fpsCounter: boolean;
   };
   audio: {
@@ -131,6 +178,7 @@ export interface FullSettings {
     autopilotDefault: boolean;
     tutorialHints: boolean;
     autoRestart: boolean;
+    unlimitedBoostFreeFlight: boolean;
   };
   controls: {
     bindings: KeyBindings;
@@ -154,7 +202,9 @@ export interface FullSettings {
     height: number;
     smoothing: number;
     shake: boolean;
+    shakeIntensity: number; // 0..1.5
     dynamicZoom: boolean;
+    fovDamping: number; // 3..14
     horizonStabilization: boolean;
     portraitFraming: boolean;
   };

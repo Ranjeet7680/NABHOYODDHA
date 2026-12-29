@@ -32,11 +32,36 @@ import {
   type PlayerDataBundle,
 } from '../services/playerService';
 import type {
+  AircraftCustomizationConfig,
+  SavedCustomLivery,
+} from '../game/customization/types';
+import {
+  deleteSavedLiveryFromCloud,
+  getAircraftConfigOrDefault,
+  loadLocalAircraftConfigs,
+  loadLocalSavedLiveries,
+  pullCloudCustomizations,
+  saveLocalAircraftConfig,
+  saveLocalSavedLiveries,
+} from '../game/customization/CustomizationStorage';
+import { LiveryManager } from '../game/customization/LiveryManager';
+import {
+  computeRankTitleFromRp,
+  createDefaultLobbyProgression,
+  loadLobbyProgression,
+  pullLobbyProgressionFromCloud,
+  saveLobbyProgressionLocal,
+  STORE_ITEMS,
+  syncLobbyProgressionToCloud,
+} from '../game/progression/LobbyProgression';
+import type {
   FlightRecord,
   FullSettings,
   LiveryId,
+  LobbyProgressionState,
   MissionProgress,
   PilotProfile,
+  SquadModeId,
   UnlockedAchievement,
 } from '../types/game';
 
@@ -77,6 +102,10 @@ interface GameStoreState {
 
   selectedMission: GameModeId;
   departureWaypoint: string;
+  lobbyState: LobbyProgressionState;
+  activeAircraftConfig: AircraftCustomizationConfig;
+  aircraftConfigs: Record<string, AircraftCustomizationConfig>;
+  savedCustomLiveries: SavedCustomLivery[];
   lastFlightSummary: LastFlightSummary | null;
   notifications: NotificationBanner[];
 
@@ -97,6 +126,11 @@ interface GameStoreState {
   setSplashSeen: (seen: boolean) => void;
   setLoadingDone: (done: boolean) => void;
   setSelectedMission: (mode: GameModeId, departureWp?: string) => void;
+  setSquadMode: (squadMode: SquadModeId) => void;
+  claimDailyMission: (missionId: string) => void;
+  purchaseStoreItem: (itemId: string) => boolean;
+  equipFlarePack: (flareId: string) => void;
+  joinClan: (clan: { id: string; name: string; tag: string }) => void;
   enterGuestMode: () => void;
   signInEmail: (email: string, password: string, remember: boolean) => Promise<void>;
   registerEmail: (callsign: string, email: string, password: string, avatarId: string) => Promise<void>;
@@ -105,6 +139,10 @@ interface GameStoreState {
   resolveGuestImport: (importGuest: boolean) => Promise<void>;
   updateProfile: (partial: Partial<PilotProfile>) => void;
   setLivery: (livery: LiveryId) => void;
+  setSelectedAircraft: (aircraftId: string, aircraftName?: string) => void;
+  saveAircraftCustomization: (config: AircraftCustomizationConfig, syncCloud?: boolean) => Promise<void>;
+  saveCustomLiveryPreset: (name: string, config: AircraftCustomizationConfig) => Promise<SavedCustomLivery>;
+  deleteCustomLiveryPreset: (liveryId: string) => Promise<void>;
   updateSettings: (partial: Partial<FullSettings>) => void;
   restoreSettingsCategory: (cat: keyof FullSettings) => void;
   restoreAllSettings: () => void;
@@ -192,6 +230,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   selectedMission: 'free-flight',
   departureWaypoint: '01',
+  lobbyState: loadLobbyProgression(initialGuest.profile.uid),
+  activeAircraftConfig: getAircraftConfigOrDefault(
+    initialGuest.profile.uid,
+    true,
+    initialGuest.profile.selectedAircraft,
+    'VAYU MK-I NABHOYODDHA',
+    initialGuest.profile.callsign,
+  ),
+  aircraftConfigs: loadLocalAircraftConfigs(initialGuest.profile.uid, true),
+  savedCustomLiveries: loadLocalSavedLiveries(initialGuest.profile.uid, true),
   lastFlightSummary: null,
   notifications: [],
 
@@ -229,6 +277,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           progress: guest.progress,
           discoveredWaypoints: guest.discoveredWaypoints,
           completedLessons: guest.completedLessons,
+          lobbyState: loadLobbyProgression(guest.profile.uid),
+          aircraftConfigs: loadLocalAircraftConfigs(guest.profile.uid, true),
+          savedCustomLiveries: loadLocalSavedLiveries(guest.profile.uid, true),
+          activeAircraftConfig: getAircraftConfigOrDefault(
+            guest.profile.uid,
+            true,
+            guest.profile.selectedAircraft,
+            'VAYU MK-I NABHOYODDHA',
+            guest.profile.callsign,
+          ),
         });
         return;
       }
@@ -259,6 +317,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           progress: bundle.progress,
           discoveredWaypoints: bundle.discoveredWaypoints,
           completedLessons: bundle.completedLessons,
+          lobbyState: loadLobbyProgression(user.uid),
           pendingGuestImport: hasGuestProgress && !isNewProfile ? guest : hasGuestProgress && isNewProfile ? guest : null,
           pendingAuthMeta: {
             uid: user.uid,
@@ -268,6 +327,35 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           },
         });
         void configureAnalytics(bundle.settings.privacy.analyticsConsent);
+        void pullCloudCustomizations(user.uid).then(({ aircraft, liveries }) => {
+          const localA = loadLocalAircraftConfigs(user.uid, false);
+          const mergedA = { ...localA, ...aircraft };
+          for (const cfg of Object.values(mergedA)) {
+            saveLocalAircraftConfig(user.uid, false, cfg);
+          }
+          const localL = loadLocalSavedLiveries(user.uid, false);
+          const livMap = new Map(localL.map((l) => [l.liveryId, l]));
+          for (const l of liveries) livMap.set(l.liveryId, l);
+          const mergedL = Array.from(livMap.values());
+          saveLocalSavedLiveries(user.uid, false, mergedL);
+          const cur = get();
+          set({
+            aircraftConfigs: mergedA,
+            savedCustomLiveries: mergedL,
+            activeAircraftConfig:
+              mergedA[cur.profile.selectedAircraft] ??
+              getAircraftConfigOrDefault(
+                user.uid,
+                false,
+                cur.profile.selectedAircraft,
+                cur.profile.selectedAircraft,
+                cur.profile.callsign,
+              ),
+          });
+        });
+        void pullLobbyProgressionFromCloud(user.uid, loadLobbyProgression(user.uid)).then((mergedLobby) => {
+          set({ lobbyState: mergedLobby });
+        });
       } catch {
         set({ authReady: true, booted: true, authMode: 'firebase', cloudSync: 'offline' });
       }
@@ -446,6 +534,54 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   setLivery: (livery) => {
     get().updateProfile({ selectedLivery: livery });
+  },
+
+  setSelectedAircraft: (aircraftId, aircraftName = aircraftId) => {
+    const st = get();
+    const isGuest = st.authMode !== 'firebase';
+    const nextCfg =
+      st.aircraftConfigs[aircraftId] ??
+      getAircraftConfigOrDefault(st.profile.uid, isGuest, aircraftId, aircraftName, st.profile.callsign);
+    st.updateProfile({ selectedAircraft: aircraftId, selectedLivery: nextCfg.skinId });
+    set({ activeAircraftConfig: nextCfg });
+  },
+
+  saveAircraftCustomization: async (config, syncCloud = true) => {
+    const st = get();
+    const isGuest = st.authMode !== 'firebase';
+    saveLocalAircraftConfig(st.profile.uid, isGuest, config);
+    const updatedMap = { ...st.aircraftConfigs, [config.aircraftId]: config };
+    set({
+      aircraftConfigs: updatedMap,
+      activeAircraftConfig: config,
+    });
+    if (config.aircraftId === st.profile.selectedAircraft) {
+      st.updateProfile({ selectedLivery: config.skinId });
+    }
+    if (syncCloud && !isGuest) {
+      set({ cloudSync: 'syncing' });
+      const ok = await LiveryManager.persistConfig(st.profile.uid, false, config);
+      set({ cloudSync: ok.cloudSynced ? 'synced' : 'offline' });
+    }
+  },
+
+  saveCustomLiveryPreset: async (name, config) => {
+    const st = get();
+    const isGuest = st.authMode !== 'firebase';
+    const entry = await LiveryManager.saveCustomLivery(st.profile.uid, isGuest, name, config);
+    set({ savedCustomLiveries: [entry, ...st.savedCustomLiveries] });
+    return entry;
+  },
+
+  deleteCustomLiveryPreset: async (liveryId) => {
+    const st = get();
+    const isGuest = st.authMode !== 'firebase';
+    const next = st.savedCustomLiveries.filter((l) => l.liveryId !== liveryId);
+    saveLocalSavedLiveries(st.profile.uid, isGuest, next);
+    set({ savedCustomLiveries: next });
+    if (!isGuest) {
+      await deleteSavedLiveryFromCloud(st.profile.uid, liveryId);
+    }
   },
 
   updateSettings: (partial) => {
@@ -650,7 +786,44 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     const newlyUnlockedIds = Object.keys(get().achievements).filter((id) => !beforeAchKeys.has(id));
 
+    // Update Battle-Royale lobby currencies, RP, season pass XP, and daily missions
+    const curLobby = get().lobbyState;
+    const coinsEarned = input.result === 'completed' ? Math.round(850 + input.distanceKm * 18) : 250;
+    const diamondsEarned = newlyUnlockedIds.length * 15 + (input.result === 'completed' ? 10 : 0);
+    const rpEarned = input.result === 'completed' ? 120 + input.stars * 25 : 35;
+    const nextRp = curLobby.rankPoints + rpEarned;
+    const { title: nextRankTitle } = computeRankTitleFromRp(nextRp);
+    const nextSeasonXp = curLobby.seasonXp + xpEarned;
+    const tierGain = Math.floor(nextSeasonXp / 500);
+    const updatedDailies = curLobby.dailyMissions.map((m) => {
+      if (m.id === 'daily-flight' && m.progress < m.target) {
+        return { ...m, progress: 1 };
+      }
+      if (
+        m.id === 'daily-supersonic' &&
+        (input.maxSpeedKmh >= 1000 || nextDist >= 15) &&
+        m.progress < m.target
+      ) {
+        return { ...m, progress: 1 };
+      }
+      return m;
+    });
+    const nextLobby: LobbyProgressionState = {
+      ...curLobby,
+      coins: curLobby.coins + coinsEarned,
+      diamonds: curLobby.diamonds + diamondsEarned,
+      rankPoints: nextRp,
+      rankTitle: nextRankTitle,
+      seasonTier: Math.min(30, curLobby.seasonTier + tierGain),
+      seasonXp: nextSeasonXp % 500,
+      dailyMissions: updatedDailies,
+    };
+    const isFb = get().authMode === 'firebase';
+    saveLobbyProgressionLocal(get().profile.uid, nextLobby);
+    if (isFb) void syncLobbyProgressionToCloud(get().profile.uid, nextLobby);
+
     set({
+      lobbyState: nextLobby,
       lastFlightSummary: {
         record,
         crashReason: input.crashReason,
@@ -698,6 +871,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         callsign: st.profile.callsign,
         avatarId: st.profile.avatarId,
       });
+      const freshLobby = createDefaultLobbyProgression();
+      saveLobbyProgressionLocal(st.profile.uid, freshLobby);
       set({
         profile: bundle.profile,
         settings: bundle.settings,
@@ -706,10 +881,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         progress: {},
         discoveredWaypoints: ['01'],
         completedLessons: [],
+        lobbyState: freshLobby,
       });
     } else {
       const fresh = createDefaultGuestBundle();
       saveGuestBundle(fresh);
+      const freshLobby = createDefaultLobbyProgression();
+      saveLobbyProgressionLocal(fresh.profile.uid, freshLobby);
       set({
         profile: fresh.profile,
         settings: fresh.settings,
@@ -718,6 +896,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         progress: {},
         discoveredWaypoints: ['01'],
         completedLessons: [],
+        lobbyState: freshLobby,
       });
     }
   },
@@ -739,6 +918,108 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       null,
       2,
     );
+  },
+
+  setSquadMode: (squadMode) => {
+    const st = get();
+    const next = { ...st.lobbyState, squadMode };
+    set({ lobbyState: next });
+    if (st.authMode === 'firebase') void syncLobbyProgressionToCloud(st.profile.uid, next);
+    else saveLobbyProgressionLocal(st.profile.uid, next);
+  },
+
+  claimDailyMission: (missionId) => {
+    const st = get();
+    const m = st.lobbyState.dailyMissions.find((x) => x.id === missionId);
+    if (!m || m.claimed || m.progress < m.target) return;
+    const nextMissions = st.lobbyState.dailyMissions.map((x) =>
+      x.id === missionId ? { ...x, claimed: true } : x,
+    );
+    const nextXp = st.profile.xp + m.xpReward;
+    const { rank, level } = computeRankAndLevel(nextXp);
+    const nextLobby: LobbyProgressionState = {
+      ...st.lobbyState,
+      coins: st.lobbyState.coins + m.coinsReward,
+      diamonds: st.lobbyState.diamonds + m.diamondsReward,
+      dailyMissions: nextMissions,
+    };
+    set({
+      lobbyState: nextLobby,
+      profile: { ...st.profile, xp: nextXp, rank, level },
+    });
+    persistBundleLocal(get());
+    if (st.authMode === 'firebase') {
+      void syncLobbyProgressionToCloud(st.profile.uid, nextLobby);
+      void syncCloudProfileAndMeta(st.profile.uid, get().profile, st.discoveredWaypoints, st.completedLessons);
+    } else {
+      saveLobbyProgressionLocal(st.profile.uid, nextLobby);
+    }
+    get().pushNotification({
+      title: 'Daily Mission Claimed',
+      message: `+${m.xpReward} XP · +${m.coinsReward} Coins · +${m.diamondsReward} Diamonds`,
+      type: 'success',
+    });
+  },
+
+  purchaseStoreItem: (itemId) => {
+    const st = get();
+    const item = STORE_ITEMS.find((i) => i.id === itemId);
+    if (!item) return false;
+    if (st.lobbyState.unlockedItemIds.includes(itemId)) return true;
+    const costC = item.priceCoins ?? 0;
+    const costD = item.priceDiamonds ?? 0;
+    if (st.lobbyState.coins < costC || st.lobbyState.diamonds < costD) {
+      st.pushNotification({
+        title: 'Insufficient Balance',
+        message: 'Complete sorties & daily missions to earn more Coins or Diamonds.',
+        type: 'warning',
+      });
+      return false;
+    }
+    const nextLobby: LobbyProgressionState = {
+      ...st.lobbyState,
+      coins: st.lobbyState.coins - costC,
+      diamonds: st.lobbyState.diamonds - costD,
+      unlockedItemIds: [...st.lobbyState.unlockedItemIds, itemId],
+      equippedFlareId: item.category === 'flare' ? item.id : st.lobbyState.equippedFlareId,
+      seasonPassPremium: item.category === 'pass' ? true : st.lobbyState.seasonPassPremium,
+    };
+    set({ lobbyState: nextLobby });
+    if (st.authMode === 'firebase') void syncLobbyProgressionToCloud(st.profile.uid, nextLobby);
+    else saveLobbyProgressionLocal(st.profile.uid, nextLobby);
+    st.pushNotification({
+      title: `Unlocked: ${item.name}`,
+      message: item.category === 'flare' ? 'Flare salvo equipped!' : 'Added to your Inventory.',
+      type: 'success',
+    });
+    return true;
+  },
+
+  equipFlarePack: (flareId) => {
+    const st = get();
+    if (!st.lobbyState.unlockedItemIds.includes(flareId)) return;
+    const next = { ...st.lobbyState, equippedFlareId: flareId };
+    set({ lobbyState: next });
+    if (st.authMode === 'firebase') void syncLobbyProgressionToCloud(st.profile.uid, next);
+    else saveLobbyProgressionLocal(st.profile.uid, next);
+  },
+
+  joinClan: (clan) => {
+    const st = get();
+    const next = {
+      ...st.lobbyState,
+      clanId: clan.id,
+      clanName: clan.name,
+      clanTag: clan.tag,
+    };
+    set({ lobbyState: next });
+    if (st.authMode === 'firebase') void syncLobbyProgressionToCloud(st.profile.uid, next);
+    else saveLobbyProgressionLocal(st.profile.uid, next);
+    st.pushNotification({
+      title: `Squadron Joined: [${clan.tag}]`,
+      message: `${clan.name} active on your pilot banner.`,
+      type: 'success',
+    });
   },
 
   setDeferredInstallPrompt: (e) => set({ deferredInstallPrompt: e }),

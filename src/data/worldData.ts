@@ -11,23 +11,45 @@ export type GameModeId =
 
 export type CameraModeId =
   | 'chase'
+  | 'close-chase'
   | 'cockpit'
-  | 'side-tracking'
   | 'wing-mount'
   | 'front-view'
   | 'fly-by'
   | 'free-orbit'
-  | 'cinematic-auto';
+  | 'cinematic-auto'
+  | 'side-tracking';
 
 export type TimeOfDayId =
+  | 'pre-dawn'
   | 'sunrise'
+  | 'early-morning'
   | 'morning'
+  | 'noon'
   | 'afternoon'
   | 'golden-hour'
   | 'sunset'
-  | 'night';
+  | 'blue-hour'
+  | 'night'
+  | 'midnight'
+  | 'storm-sky'
+  | 'cinematic';
 
-export type WeatherId = 'clear' | 'rain' | 'snow' | 'storm';
+export type WeatherId =
+  | 'clear'
+  | 'scattered-clouds'
+  | 'partly-cloudy'
+  | 'broken-clouds'
+  | 'overcast'
+  | 'light-rain'
+  | 'rain'
+  | 'heavy-rain'
+  | 'thunderstorm'
+  | 'storm'
+  | 'fog'
+  | 'snow'
+  | 'strong-wind'
+  | 'mountain-mist';
 
 export type QualityPresetId =
   | 'automatic'
@@ -198,35 +220,57 @@ export const GAME_MODES: GameModeDef[] = [
 ];
 
 export const CAMERA_MODES: CameraDef[] = [
-  { id: 'chase', num: '01', name: 'Chase', description: 'Behind the jet keeping the next gate visible.' },
-  { id: 'cockpit', num: '02', name: 'Cockpit', description: 'Inside the canopy with horizon pitch ladder.' },
-  { id: 'side-tracking', num: '03', name: 'Side tracking', description: 'Fly parallel to cliffs and coastline.' },
-  { id: 'wing-mount', num: '04', name: 'Wing mount', description: 'Watch wingtip condensation trails form.' },
-  { id: 'front-view', num: '05', name: 'Front view', description: 'Look back at the nose with receding skyline.' },
-  { id: 'fly-by', num: '06', name: 'Fly-by', description: 'Stationary trackside camera as jet passes.' },
-  { id: 'free-orbit', num: '07', name: 'Free orbit', description: 'Drag mouse or finger to orbit the aircraft.' },
-  { id: 'cinematic-auto', num: '08', name: 'Cinematic auto', description: 'Alternates chase, side, wing, and fly-by shots.' },
+  { id: 'chase', num: '01', name: 'Dynamic Chase', description: 'Spring-damped chase camera keeping jet and horizon balanced.' },
+  { id: 'close-chase', num: '02', name: 'Close Chase', description: 'Tight high-speed pursuit angle amplifying ground rush.' },
+  { id: 'cockpit', num: '03', name: 'Cockpit', description: 'Inside the canopy with HUD glass and pitch ladder.' },
+  { id: 'wing-mount', num: '04', name: 'Wing Camera', description: 'Watch wingtip condensation trails and control surfaces.' },
+  { id: 'front-view', num: '05', name: 'Front Tracking', description: 'Look back at the nose with receding coastal skyline.' },
+  { id: 'fly-by', num: '06', name: 'Cinematic Fly-by', description: 'Stationary trackside camera as the Vayu screams past.' },
+  { id: 'free-orbit', num: '07', name: 'Free Orbit', description: 'Drag mouse or finger to orbit freely around the aircraft.' },
+  { id: 'cinematic-auto', num: '08', name: 'Auto Director', description: 'Automatically directs dynamic chase, side, wing, and fly-by shots.' },
 ];
 
 export const GRAPHICS_UPGRADES: GraphicsUpgradeDef[] = [
-  { id: 1, startSec: 0, endSec: 5, name: 'PBR materials', description: 'Metal panels, canopy glass and paint reflect the sky differently.' },
-  { id: 2, startSec: 5, endSec: 10, name: 'Ridged fractal terrain', description: 'Flat slopes become broken ridges, valleys and exposed cliffs.' },
-  { id: 3, startSec: 10, endSec: 15, name: 'Procedural foliage', description: 'Trees gather below the snow line and thin out on steep slopes.' },
-  { id: 4, startSec: 15, endSec: 20, name: 'Particle simulation', description: 'Exhaust trails stretch behind the engines. Spray lifts near water.' },
-  { id: 5, startSec: 20, endSec: 25, name: 'Procedural city', description: 'Streets, towers, traffic and bridge spans fill the coastal plain.' },
-  { id: 6, startSec: 25, endSec: 30, name: 'Screen-space reflections', description: 'Glass and wet roads mirror scenery visible in the frame.' },
-  { id: 7, startSec: 30, endSec: 35, name: 'Ocean wave spectrum', description: 'Large swells carry smaller ripples. Foam gathers near the shore.' },
-  { id: 8, startSec: 35, endSec: 40, name: 'Ray-marched vapor', description: 'Wisps condense around the wings as the jet banks.' },
-  { id: 9, startSec: 40, endSec: 45, name: 'Volumetric clouds', description: 'Clouds have depth. The view softens as the jet enters a cloud.' },
-  { id: 10, startSec: 45, endSec: 50, name: 'God rays', description: 'Shafts of light pass through openings in the cloud cover.' },
-  { id: 11, startSec: 50, endSec: 55, name: 'Anamorphic lens', description: 'Bright highlights stretch into streaks as the camera faces the sun.' },
+  { id: 1, startSec: 0, endSec: 5, name: 'PBR Fighter Jet', description: 'Basic fuselage evolves into realistic titanium PBR panels, canopy & insignia.' },
+  { id: 2, startSec: 5, endSec: 10, name: 'Mountain Terrain', description: 'Flat terrain transforms into ridged valleys, cliffs and snow peaks.' },
+  { id: 3, startSec: 10, endSec: 15, name: 'Natural Forests', description: 'Multi-species instanced forests, palms & rocks populate slopes.' },
+  { id: 4, startSec: 15, endSec: 20, name: 'Afterburner & Trails', description: 'Multilayer shock-diamond afterburners & turbulent exhaust particles.' },
+  { id: 5, startSec: 20, endSec: 25, name: 'Coastal City', description: 'Maya City towers, flyovers, traffic, harbor cranes and Setu Bridge spans.' },
+  { id: 6, startSec: 25, endSec: 30, name: 'Dynamic Reflections', description: 'HDR environment reflections, wet surfaces and metallic speculars.' },
+  { id: 7, startSec: 30, endSec: 35, name: 'Ocean & Coastal Foam', description: 'Gerstner wave spectrum, dynamic normals and shoreline surf foam.' },
+  { id: 8, startSec: 35, endSec: 40, name: 'Vapor & Motion Blur', description: 'Wingtip condensation ribbons, high-speed airflow and velocity blur.' },
+  { id: 9, startSec: 40, endSec: 45, name: 'Volumetric Clouds', description: 'Layered atmospheric clouds with soft edges and cloud entry immersion.' },
+  { id: 10, startSec: 45, endSec: 50, name: 'God Rays & Sky', description: 'Rayleigh/Mie atmospheric scattering and crepuscular sun shafts.' },
+  { id: 11, startSec: 50, endSec: 55, name: 'Cinematic Ultra', description: 'ACES grading, dynamic camera, anamorphic lens and full Ultra fidelity.' },
 ];
 
 export const TIME_OF_DAY_OPTIONS: { id: TimeOfDayId; label: string }[] = [
-  { id: 'sunrise', label: 'Sunrise' },
-  { id: 'morning', label: 'Morning' },
-  { id: 'afternoon', label: 'Afternoon' },
-  { id: 'golden-hour', label: 'Golden Hour' },
-  { id: 'sunset', label: 'Sunset' },
-  { id: 'night', label: 'Night' },
+  { id: 'pre-dawn', label: '04:30 Pre-dawn' },
+  { id: 'sunrise', label: '05:45 Sunrise' },
+  { id: 'early-morning', label: '07:30 Early Morning' },
+  { id: 'morning', label: '10:00 Morning' },
+  { id: 'noon', label: '12:00 Noon' },
+  { id: 'afternoon', label: '15:00 Afternoon' },
+  { id: 'golden-hour', label: '17:30 Golden Hour' },
+  { id: 'sunset', label: '18:30 Sunset' },
+  { id: 'blue-hour', label: '19:00 Blue Hour' },
+  { id: 'night', label: '21:00 Night' },
+  { id: 'midnight', label: '00:00 Midnight' },
+  { id: 'storm-sky', label: 'Storm Sky' },
+  { id: 'cinematic', label: 'Cinematic' },
+];
+
+export const WEATHER_OPTIONS: { id: WeatherId; label: string }[] = [
+  { id: 'clear', label: 'Clear Blue Sky' },
+  { id: 'scattered-clouds', label: 'Scattered Clouds' },
+  { id: 'partly-cloudy', label: 'Partly Cloudy' },
+  { id: 'broken-clouds', label: 'Broken Clouds' },
+  { id: 'overcast', label: 'Overcast' },
+  { id: 'light-rain', label: 'Light Rain' },
+  { id: 'heavy-rain', label: 'Heavy Rain' },
+  { id: 'thunderstorm', label: 'Thunderstorm' },
+  { id: 'fog', label: 'Dense Fog' },
+  { id: 'snow', label: 'Snowfall' },
+  { id: 'strong-wind', label: 'Strong Wind' },
+  { id: 'mountain-mist', label: 'Mountain Mist' },
 ];

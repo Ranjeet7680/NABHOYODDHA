@@ -1,0 +1,605 @@
+{
+  "version": 1,
+  "historyId": "04961d2b-0683-427e-b446-909f3f734eab",
+  "currentRevision": "7ec0d8db-3bca-480e-a633-2ce988ff1c8f",
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\7a\\7aceedd0bf70429a92b51b3574c17287dd1fad5cf5f820bf4bf2807ba6f44fd8"
+    },
+    "CLAUDE.md": {
+      "hash": "90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\90\\90a2f8510f7b1bd050abdcb843fd702e4618d17ee3209b92e0406c9c5330b1bc"
+    },
+    "compositions/emblem-title.html": {
+      "hash": "776e2059818a5ead598f700168e223ddfd71047de75b146078b31687c5d99da9",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\77\\776e2059818a5ead598f700168e223ddfd71047de75b146078b31687c5d99da9"
+    },
+    "compositions/hero3d.html": {
+      "hash": "424878f71074d5da78609c488cb85a074a5c946ece3eb8e64854846b48d33d66",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\42\\424878f71074d5da78609c488cb85a074a5c946ece3eb8e64854846b48d33d66"
+    },
+    "hyperframes.json": {
+      "hash": "35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\35\\35a6d4ea79ebe911f0d81705f7aace5d8ff0316b745b0311d56af50c9c237cb7"
+    },
+    "index.html": {
+      "hash": "1d189e087ca6866cf1eac39dea6a700663e106143451263a82d500b02cbf244e",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\1d\\1d189e087ca6866cf1eac39dea6a700663e106143451263a82d500b02cbf244e"
+    },
+    "lib/three.core.min.js": {
+      "hash": "6486aa0d719cfa87ec88dc47223b59b1fb8417a1a407fc0e52467c943e2f8cc9",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\64\\6486aa0d719cfa87ec88dc47223b59b1fb8417a1a407fc0e52467c943e2f8cc9"
+    },
+    "lib/three.module.min.js": {
+      "hash": "36a60b0120335f89a80a0dab70292292b0ec414b3d05e83cd09a3ea428c6712a",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\36\\36a60b0120335f89a80a0dab70292292b0ec414b3d05e83cd09a3ea428c6712a"
+    },
+    "meta.json": {
+      "hash": "156ca0d5b8a53a17215d52bf0fdb133ea00112d736b828e2d69fdebe134f2e7e",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\15\\156ca0d5b8a53a17215d52bf0fdb133ea00112d736b828e2d69fdebe134f2e7e"
+    },
+    "package.json": {
+      "hash": "600a9634249f258829273b49287094e53c8075124148ebca663ada91c6aa7262",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\60\\600a9634249f258829273b49287094e53c8075124148ebca663ada91c6aa7262"
+    },
+    "assets/rajamudra-sfx.wav": {
+      "hash": "49477053302801c21e7a8a75633084dd9ed9a4d723ce1c75cd8b7414d1d54244",
+      "content": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\49\\49477053302801c21e7a8a75633084dd9ed9a4d723ce1c75cd8b7414d1d54244"
+    }
+  },
+  "revisions": {
+    "ff6b52e1-6828-42fc-af34-f3dc4d6646c0": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798442935310,
+      "endedAt": 1798442935323,
+      "files": {
+        "compositions/emblem-title.html": {
+          "before": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\a4\\a4935087d8de62cb2e5735fa25fc76e65039e3af362c4a8a61056ae159ab53df",
+          "after": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\47\\476d3ce9f5d38aadf8eb55a0a79213054826a4cb66030bf4e9b45534f666ecb9"
+        }
+      }
+    },
+    "f658780f-9c22-4d1a-977f-91f7f99c8bfc": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798443057491,
+      "endedAt": 1798443057522,
+      "files": {
+        "compositions/emblem-title.html": {
+          "before": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\47\\476d3ce9f5d38aadf8eb55a0a79213054826a4cb66030bf4e9b45534f666ecb9",
+          "after": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\ee\\eef23409e39357907a67042afb589c3c6a7109b26559c3808d95b70b6ba50c49"
+        },
+        "compositions/hero3d.html": {
+          "before": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\da\\daa98d7f1427cf292debf91958fd91307c9db603dff5806db4af9d93ddff5e2e",
+          "after": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\ab\\abce89374fbdbb03369ef447abb4b5eb78673f9920bd38f5162ce4953395dd9e"
+        }
+      }
+    },
+    "7ec0d8db-3bca-480e-a633-2ce988ff1c8f": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1798443175612,
+      "endedAt": 1798443175632,
+      "files": {
+        "compositions/emblem-title.html": {
+          "before": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\ee\\eef23409e39357907a67042afb589c3c6a7109b26559c3808d95b70b6ba50c49",
+          "after": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\77\\776e2059818a5ead598f700168e223ddfd71047de75b146078b31687c5d99da9"
+        },
+        "compositions/hero3d.html": {
+          "before": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\ab\\abce89374fbdbb03369ef447abb4b5eb78673f9920bd38f5162ce4953395dd9e",
+          "after": "C:\\Users\\Victus\\.cache\\hyperframes\\history\\04961d2b-0683-427e-b446-909f3f734eab\\blobs\\42\\424878f71074d5da78609c488cb85a074a5c946ece3eb8e64854846b48d33d66"
+        }
+      }
+    }
+  },
+  "checks": {
+    "latest": {
+      "revision": null,
+      "id": "184eb37d-f216-4537-a18c-424a93fcd906"
+    },
+    "revisions": {
+      "ff6b52e1-6828-42fc-af34-f3dc4d6646c0": [
+        {
+          "id": "09fa7518-1d48-4144-8cd7-d84f437e4e65",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798442953447,
+          "contentHash": "663756160b7d6ccdce97dcfce16ded4e1a979b87f342ba91d9e66e396afffff7",
+          "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+          "inputFingerprint": "6477ef9b4e54a96e4f1116290bd80fe785e401cf18f70a789a7a46a906421755",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        }
+      ],
+      "f658780f-9c22-4d1a-977f-91f7f99c8bfc": [
+        {
+          "id": "c02ab74e-ca9e-4912-9e48-59095e77b803",
+          "scope": "project",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 45000,
+              "cache": true,
+              "contrast": true,
+              "craft": true,
+              "faces": true,
+              "strict": false,
+              "snapshots": false,
+              "safeZones": [
+                "tiktok",
+                "reels",
+                "shorts"
+              ],
+              "browserGpuMode": "auto",
+              "includeUnmounted": false
+            }
+          },
+          "createdAt": 1798443077362,
+          "contentHash": "cbf030f8bf7ff0905c8aa194c79763ab16d875b21447f2495a36e15356b7afb1",
+          "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+          "inputFingerprint": "1a0b281ace3f817fc72229bab42654657c84479910c4aceca5448c98520674b5",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        }
+      ]
+    },
+    "unversioned": [
+      {
+        "id": "184eb37d-f216-4537-a18c-424a93fcd906",
+        "scope": "project",
+        "report": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\checks\\184eb37d-f216-4537-a18c-424a93fcd906.json",
+        "metadata": {
+          "ok": false,
+          "browserSkipped": false,
+          "options": {
+            "samples": 9,
+            "atTransitions": false,
+            "maxIssues": 80,
+            "collapseStatic": true,
+            "tolerance": 2,
+            "timeout": 45000,
+            "cache": true,
+            "contrast": true,
+            "craft": true,
+            "faces": true,
+            "strict": false,
+            "snapshots": false,
+            "safeZones": [
+              "tiktok",
+              "reels",
+              "shorts"
+            ],
+            "browserGpuMode": "auto",
+            "includeUnmounted": false
+          }
+        },
+        "createdAt": 1798442894970,
+        "contentHash": "71fe2f5e2060436e7fb034c9ae27a74a161df21db9c8a9cab96ba45e497dea31",
+        "revision": null,
+        "inputFingerprint": "9e2b74a6ddd5fb6a7c87ef7cb317909feac3ba012f99e40d92721f9453b1d383",
+        "inputScope": "local-project-files",
+        "attribution": "unversioned"
+      }
+    ]
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {
+      "ff6b52e1-6828-42fc-af34-f3dc4d6646c0": [
+        {
+          "scope": "full",
+          "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-0",
+          "time": 1,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798442982617,
+          "contentHash": "75d9ee585b9e96330d662c31b2b986a43586ff460a2bc3355053043292162a3e",
+          "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+          "inputFingerprint": "6477ef9b4e54a96e4f1116290bd80fe785e401cf18f70a789a7a46a906421755",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-1",
+          "time": 3,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798442982617,
+          "contentHash": "6134ed3bc48036c1efc8edcd0c42f8b102c5e117a626c5684e990f46f906e0b9",
+          "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+          "inputFingerprint": "6477ef9b4e54a96e4f1116290bd80fe785e401cf18f70a789a7a46a906421755",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-2",
+          "time": 5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798442982618,
+          "contentHash": "b7f528cff35c4b391c814da9ca9898dec8a547d360dc91672ebe625422f948b1",
+          "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+          "inputFingerprint": "6477ef9b4e54a96e4f1116290bd80fe785e401cf18f70a789a7a46a906421755",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-3",
+          "time": 6.8,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798442982619,
+          "contentHash": "28573e2af233003d7d29042da4043066c21e0f3c254db14b857f7364d7dec092",
+          "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+          "inputFingerprint": "6477ef9b4e54a96e4f1116290bd80fe785e401cf18f70a789a7a46a906421755",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-4",
+          "time": 7.6,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798442982619,
+          "contentHash": "f3948a5b0bb0ba9e15439ed8f0ce1468e69a8e1cd69bc1b854e015839310143d",
+          "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+          "inputFingerprint": "6477ef9b4e54a96e4f1116290bd80fe785e401cf18f70a789a7a46a906421755",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-5",
+          "time": 7.76,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798442982620,
+          "contentHash": "b55ba5a9aa0d1ac277364d41515df61f8687e872b8af7495fed0c349ecc27829",
+          "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+          "inputFingerprint": "6477ef9b4e54a96e4f1116290bd80fe785e401cf18f70a789a7a46a906421755",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        }
+      ],
+      "f658780f-9c22-4d1a-977f-91f7f99c8bfc": [
+        {
+          "scope": "full",
+          "id": "2976fe54-95b9-4bed-8abb-a27a53974226-0",
+          "time": 1,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798443107854,
+          "contentHash": "ff6eae99ace13b06e945a0f4c17bf4a0a7beb929cf5f08fc4d8d056b5af4dbb3",
+          "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+          "inputFingerprint": "1a0b281ace3f817fc72229bab42654657c84479910c4aceca5448c98520674b5",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "2976fe54-95b9-4bed-8abb-a27a53974226-1",
+          "time": 3,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798443107856,
+          "contentHash": "eb48f426bc4e16483e20d6c44fcdda04cff7db71682ea09a5691e5fa038c7c76",
+          "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+          "inputFingerprint": "1a0b281ace3f817fc72229bab42654657c84479910c4aceca5448c98520674b5",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "2976fe54-95b9-4bed-8abb-a27a53974226-2",
+          "time": 5,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798443107858,
+          "contentHash": "716a506ef528fd61fbf1dec6ec0f1e6ed60379885f35a0231f0f03a8b8d9d3fc",
+          "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+          "inputFingerprint": "1a0b281ace3f817fc72229bab42654657c84479910c4aceca5448c98520674b5",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "2976fe54-95b9-4bed-8abb-a27a53974226-3",
+          "time": 6.8,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798443107861,
+          "contentHash": "9d342457e785f16d59127ca1160c332e66bd79a4d4ad28c018f5f486dd252eff",
+          "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+          "inputFingerprint": "1a0b281ace3f817fc72229bab42654657c84479910c4aceca5448c98520674b5",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "2976fe54-95b9-4bed-8abb-a27a53974226-4",
+          "time": 7.6,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798443107864,
+          "contentHash": "e7f54a21c3de3b76c3fb61e3b1ef7a8b577eb66a3f4255990dda730d31815711",
+          "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+          "inputFingerprint": "1a0b281ace3f817fc72229bab42654657c84479910c4aceca5448c98520674b5",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        },
+        {
+          "scope": "full",
+          "id": "2976fe54-95b9-4bed-8abb-a27a53974226-5",
+          "time": 7.76,
+          "metadata": {
+            "width": 1920,
+            "height": 1080,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1798443107867,
+          "contentHash": "b52ee4896805ddeb94a851fe0acd14e465700ef8a16aa6d0312668d52cd54bb0",
+          "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+          "inputFingerprint": "1a0b281ace3f817fc72229bab42654657c84479910c4aceca5448c98520674b5",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision",
+          "status": "cleaned",
+          "cleanedAfterRender": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27"
+        }
+      ]
+    },
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "e7b29b7a-9bd0-4e68-b00d-3abd1b9ffc27",
+      "completedAt": 1798443310162,
+      "output": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\artifacts\\rajamudra-season01.mp4",
+      "status": "completed",
+      "revision": "7ec0d8db-3bca-480e-a633-2ce988ff1c8f"
+    },
+    "retainedRevisions": [
+      "7ec0d8db-3bca-480e-a633-2ce988ff1c8f"
+    ]
+  },
+  "pendingArtifactCleanup": [
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\checks\\09fa7518-1d48-4144-8cd7-d84f437e4e65.json",
+      "hash": "663756160b7d6ccdce97dcfce16ded4e1a979b87f342ba91d9e66e396afffff7",
+      "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+      "id": "09fa7518-1d48-4144-8cd7-d84f437e4e65",
+      "kind": "checks"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\checks\\c02ab74e-ca9e-4912-9e48-59095e77b803.json",
+      "hash": "cbf030f8bf7ff0905c8aa194c79763ab16d875b21447f2495a36e15356b7afb1",
+      "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+      "id": "c02ab74e-ca9e-4912-9e48-59095e77b803",
+      "kind": "checks"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\7effeb10-effc-483d-97e8-9e2c987d9fc1\\frame-00-at-1s.png",
+      "hash": "75d9ee585b9e96330d662c31b2b986a43586ff460a2bc3355053043292162a3e",
+      "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+      "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-0",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\7effeb10-effc-483d-97e8-9e2c987d9fc1\\frame-01-at-3s.png",
+      "hash": "6134ed3bc48036c1efc8edcd0c42f8b102c5e117a626c5684e990f46f906e0b9",
+      "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+      "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-1",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\7effeb10-effc-483d-97e8-9e2c987d9fc1\\frame-02-at-5s.png",
+      "hash": "b7f528cff35c4b391c814da9ca9898dec8a547d360dc91672ebe625422f948b1",
+      "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+      "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-2",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\7effeb10-effc-483d-97e8-9e2c987d9fc1\\frame-03-at-6.8s.png",
+      "hash": "28573e2af233003d7d29042da4043066c21e0f3c254db14b857f7364d7dec092",
+      "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+      "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-3",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\7effeb10-effc-483d-97e8-9e2c987d9fc1\\frame-04-at-7.6s.png",
+      "hash": "f3948a5b0bb0ba9e15439ed8f0ce1468e69a8e1cd69bc1b854e015839310143d",
+      "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+      "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-4",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\7effeb10-effc-483d-97e8-9e2c987d9fc1\\frame-05-at-7.76s.png",
+      "hash": "b55ba5a9aa0d1ac277364d41515df61f8687e872b8af7495fed0c349ecc27829",
+      "revision": "ff6b52e1-6828-42fc-af34-f3dc4d6646c0",
+      "id": "dc75eaaf-c396-4351-b22b-4fe7975288a2-5",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\2ce0d11b-806f-4596-8fef-0c8675415938\\frame-00-at-1s.png",
+      "hash": "ff6eae99ace13b06e945a0f4c17bf4a0a7beb929cf5f08fc4d8d056b5af4dbb3",
+      "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+      "id": "2976fe54-95b9-4bed-8abb-a27a53974226-0",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\2ce0d11b-806f-4596-8fef-0c8675415938\\frame-01-at-3s.png",
+      "hash": "eb48f426bc4e16483e20d6c44fcdda04cff7db71682ea09a5691e5fa038c7c76",
+      "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+      "id": "2976fe54-95b9-4bed-8abb-a27a53974226-1",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\2ce0d11b-806f-4596-8fef-0c8675415938\\frame-02-at-5s.png",
+      "hash": "716a506ef528fd61fbf1dec6ec0f1e6ed60379885f35a0231f0f03a8b8d9d3fc",
+      "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+      "id": "2976fe54-95b9-4bed-8abb-a27a53974226-2",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\2ce0d11b-806f-4596-8fef-0c8675415938\\frame-03-at-6.8s.png",
+      "hash": "9d342457e785f16d59127ca1160c332e66bd79a4d4ad28c018f5f486dd252eff",
+      "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+      "id": "2976fe54-95b9-4bed-8abb-a27a53974226-3",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\2ce0d11b-806f-4596-8fef-0c8675415938\\frame-04-at-7.6s.png",
+      "hash": "e7f54a21c3de3b76c3fb61e3b1ef7a8b577eb66a3f4255990dda730d31815711",
+      "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+      "id": "2976fe54-95b9-4bed-8abb-a27a53974226-4",
+      "kind": "snapshots"
+    },
+    {
+      "path": "C:\\Users\\Victus\\OneDrive\\Desktop\\NABHOYODDHA\\trailer\\rajamudra-season01\\.hyperframes\\artifacts\\snapshots\\2ce0d11b-806f-4596-8fef-0c8675415938\\frame-05-at-7.76s.png",
+      "hash": "b52ee4896805ddeb94a851fe0acd14e465700ef8a16aa6d0312668d52cd54bb0",
+      "revision": "f658780f-9c22-4d1a-977f-91f7f99c8bfc",
+      "id": "2976fe54-95b9-4bed-8abb-a27a53974226-5",
+      "kind": "snapshots"
+    }
+  ]
+}

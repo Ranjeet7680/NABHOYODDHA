@@ -1,0 +1,50 @@
+import type { ChapterDef } from '../types';
+
+export const CHAPTER_07: ChapterDef = {
+  id: 'chapter-07',
+  number: 7,
+  title: 'Rise of Garuda',
+  hindiTitle: 'गरुडोदय — गरुड़ का उदय',
+  location: 'Deep Beacon & Nila Coast',
+  startWaypoint: '06',
+  runwayStart: false,
+  aircraftIdOverride: 'garuda-gold',
+  timeOfDay: 'sunset',
+  weather: 'thunderstorm',
+  difficultyLabel: 'Legendary',
+  xpReward: 2000,
+  rewardBadge: 'RAJAMUDRA Successor Ribbon',
+  rewardItem: 'Season 01 Story Complete + Secret Ending (Season 02 Teaser)',
+  recordingTitle: 'Recording 07 — Every Flight Has a Purpose',
+  summary:
+    'Launch in the Garuda Gold prototype during a coast-wide storm, restore Deep Beacon, guide three civilian aircraft past Setu Bridge, and bring everyone safely home to Vayu Field.',
+  objectives: [
+    {
+      id: 'ch7-deep',
+      label: 'Restore Deep Beacon Master Relay in storm conditions',
+      waypointId: '06',
+      radiusM: 480,
+      kind: 'storm-beacon',
+      hint: 'Stabilize wings and cross Deep Beacon gate.',
+    },
+    {
+      id: 'ch7-setu',
+      label: 'Escort civilian convoy northwest to Setu Bridge clearing',
+      waypointId: '02',
+      radiusM: 480,
+      kind: 'formation',
+      hint: 'Set course toward Setu Bridge as storm clouds break.',
+    },
+    {
+      id: 'ch7-home',
+      label: 'Lead squadron home to Vayu Field final approach',
+      waypointId: '01',
+      radiusM: 520,
+      kind: 'land',
+      hint: 'Extend gear (K) and descend cleanly onto Vayu Field runway.',
+    },
+  ],
+  introDialogueIds: ['ch7_intro_1'],
+  midDialogueIds: ['ch7_mid_1'],
+  outroDialogueIds: ['ch7_outro_1'],
+};

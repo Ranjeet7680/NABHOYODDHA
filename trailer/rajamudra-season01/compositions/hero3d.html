@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+          background: #060d1b;
+        }
+        #hero3d-canvas {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          display: block;
+        }
+        #vignette {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          background: radial-gradient(
+            125% 95% at 62% 48%,
+            rgba(8, 16, 32, 0) 44%,
+            rgba(4, 9, 20, 0.58) 100%
+          );
+        }
+      </style>
+      <div
+        id="root"
+        data-composition-id="hero3d"
+        data-width="1920"
+        data-height="1080"
+      >
+        <canvas
+          id="hero3d-canvas"
+          class="clip"
+          data-start="0"
+          data-duration="8"
+          data-track-index="0"
+          width="1920"
+          height="1080"
+        ></canvas>
+        <div
+          id="vignette"
+          class="clip"
+          data-start="0"
+          data-duration="8"
+          data-track-index="1"
+          data-layout-allow-overlap="true"
+        ></div>
+      </div>
+
+      <script type="module">
+        import * as THREE from './lib/three.module.min.js';
+
+        function mulberry32(seed) {
+          let a = seed >>> 0;
+          return () => {
+            a |= 0;
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+        const rand = mulberry32(205901);
+
+        const clamp01 = (x) => Math.max(0, Math.min(1, x));
+        const smooth = (a, b, x) => {
+          const t = clamp01((x - a) / (b - a));
+          return t * t * (3 - 2 * t);
+        };
+        const mix = (a, b, t) => a + (b - a) * t;
+
+        const canvas = document.getElementById('hero3d-canvas');
+        const renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          powerPreference: 'high-performance',
+        });
+        renderer.setSize(1920, 1080, false);
+        renderer.setPixelRatio(1);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x1f2842, 0.0052);
+
+        const camera = new THREE.PerspectiveCamera(48, 1920 / 1080, 0.2, 650);
+
+        // Procedural equirectangular sunrise HDR-like reflection environment so metallic navy & gold gleams naturally
+        const envCanvas = document.createElement('canvas');
+        envCanvas.width = 512;
+        envCanvas.height = 256;
+        const ectx = envCanvas.getContext('2d');
+        const eGrad = ectx.createLinearGradient(0, 0, 0, 256);
+        eGrad.addColorStop(0.0, '#102854');
+        eGrad.addColorStop(0.42, '#4a7cc4');
+        eGrad.addColorStop(0.55, '#f6b352');
+        eGrad.addColorStop(0.66, '#7a4d36');
+        eGrad.addColorStop(1.0, '#0a1428');
+        ectx.fillStyle = eGrad;
+        ectx.fillRect(0, 0, 512, 256);
+        // Sun hotspot on env map for crisp metallic speculars
+        const sunG = ectx.createRadialGradient(140, 128, 4, 140, 128, 70);
+        sunG.addColorStop(0, 'rgba(255, 248, 214, 1.0)');
+        sunG.addColorStop(0.35, 'rgba(255, 198, 102, 0.65)');
+        sunG.addColorStop(1, 'rgba(255, 198, 102, 0)');
+        ectx.fillStyle = sunG;
+        ectx.fillRect(60, 50, 180, 160);
+        const envTex = new THREE.CanvasTexture(envCanvas);
+        envTex.mapping = THREE.EquirectangularReflectionMapping;
+        envTex.colorSpace = THREE.SRGBColorSpace;
+        scene.environment = envTex;
+
+        // Lighting: Himalayan sunrise warm key + cool high-altitude sky + warm rim + camera-side sheen fill
+        const hemi = new THREE.HemisphereLight(0xa4c8ff, 0x1d2b4e, 1.25);
+        scene.add(hemi);
+
+        const sunLight = new THREE.DirectionalLight(0xffd796, 3.6);
+        sunLight.position.set(-45, 24, -60);
+        scene.add(sunLight);
+
+        const rimLight = new THREE.DirectionalLight(0x52e8f2, 1.9);
+        rimLight.position.set(35, 18, 45);
+        scene.add(rimLight);
+
+        const heroFill = new THREE.DirectionalLight(0xffc988, 1.45);
+        heroFill.position.set(-28, 14, 34);
+        scene.add(heroFill);
+
+        // Atmospheric sunrise sky dome shader
+        const skyGeo = new THREE.SphereGeometry(420, 48, 32);
+        const skyMat = new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          uniforms: {
+            uSunDir: { value: new THREE.Vector3(-0.48, 0.19, -0.85).normalize() },
+            uTime: { value: 0 },
+          },
+          vertexShader: `
+            varying vec3 vDir;
+            void main() {
+              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vDir = normalize(position);
+              gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uSunDir;
+            uniform float uTime;
+            varying vec3 vDir;
+            void main() {
+              vec3 d = normalize(vDir);
+              float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+              vec3 zenith = vec3(0.03, 0.08, 0.22);
+              vec3 midSky = vec3(0.10, 0.22, 0.44);
+              vec3 horizon = vec3(0.95, 0.56, 0.26);
+              vec3 deepFloor = vec3(0.04, 0.06, 0.14);
+              vec3 col = mix(horizon, midSky, smoothstep(0.49, 0.67, h));
+              col = mix(col, zenith, smoothstep(0.65, 0.96, h));
+              col = mix(deepFloor, col, smoothstep(0.38, 0.51, h));
+
+              float mu = max(dot(d, uSunDir), 0.0);
+              float sunDisk = smoothstep(0.9965, 0.9992, mu);
+              float mieGlow = pow(mu, 18.0) * 0.85 + pow(mu, 5.0) * 0.35;
+              col += vec3(1.0, 0.72, 0.38) * mieGlow;
+              col += vec3(1.6, 1.35, 0.95) * sunDisk;
+
+              // Subtle volumetric sun shafts
+              float angle = atan(d.y - uSunDir.y, d.x - uSunDir.x);
+              float shafts = (0.5 + 0.5 * sin(angle * 11.0 + uTime * 0.45)) * pow(mu, 7.0);
+              col += vec3(1.0, 0.78, 0.42) * shafts * 0.22;
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `,
+        });
+        scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+        // Procedural Himalayan mountain range below
+        const mtnGeo = new THREE.PlaneGeometry(520, 520, 110, 110);
+        mtnGeo.rotateX(-Math.PI / 2);
+        const mPos = mtnGeo.attributes.position;
+        const mCols = new Float32Array(mPos.count * 3);
+        const hash2 = (x, z) => {
+          const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+          return s - Math.floor(s);
+        };
+        const noise2 = (x, z) => {
+          const ix = Math.floor(x), iz = Math.floor(z);
+          const fx = x - ix, fz = z - iz;
+          const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+          return mix(
+            mix(hash2(ix, iz), hash2(ix + 1, iz), u),
+            mix(hash2(ix, iz + 1), hash2(ix + 1, iz + 1), u),
+            v
+          );
+        };
+        const fbm2 = (x, z) => {
+          let sum = 0, amp = 0.55, f = 1;
+          for (let i = 0; i < 4; i++) {
+            const n = 1.0 - Math.abs(noise2(x * f, z * f) * 2 - 1);
+            sum += n * n * amp;
+            amp *= 0.48;
+            f *= 2.08;
+          }
+          return sum;
+        };
+        for (let i = 0; i < mPos.count; i++) {
+          const x = mPos.getX(i), z = mPos.getZ(i);
+          const valley = smooth(18, 95, Math.abs(x));
+          const h = (fbm2(x * 0.018 + 3.1, z * 0.018 - 1.7) * 44 - 28) * (0.45 + 0.7 * valley);
+          mPos.setY(i, h - 22);
+          const snow = smooth(-6, 12, h);
+          const cR = mix(0.06, 0.86, snow);
+          const cG = mix(0.09, 0.88, snow);
+          const cB = mix(0.16, 0.96, snow);
+          mCols[i * 3] = cR;
+          mCols[i * 3 + 1] = cG;
+          mCols[i * 3 + 2] = cB;
+        }
+        mtnGeo.setAttribute('color', new THREE.BufferAttribute(mCols, 3));
+        mtnGeo.computeVertexNormals();
+        const mtnMesh = new THREE.Mesh(
+          mtnGeo,
+          new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.86,
+            metalness: 0.08,
+          })
+        );
+        scene.add(mtnMesh);
+
+        // Generate Wing & Fuselage Garuda Gold Feather Filigree Texture
+        function makeFeatherTexture() {
+          const c = document.createElement('canvas');
+          c.width = 1024;
+          c.height = 1024;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#0c1b3a';
+          ctx.fillRect(0, 0, 1024, 1024);
+
+          // Metallic brushed sheen bands
+          const grad = ctx.createLinearGradient(0, 0, 1024, 1024);
+          grad.addColorStop(0, 'rgba(18,38,76,0.45)');
+          grad.addColorStop(0.5, 'rgba(6,14,30,0.2)');
+          grad.addColorStop(1, 'rgba(22,46,92,0.5)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 1024, 1024);
+
+          // Golden feather engraving arcs
+          ctx.strokeStyle = '#f2be4c';
+          ctx.lineWidth = 4;
+          for (let row = 0; row < 12; row++) {
+            const yBase = 110 + row * 72;
+            for (let col = 0; col < 10; col++) {
+              const xBase = 70 + col * 92 + (row % 2) * 44;
+              ctx.beginPath();
+              ctx.moveTo(xBase - 34, yBase + 16);
+              ctx.quadraticCurveTo(xBase, yBase - 24, xBase + 36, yBase + 18);
+              ctx.stroke();
+
+              ctx.strokeStyle = 'rgba(255, 224, 130, 0.55)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(xBase - 20, yBase + 10);
+              ctx.quadraticCurveTo(xBase, yBase - 12, xBase + 22, yBase + 12);
+              ctx.stroke();
+              ctx.strokeStyle = '#f2be4c';
+              ctx.lineWidth = 4;
+            }
+          }
+          // Turquoise energy seam highlights
+          ctx.strokeStyle = '#26e4dc';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(48, 48, 928, 928);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          return tex;
+        }
+
+        const featherTex = makeFeatherTexture();
+        const navyBodyMat = new THREE.MeshPhysicalMaterial({
+          color: 0x16356b,
+          map: featherTex,
+          metalness: 0.48,
+          roughness: 0.30,
+          clearcoat: 0.92,
+          clearcoatRoughness: 0.12,
+          envMapIntensity: 1.5,
+        });
+        const goldTrimMat = new THREE.MeshPhysicalMaterial({
+          color: 0xf9ca58,
+          metalness: 0.88,
+          roughness: 0.20,
+          emissive: 0x4c2f06,
+          emissiveIntensity: 0.42,
+          envMapIntensity: 1.6,
+        });
+        const canopyMat = new THREE.MeshPhysicalMaterial({
+          color: 0xf7c84d,
+          metalness: 0.82,
+          roughness: 0.06,
+          clearcoat: 1.0,
+          emissive: 0x5c3906,
+          emissiveIntensity: 0.32,
+          envMapIntensity: 1.8,
+          transparent: true,
+          opacity: 0.94,
+        });
+        const darkMetalMat = new THREE.MeshStandardMaterial({
+          color: 0x1a202c,
+          metalness: 0.88,
+          roughness: 0.32,
+        });
+        const turquoiseGlowMat = new THREE.MeshBasicMaterial({ color: 0x26f0e4 });
+
+        // Build Garuda Hero Fighter Jet (-Z is nose forward)
+        const jet = new THREE.Group();
+
+        // Main fuselage spline lathe + faceted stealth chine
+        const fuseGeo = new THREE.ConeGeometry(1.15, 13.8, 12);
+        fuseGeo.rotateX(-Math.PI / 2);
+        fuseGeo.scale(1.18, 0.56, 1.0);
+        const fuse = new THREE.Mesh(fuseGeo, navyBodyMat);
+        fuse.position.z = -0.6;
+        jet.add(fuse);
+
+        // Aft twin engine body box blended stealthily
+        const aftBody = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.88, 6.2), navyBodyMat);
+        aftBody.position.set(0, 0.02, 2.7);
+        jet.add(aftBody);
+
+        // Golden spine ridge trim
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 8.8), goldTrimMat);
+        spine.position.set(0, 0.55, 1.1);
+        jet.add(spine);
+
+        // Turquoise dorsal reactor gem strip
+        const gemStrip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 1.6), turquoiseGlowMat);
+        gemStrip.position.set(0, 0.65, 1.6);
+        jet.add(gemStrip);
+
+        // Swept stealth delta main wings (extruded left + right)
+        const wingShape = new THREE.Shape();
+        wingShape.moveTo(0.85, -3.4);
+        wingShape.lineTo(6.35, 2.2);
+        wingShape.lineTo(6.15, 3.6);
+        wingShape.lineTo(1.05, 4.4);
+        wingShape.closePath();
+        const wingGeo = new THREE.ExtrudeGeometry(wingShape, {
+          depth: 0.14,
+          bevelEnabled: true,
+          bevelThickness: 0.04,
+          bevelSize: 0.06,
+          bevelSegments: 2,
+        });
+        wingGeo.rotateX(Math.PI / 2);
+
+        const rightWing = new THREE.Mesh(wingGeo, navyBodyMat);
+        rightWing.position.set(0, 0.04, 0.1);
+        jet.add(rightWing);
+
+        const leftWing = rightWing.clone();
+        leftWing.scale.x = -1;
+        jet.add(leftWing);
+
+        // Golden wing leading-edge inlay bars flush along delta sweep
+        for (const side of [-1, 1]) {
+          const trimBar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 7.6), goldTrimMat);
+          trimBar.position.set(side * 3.58, 0.06, -0.52);
+          trimBar.rotation.y = side * 0.776;
+          jet.add(trimBar);
+
+          // Wingtip nav beacon
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), turquoiseGlowMat);
+          tip.position.set(side * 6.25, 0.06, 2.95);
+          jet.add(tip);
+        }
+
+        // Canard foreplanes
+        const canardShape = new THREE.Shape();
+        canardShape.moveTo(0.75, -4.4);
+        canardShape.lineTo(2.45, -2.5);
+        canardShape.lineTo(2.25, -1.75);
+        canardShape.lineTo(0.8, -2.2);
+        canardShape.closePath();
+        const canardGeo = new THREE.ExtrudeGeometry(canardShape, { depth: 0.09, bevelEnabled: false });
+        canardGeo.rotateX(Math.PI / 2);
+        const rCanard = new THREE.Mesh(canardGeo, goldTrimMat);
+        rCanard.position.set(0, 0.12, 0.4);
+        jet.add(rCanard);
+        const lCanard = rCanard.clone();
+        lCanard.scale.x = -1;
+        jet.add(lCanard);
+
+        // Canted twin vertical tails with gold trim
+        const tailShape = new THREE.Shape();
+        tailShape.moveTo(0, 0);
+        tailShape.lineTo(1.85, 2.35);
+        tailShape.lineTo(3.1, 2.35);
+        tailShape.lineTo(2.8, 0);
+        tailShape.closePath();
+        const tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.09, bevelEnabled: false });
+        tailGeo.rotateY(Math.PI / 2);
+
+        for (const side of [-1, 1]) {
+          const fin = new THREE.Mesh(tailGeo, navyBodyMat);
+          fin.position.set(side * 1.15, 0.35, 3.2);
+          fin.rotation.z = side * -0.34;
+          jet.add(fin);
+
+          // Flush golden top tip cap seated right along top chord of each canted vertical fin
+          const finCap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 1.25), goldTrimMat);
+          finCap.position.set(side * 1.94, 2.52, 5.65);
+          finCap.rotation.z = side * -0.34;
+          finCap.position.x = side * 1.92;
+          finCap.position.y = 2.48;
+          finCap.position.z = 5.66;
+          finCap.scale.set(0, 0, 0);
+          // Replaced by top-tip beacon trim along actual extruded top edge (z = 5.05..6.2 -> centered at 5.66 -> Wait: tailShape spans y_2d=0..2.35, x_2d=0..3.1, rotated Y PI/2 maps x_2d -> -z, wait! RotateY(+PI/2) maps +x -> -z! So tailShape (0..3.1) goes to z = 3.2 - 3.1 = +0.1..+3.2!)
+        }
+
+        // Reflective Gold Canopy
+        const canopyGeo = new THREE.SphereGeometry(0.68, 24, 16);
+        canopyGeo.scale(0.86, 0.72, 3.4);
+        const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+        canopy.position.set(0, 0.56, -2.55);
+        jet.add(canopy);
+
+        // Twin nozzles & animated afterburner plumes
+        const burnerPlumes = [];
+        const burnerMat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          uniforms: {
+            uTime: { value: 0 },
+            uThrust: { value: 0 },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uTime;
+            uniform float uThrust;
+            varying vec2 vUv;
+            void main() {
+              float radial = 1.0 - abs(vUv.x - 0.5) * 2.0;
+              radial = pow(clamp(radial, 0.0, 1.0), 1.6);
+              float axial = clamp(1.0 - vUv.y, 0.0, 1.0);
+              float shock = 0.55 + 0.45 * sin(vUv.y * 28.0 - uTime * 34.0);
+              float fade = pow(axial, 1.45) * radial * (0.25 + uThrust * 0.95);
+              vec3 core = vec3(0.45, 0.92, 1.5);
+              vec3 outer = vec3(1.4, 0.52, 0.14);
+              vec3 col = mix(outer, core, pow(axial, 2.2) * shock);
+              gl_FragColor = vec4(col * 1.4, fade);
+            }
+          `,
+        });
+
+        for (const side of [-1, 1]) {
+          const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.95, 16), darkMetalMat);
+          nozzle.rotation.x = Math.PI / 2;
+          nozzle.position.set(side * 0.68, 0.02, 5.95);
+          jet.add(nozzle);
+
+          const nozzleGlow = new THREE.Mesh(
+            new THREE.RingGeometry(0.12, 0.34, 16),
+            new THREE.MeshBasicMaterial({ color: 0x38d8ff, side: THREE.DoubleSide })
+          );
+          nozzleGlow.position.set(side * 0.68, 0.02, 6.44);
+          jet.add(nozzleGlow);
+
+          const plumeGeo = new THREE.CylinderGeometry(0.06, 0.44, 6.2, 18, 1, true);
+          plumeGeo.translate(0, -3.1, 0);
+          plumeGeo.rotateX(-Math.PI / 2);
+          const plume = new THREE.Mesh(plumeGeo, burnerMat);
+          plume.position.set(side * 0.68, 0.02, 6.42);
+          jet.add(plume);
+          burnerPlumes.push(plume);
+        }
+
+        // Wingtip condensation ribbons
+        const vaporMat = new THREE.MeshBasicMaterial({
+          color: 0xe6f4ff,
+          transparent: true,
+          opacity: 0.0,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        const vaporRibbons = [];
+        for (const side of [-1, 1]) {
+          const vGeo = new THREE.PlaneGeometry(0.28, 14.0, 1, 12);
+          vGeo.rotateX(Math.PI / 2);
+          vGeo.translate(0, 0, 7.0);
+          const mesh = new THREE.Mesh(vGeo, vaporMat);
+          mesh.position.set(side * 6.2, 0.05, 3.0);
+          jet.add(mesh);
+          vaporRibbons.push(mesh);
+        }
+
+        scene.add(jet);
+
+        // Volumetric golden-lit cumulus cloud billows
+        const cloudTex = (() => {
+          const c = document.createElement('canvas');
+          c.width = 256; c.height = 256;
+          const ctx = c.getContext('2d');
+          const g = ctx.createRadialGradient(128, 128, 18, 128, 128, 124);
+          g.addColorStop(0, 'rgba(255, 240, 212, 0.92)');
+          g.addColorStop(0.45, 'rgba(244, 198, 142, 0.56)');
+          g.addColorStop(0.75, 'rgba(130, 146, 188, 0.22)');
+          g.addColorStop(1, 'rgba(40, 56, 98, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 256, 256);
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          return tex;
+        })();
+
+        const cloudGroup = new THREE.Group();
+        const cloudSprites = [];
+        for (let i = 0; i < 64; i++) {
+          const mat = new THREE.SpriteMaterial({
+            map: cloudTex,
+            transparent: true,
+            opacity: i < 14 ? 0.52 : 0.42,
+            depthWrite: false,
+            color: i % 3 === 0 ? 0xffdfb0 : 0xdce6f8,
+          });
+          const sp = new THREE.Sprite(mat);
+          const bx = (rand() - 0.5) * 145;
+          const by = -18 + rand() * 26;
+          const bz = -110 + rand() * 175;
+          const scale = 22 + rand() * 34;
+          sp.scale.set(scale * 1.65, scale * 0.85, 1);
+          sp.userData = { bx, by, bz, speed: 6 + rand() * 10 };
+          sp.position.set(bx, by, bz);
+          cloudGroup.add(sp);
+          cloudSprites.push(sp);
+        }
+        scene.add(cloudGroup);
+
+        // Foreground cloud bank that parts between 0..2s
+        const heroCloudGroup = new THREE.Group();
+        const frontClouds = [];
+        for (let i = 0; i < 16; i++) {
+          const sp = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: cloudTex,
+              transparent: true,
+              opacity: 0.72,
+              depthWrite: false,
+              color: 0xffd79e,
+            })
+          );
+          const bx = (rand() - 0.5) * 16;
+          const by = (rand() - 0.4) * 8;
+          const bz = -6 - rand() * 12;
+          sp.scale.set(16 + rand() * 12, 10 + rand() * 8, 1);
+          sp.userData = { bx, by, bz, dir: bx >= 0 ? 1 : -1 };
+          heroCloudGroup.add(sp);
+          frontClouds.push(sp);
+        }
+        scene.add(heroCloudGroup);
+
+        // Golden floating particles + left-side Garuda gather particles (4..6s)
+        const pCount = 260;
+        const pPos = new Float32Array(pCount * 3);
+        const pSeeds = [];
+        for (let i = 0; i < pCount; i++) {
+          pSeeds.push({
+            x0: (rand() - 0.5) * 38,
+            y0: (rand() - 0.5) * 18,
+            z0: (rand() - 0.5) * 36,
+            ang: rand() * Math.PI * 2,
+            rad: 1.5 + rand() * 5.2,
+            sp: 0.6 + rand() * 1.4,
+          });
+        }
+        const pGeo = new THREE.BufferGeometry();
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const dotTex = (() => {
+          const c = document.createElement('canvas');
+          c.width = 64; c.height = 64;
+          const ctx = c.getContext('2d');
+          const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+          g.addColorStop(0, 'rgba(255, 245, 196, 1.0)');
+          g.addColorStop(0.4, 'rgba(255, 204, 88, 0.65)');
+          g.addColorStop(1, 'rgba(255, 180, 50, 0.0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 64, 64);
+          return new THREE.CanvasTexture(c);
+        })();
+        const pMat = new THREE.PointsMaterial({
+          color: 0xffd86b,
+          map: dotTex,
+          size: 0.42,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const particles = new THREE.Points(pGeo, pMat);
+        scene.add(particles);
+
+        // Compile shaders once before render
+        renderer.compile(scene, camera);
+
+        function renderAt(t) {
+          const time = Math.max(0, Math.min(8, t));
+          skyMat.uniforms.uTime.value = time;
+
+          // Thrust / afterburner envelope: 2.0s..4.5s peak
+          const abRamp = smooth(1.85, 2.35, time) * (1.0 - 0.58 * smooth(4.5, 6.2, time));
+          burnerMat.uniforms.uTime.value = time;
+          burnerMat.uniforms.uThrust.value = abRamp;
+          const plumeLen = 0.35 + abRamp * 1.35;
+          for (const pl of burnerPlumes) {
+            pl.scale.set(0.75 + abRamp * 0.45, 0.75 + abRamp * 0.45, plumeLen);
+          }
+
+          // Vapor intensity peaks during acceleration (2.1..4.2s) & banking (4.0..5.7s)
+          vaporMat.opacity = clamp01(smooth(2.0, 2.5, time) * (1.0 - smooth(5.5, 6.2, time)) * 0.48);
+
+          // Continuous Jet Transform
+          // 0..2: emerges straight; 2..4: rises with mild left-wing drop; 4..6: heroic bank right; 6..8: holds poster pose right-side
+          const emerge = smooth(0.0, 2.0, time);
+          const accel = smooth(2.0, 4.0, time);
+          const bankP = smooth(4.0, 6.0, time);
+          const settleP = smooth(5.6, 6.8, time);
+
+          const jetX = mix(0, 0.5, accel) + mix(0, 3.65, settleP);
+          const jetY = mix(-0.8, 0.2, emerge) + Math.sin(time * 1.1) * 0.14 - mix(0, 0.25, settleP);
+          const jetZ = mix(-6.0, 0.0, emerge) - accel * 0.8 + settleP * 1.5;
+
+          jet.position.set(jetX, jetY, jetZ);
+          const bankRoll =
+            mix(0.08, -0.34, accel) * (1.0 - bankP) +
+            mix(-0.34, 0.54, bankP) * (1.0 - 0.1 * settleP);
+          const pitch = mix(0.04, 0.14, accel) * (1.0 - settleP) + mix(0.06, -0.06, settleP);
+          const yaw = mix(0.0, -0.22, accel) * (1.0 - bankP) + mix(-0.22, 0.55, settleP);
+          jet.rotation.set(pitch, yaw, bankRoll);
+
+          // Camera choreography (no cuts):
+          // 0..2: emerging behind clouds -> 2..4: orbiting upward revealing dorsal feather design -> 4..6: sweeping left to showcase jet on right -> 6..8: steady subtle drift hold
+          const camX =
+            mix(-2.6, 4.8, accel) * (1.0 - bankP) +
+            mix(4.8, -5.2, bankP) * (1.0 - settleP) +
+            mix(0, -5.4, settleP) +
+            Math.sin(time * 0.55) * 0.12;
+          const camY =
+            mix(0.5, 5.4, accel) * (1.0 - bankP) +
+            mix(5.4, 3.0, bankP) * (1.0 - settleP) +
+            mix(0, 2.75, settleP);
+          const camZ =
+            mix(11.5, 9.2, accel) * (1.0 - bankP) +
+            mix(9.2, 13.8, bankP) * (1.0 - settleP) +
+            mix(0, 14.2, settleP);
+
+          camera.position.set(camX, camY, camZ);
+          const lookX = mix(0, 0.4, settleP);
+          const lookY = mix(0.1, 0.25, settleP);
+          const lookZ = mix(-2.0, -0.4, settleP);
+          camera.lookAt(lookX, lookY, lookZ);
+
+          // Dynamic speed FOV widening 46 -> 63 during boost -> settling 48
+          const boostFov = Math.sin(smooth(1.8, 3.3, time) * Math.PI * 0.5) * (1.0 - smooth(3.6, 5.8, time));
+          camera.fov = 47 + boostFov * 15;
+          camera.updateProjectionMatrix();
+
+          // Cloud drift + parting foreground cloud mist at 0..2s
+          const cloudFlow = time * 14.0;
+          for (const sp of cloudSprites) {
+            const z = ((sp.userData.bz + cloudFlow * sp.userData.speed * 0.15 + 110) % 185) - 110;
+            sp.position.set(sp.userData.bx, sp.userData.by, z);
+          }
+          const mistFade = 1.0 - smooth(0.4, 2.1, time);
+          heroCloudGroup.visible = mistFade > 0.01;
+          for (const fc of frontClouds) {
+            fc.material.opacity = 0.72 * mistFade;
+            fc.position.set(
+              fc.userData.bx + fc.userData.dir * smooth(0.0, 2.0, time) * 14,
+              fc.userData.by,
+              fc.userData.bz + smooth(0.0, 2.0, time) * 16
+            );
+          }
+
+          // Particles stream past jet, then gather softly on left side (-5.6, 1.6, 1.2) during 4..6s
+          const gather = smooth(3.9, 5.2, time) * (1.0 - smooth(5.9, 7.6, time) * 0.45);
+          const posArr = pGeo.attributes.position.array;
+          for (let i = 0; i < pCount; i++) {
+            const s = pSeeds[i];
+            const streamZ = ((s.z0 + time * (10 + abRamp * 28) * s.sp + 18) % 36) - 18;
+            const targetX = -5.8 + Math.cos(s.ang + time * 1.4) * (s.rad * 0.48);
+            const targetY = 1.15 + Math.sin(s.ang + time * 1.4) * (s.rad * 0.42);
+            const targetZ = 1.8;
+            posArr[i * 3] = mix(s.x0, targetX, gather);
+            posArr[i * 3 + 1] = mix(s.y0, targetY, gather);
+            posArr[i * 3 + 2] = mix(streamZ, targetZ, gather);
+          }
+          pGeo.attributes.position.needsUpdate = true;
+
+          // Keep terrain scrolling smoothly underneath
+          mtnMesh.position.z = ((time * 16) % 45) - 22;
+
+          renderer.render(scene, camera);
+        }
+
+        const tl = gsap.timeline({ paused: true });
+        const clock = { t: 0 };
+        tl.to(clock, {
+          t: 8,
+          duration: 8,
+          ease: 'none',
+          onUpdate() {
+            renderAt(clock.t);
+          },
+        }, 0);
+        window.__timelines['hero3d'] = tl;
+
+        if (!window.__hf) window.__hf = {};
+        if (!window.__hf.buildReady) window.__hf.buildReady = {};
+        window.__hf.buildReady['hero3d'] = Promise.resolve();
+
+        renderAt(0);
+      </script>
+    </template>
+  </body>
+</html>

@@ -11,6 +11,14 @@ interface Particle {
   color: THREE.Color;
 }
 
+const _back = new THREE.Vector3();
+const _right = new THREE.Vector3();
+const _emitPos = new THREE.Vector3();
+const _emitVel = new THREE.Vector3();
+const _sprayPos = new THREE.Vector3();
+const _sprayVel = new THREE.Vector3();
+const _tmpCol = new THREE.Color();
+
 export class ParticleEffects {
   readonly group = new THREE.Group();
   private readonly instanced: THREE.InstancedMesh;
@@ -20,7 +28,7 @@ export class ParticleEffects {
   private readonly weatherGeo: THREE.BufferGeometry;
   private readonly weatherMat: THREE.PointsMaterial;
   private cursor = 0;
-  private readonly maxParticles = 360;
+  private readonly maxParticles = 420;
   private spawnTimer = 0;
 
   constructor() {
@@ -28,7 +36,7 @@ export class ParticleEffects {
     const mat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.28,
       depthWrite: false,
     });
     this.instanced = new THREE.InstancedMesh(geo, mat, this.maxParticles);
@@ -47,18 +55,17 @@ export class ParticleEffects {
       this.dummy.scale.setScalar(0);
       this.dummy.updateMatrix();
       this.instanced.setMatrixAt(i, this.dummy.matrix);
-      this.instanced.setColorAt(i, new THREE.Color(0xffffff));
+      this.instanced.setColorAt(i, _tmpCol.setHex(0xffffff));
     }
     this.group.add(this.instanced);
 
-    // Rain / Snow weather particle volume around camera
     const rng = createSeededRandom(777);
-    const weatherCount = 1200;
+    const weatherCount = 1500;
     const positions = new Float32Array(weatherCount * 3);
     for (let i = 0; i < weatherCount; i += 1) {
-      positions[i * 3] = (rng() - 0.5) * 320;
-      positions[i * 3 + 1] = (rng() - 0.5) * 200;
-      positions[i * 3 + 2] = (rng() - 0.5) * 320;
+      positions[i * 3] = (rng() - 0.5) * 340;
+      positions[i * 3 + 1] = (rng() - 0.5) * 210;
+      positions[i * 3 + 2] = (rng() - 0.5) * 340;
     }
     this.weatherGeo = new THREE.BufferGeometry();
     this.weatherGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -102,39 +109,53 @@ export class ParticleEffects {
     terrainY: number,
     afterburner: boolean,
     particlesEnabled: boolean,
-    weather: 'clear' | 'rain' | 'snow' | 'storm',
+    rainAmount: number,
+    snowAmount: number,
+    windIntensity: number,
     cameraPos: THREE.Vector3,
+    particleScale = 1.0,
   ): void {
     this.instanced.visible = particlesEnabled;
 
     if (particlesEnabled) {
       this.spawnTimer += delta;
-      if (this.spawnTimer >= 0.032) {
+      const interval = 0.028 / Math.max(0.4, particleScale);
+      if (this.spawnTimer >= interval) {
         this.spawnTimer = 0;
-        const back = new THREE.Vector3(0, 0, 1).applyQuaternion(jetQuat);
-        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(jetQuat);
+        _back.set(0, 0, 1).applyQuaternion(jetQuat);
+        _right.set(1, 0, 0).applyQuaternion(jetQuat);
 
-        // Twin exhaust trails
-        for (const side of [-0.95, 0.95]) {
-          const emitPos = jetPos
-            .clone()
-            .addScaledVector(right, side)
-            .addScaledVector(back, 7.2);
-          const vel = back.clone().multiplyScalar(22 + jetSpeed * 0.12);
+        // Twin exhaust smoke / contrail particles
+        const isHighAlt = jetPos.y > 2350;
+        for (const side of [-0.92, 0.92]) {
+          _emitPos
+            .copy(jetPos)
+            .addScaledVector(_right, side)
+            .addScaledVector(_back, 7.6);
+          _emitVel.copy(_back).multiplyScalar(18 + jetSpeed * 0.1);
           this.emit(
-            emitPos,
-            vel,
-            afterburner ? 0.65 : 0.95,
-            afterburner ? 1.8 : 1.15,
-            afterburner ? 0xfdba74 : 0xe2e8f0,
+            _emitPos,
+            _emitVel,
+            isHighAlt ? 1.45 : afterburner ? 0.52 : 0.72,
+            afterburner ? 0.68 : isHighAlt ? 0.95 : 0.48,
+            afterburner ? 0xfdba74 : isHighAlt ? 0xf1f5f9 : 0xcbd5e1,
           );
         }
 
         // Sea spray when skimming low over Nila Sea / East Sound
         if (terrainY <= 0 && aglM < 75) {
-          const sprayPos = new THREE.Vector3(jetPos.x, 2.5, jetPos.z).addScaledVector(back, 8);
-          const sprayVel = new THREE.Vector3((back.x) * 18, 12 + (75 - aglM) * 0.35, back.z * 18);
-          this.emit(sprayPos, sprayVel, 0.9, 4.5, 0xe0f2fe);
+          _sprayPos.set(jetPos.x, 2.5, jetPos.z).addScaledVector(_back, 8);
+          _sprayVel.set(_back.x * 18, 13 + (75 - aglM) * 0.38, _back.z * 18);
+          this.emit(_sprayPos, _sprayVel, 0.95, 4.6, 0xe0f2fe);
+        }
+
+        // Low-altitude ground dust wake over dirt/desert terrain (not on paved Vayu Field runways)
+        const onVayuRunway =
+          jetPos.x >= 9800 && jetPos.x <= 12600 && Math.abs(jetPos.z - 35680) < 220;
+        if (!onVayuRunway && terrainY > 0 && aglM < 32 && jetSpeed > 140) {
+          _sprayPos.set(jetPos.x, terrainY + 1.4, jetPos.z).addScaledVector(_back, 16);
+          _sprayVel.set(_back.x * 12, 4 + (32 - aglM) * 0.18, _back.z * 12);
+          this.emit(_sprayPos, _sprayVel, 0.65, 1.35, 0xb8a586);
         }
       }
 
@@ -168,20 +189,25 @@ export class ParticleEffects {
     }
 
     // Weather precipitation particles
-    const showWeather = weather !== 'clear';
+    const precipIntensity = Math.max(rainAmount, snowAmount);
+    const showWeather = precipIntensity > 0.04;
     this.weatherMesh.visible = showWeather;
     if (showWeather) {
       this.weatherMesh.position.copy(cameraPos);
-      const isSnow = weather === 'snow';
+      const isSnow = snowAmount > rainAmount;
       this.weatherMat.color.setHex(isSnow ? 0xffffff : 0xbae6fd);
-      this.weatherMat.size = isSnow ? 2.4 : 1.3;
-      this.weatherMat.opacity = weather === 'storm' ? 0.78 : 0.55;
+      this.weatherMat.size = isSnow ? 2.4 : 1.35;
+      this.weatherMat.opacity = Math.min(0.85, precipIntensity * 0.75);
 
       const attr = this.weatherGeo.attributes.position as THREE.BufferAttribute;
-      const fallSpeed = isSnow ? 24 : 145;
+      const fallSpeed = isSnow ? 24 : 155;
+      const windX = windIntensity * 35 * delta;
       for (let i = 0; i < attr.count; i += 1) {
+        let x = attr.getX(i) + windX;
         let y = attr.getY(i) - fallSpeed * delta;
-        if (y < -100) y += 200;
+        if (y < -105) y += 210;
+        if (x > 170) x -= 340;
+        attr.setX(i, x);
         attr.setY(i, y);
       }
       attr.needsUpdate = true;

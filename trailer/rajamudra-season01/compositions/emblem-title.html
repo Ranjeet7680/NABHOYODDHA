@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          font-family: 'Montserrat', sans-serif;
+        }
+        #left-backdrop {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          background: linear-gradient(
+            90deg,
+            rgba(5, 11, 26, 0.88) 0%,
+            rgba(6, 13, 30, 0.72) 38%,
+            rgba(6, 13, 30, 0.28) 54%,
+            rgba(6, 13, 30, 0) 70%
+          );
+        }
+        #left-stage {
+          position: absolute;
+          left: 112px;
+          top: 120px;
+          width: 780px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        #emblem-wrap {
+          position: relative;
+          width: 390px;
+          height: 360px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        #gem-glow {
+          position: absolute;
+          width: 148px;
+          height: 148px;
+          top: 108px;
+          left: 121px;
+          border-radius: 50%;
+          background: radial-gradient(
+            circle,
+            rgba(38, 240, 228, 0.92) 0%,
+            rgba(20, 200, 192, 0.35) 45%,
+            rgba(10, 80, 96, 0) 74%
+          );
+          opacity: 0;
+          transform: scale(0.7);
+        }
+        #garuda-svg {
+          width: 390px;
+          height: 360px;
+          filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.72));
+        }
+        #lockup {
+          position: relative;
+          margin-top: 8px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          overflow: hidden;
+          padding: 12px 26px;
+        }
+        #title-main {
+          font-family: 'Playfair Display', serif;
+          font-weight: 900;
+          font-size: 62px;
+          letter-spacing: 0.14em;
+          line-height: 1.06;
+          color: #f4c864;
+          text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 0 0 28px rgba(244, 196, 78, 0.35);
+        }
+        #title-rajamudra {
+          font-family: 'Playfair Display', serif;
+          font-weight: 700;
+          font-size: 40px;
+          letter-spacing: 0.24em;
+          margin-top: 8px;
+          color: #ffe39c;
+          text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+        }
+        #divider {
+          width: 440px;
+          height: 2px;
+          margin: 18px 0;
+          background: linear-gradient(90deg, transparent, #f4c864, #26f0e4, #f4c864, transparent);
+          transform-origin: center;
+        }
+        #season-line {
+          font-family: 'Montserrat', sans-serif;
+          font-weight: 700;
+          font-size: 30px;
+          letter-spacing: 0.42em;
+          color: #72f6f4;
+          text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92);
+        }
+        #subtitle-rise {
+          font-family: 'Montserrat', sans-serif;
+          font-weight: 800;
+          font-size: 36px;
+          letter-spacing: 0.26em;
+          margin-top: 10px;
+          color: #f8f6ef;
+          text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
+        }
+        #gold-sweep {
+          position: absolute;
+          top: 0;
+          left: -260px;
+          width: 190px;
+          height: 100%;
+          background: linear-gradient(
+            105deg,
+            transparent 0%,
+            rgba(255, 238, 178, 0.58) 50%,
+            transparent 100%
+          );
+          opacity: 0;
+        }
+      </style>
+
+      <div
+        id="root"
+        data-composition-id="emblem-title"
+        data-width="1920"
+        data-height="1080"
+      >
+        <div
+          id="left-backdrop"
+          class="clip"
+          data-start="4.0"
+          data-duration="4.0"
+          data-track-index="0"
+          data-layout-allow-overlap="true"
+        ></div>
+        <div
+          id="left-stage"
+          class="clip"
+          data-start="4.1"
+          data-duration="3.9"
+          data-track-index="1"
+          data-layout-allow-overlap="true"
+        >
+          <div id="emblem-wrap">
+            <div id="gem-glow"></div>
+            <svg
+              id="garuda-svg"
+              viewBox="0 0 400 360"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-label="Golden Garuda Seal"
+            >
+              <defs>
+                <linearGradient id="goldEmblemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fff0b3" />
+                  <stop offset="38%" stop-color="#ecc04c" />
+                  <stop offset="72%" stop-color="#b97b18" />
+                  <stop offset="100%" stop-color="#f7da7c" />
+                </linearGradient>
+                <linearGradient id="goldDarkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#d79a2b" />
+                  <stop offset="100%" stop-color="#6b4108" />
+                </linearGradient>
+                <radialGradient id="gemFacetGrad" cx="42%" cy="34%" r="65%">
+                  <stop offset="0%" stop-color="#c6fffc" />
+                  <stop offset="45%" stop-color="#22e3da" />
+                  <stop offset="100%" stop-color="#076e74" />
+                </radialGradient>
+              </defs>
+
+              <!-- Outer royal ring -->
+              <circle
+                cx="200"
+                cy="182"
+                r="142"
+                fill="rgba(7,15,32,0.72)"
+                stroke="url(#goldEmblemGrad)"
+                stroke-width="6"
+              />
+              <circle
+                cx="200"
+                cy="182"
+                r="128"
+                fill="none"
+                stroke="url(#goldDarkGrad)"
+                stroke-width="2"
+              />
+
+              <!-- Symmetrical Garuda feathered wings -->
+              <path
+                d="M200 132 C164 114 96 68 38 62 C62 96 74 116 52 132 C84 146 98 158 76 172 C108 180 124 192 104 206 C140 206 168 198 190 184 Z"
+                fill="url(#goldEmblemGrad)"
+                stroke="#6b4108"
+                stroke-width="2.5"
+              />
+              <path
+                d="M200 132 C236 114 304 68 362 62 C338 96 326 116 348 132 C316 146 302 158 324 172 C292 180 276 192 296 206 C260 206 232 198 210 184 Z"
+                fill="url(#goldEmblemGrad)"
+                stroke="#6b4108"
+                stroke-width="2.5"
+              />
+
+              <!-- Crowned Garuda crest & tail plumes -->
+              <polygon
+                points="200,52 182,110 200,98 218,110"
+                fill="url(#goldEmblemGrad)"
+                stroke="#6b4108"
+                stroke-width="2"
+              />
+              <polygon
+                points="200,308 176,226 200,248 224,226"
+                fill="url(#goldEmblemGrad)"
+                stroke="#6b4108"
+                stroke-width="2"
+              />
+
+              <!-- Central gold bezel housing turquoise diamond -->
+              <polygon
+                points="200,126 244,182 200,238 156,182"
+                fill="url(#goldDarkGrad)"
+                stroke="url(#goldEmblemGrad)"
+                stroke-width="4"
+              />
+              <polygon
+                id="turquoise-gem"
+                points="200,138 232,182 200,226 168,182"
+                fill="url(#gemFacetGrad)"
+                stroke="#b7fffa"
+                stroke-width="2.2"
+              />
+              <polygon
+                points="200,138 216,182 200,174 184,182"
+                fill="rgba(255,255,255,0.42)"
+              />
+            </svg>
+          </div>
+
+          <div id="lockup" data-layout-allow-overflow="true">
+            <div id="gold-sweep" data-layout-allow-overflow="true"></div>
+            <div id="title-main">NABHOYODDHA</div>
+            <div id="title-rajamudra">RAJAMUDRA</div>
+            <div id="divider"></div>
+            <div id="season-line">SEASON 01</div>
+            <div id="subtitle-rise">RISE OF GARUDA</div>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        const tl = gsap.timeline({ paused: true });
+
+        // Timeline uses emblem-title composition seconds [0..8] cleanly
+        tl.fromTo(
+          '#left-backdrop',
+          { opacity: 0 },
+          { opacity: 1, duration: 0.9, ease: 'power2.out' },
+          4.0
+        );
+
+        // 4.2..5.5s: Reveal Garuda Emblem on left
+        tl.fromTo(
+          '#emblem-wrap',
+          { opacity: 0, scale: 0.72, y: 24 },
+          { opacity: 1, scale: 1.0, y: 0, duration: 1.05, ease: 'power3.out' },
+          4.25
+        );
+
+        // Turquoise gemstone illuminates strongly at ~4.95s
+        tl.fromTo(
+          '#gem-glow',
+          { opacity: 0, scale: 0.65 },
+          { opacity: 0.88, scale: 1.15, duration: 0.75, ease: 'power2.out' },
+          4.95
+        );
+
+        // 5.95..6.55s: Embossed Typography Lockup reveals cleanly in final hero phase
+        tl.fromTo(
+          '#title-main',
+          { opacity: 0, y: 26 },
+          { opacity: 1, y: 0, duration: 0.48, ease: 'power3.out' },
+          5.95
+        );
+        tl.fromTo(
+          '#title-rajamudra',
+          { opacity: 0, y: 22 },
+          { opacity: 1, y: 0, duration: 0.46, ease: 'power3.out' },
+          6.06
+        );
+        tl.fromTo(
+          '#divider',
+          { opacity: 0, scaleX: 0 },
+          { opacity: 1, scaleX: 1, duration: 0.42, ease: 'power2.out' },
+          6.16
+        );
+        tl.fromTo(
+          '#season-line',
+          { opacity: 0, y: 14 },
+          { opacity: 1, y: 0, duration: 0.36, ease: 'power2.out' },
+          6.26
+        );
+        tl.fromTo(
+          '#subtitle-rise',
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, duration: 0.42, ease: 'power3.out' },
+          6.35
+        );
+
+        // Golden light sweep across title at 6.18..6.78s (soft gradient fade)
+        tl.fromTo(
+          '#gold-sweep',
+          { opacity: 0.72, x: -60 },
+          { opacity: 0, x: 960, duration: 0.62, ease: 'power2.inOut' },
+          6.18
+        );
+
+        // Gemstone pulses once brightly at 6.75s, then holds for final second
+        tl.fromTo(
+          '#gem-glow',
+          { opacity: 0.82, scale: 1.0 },
+          { opacity: 1.0, scale: 1.6, duration: 0.28, ease: 'power2.out', yoyo: true, repeat: 1, immediateRender: false },
+          6.75
+        );
+
+        window.__timelines['emblem-title'] = tl;
+      </script>
+    </template>
+  </body>
+</html>

@@ -16,7 +16,15 @@ import {
   Volume2,
 } from 'lucide-react';
 import { TopNavBar } from '../../components/layout/TopNavBar';
-import { TIME_OF_DAY_OPTIONS, type CameraModeId, type QualityPresetId, type TimeOfDayId, type WeatherId } from '../../data/worldData';
+import {
+  TIME_OF_DAY_OPTIONS,
+  WEATHER_OPTIONS,
+  type CameraModeId,
+  type QualityPresetId,
+  type TimeOfDayId,
+  type WeatherId,
+} from '../../data/worldData';
+import type { MotionBlurQuality } from '../../game/graphics/MotionBlurPass';
 import { changeUserPassword, mapAuthError } from '../../services/authService';
 import { useGameStore } from '../../store/useGameStore';
 import type { FullSettings, KeyBindings } from '../../types/game';
@@ -332,7 +340,67 @@ export const SettingsPage: React.FC = () => {
                     <Toggle label="HDR Selective Bloom" checked={draft.graphics.bloom} onChange={(v) => patch('graphics', { bloom: v })} />
                     <Toggle label="Sun Shafts (God Rays)" checked={draft.graphics.sunShafts} onChange={(v) => patch('graphics', { sunShafts: v })} />
                     <Toggle label="Anamorphic Lens Flare" checked={draft.graphics.lensFlare} onChange={(v) => patch('graphics', { lensFlare: v })} />
-                    <Toggle label="Motion Blur" checked={draft.graphics.motionBlur} onChange={(v) => patch('graphics', { motionBlur: v })} />
+                    <Toggle label="Atmospheric Scattering" checked={draft.graphics.atmosphericScattering} onChange={(v) => patch('graphics', { atmosphericScattering: v })} />
+                    <Toggle label="Chromatic Aberration" checked={draft.graphics.chromaticAberration} onChange={(v) => patch('graphics', { chromaticAberration: v })} />
+                    <Toggle label="Cinematic Color Grading" checked={draft.graphics.colorGrading} onChange={(v) => patch('graphics', { colorGrading: v })} />
+                    <Toggle label="Heat Distortion" checked={draft.graphics.heatDistortion} onChange={(v) => patch('graphics', { heatDistortion: v })} />
+                    <Toggle label="Wing Vapor & Shock Cone" checked={draft.graphics.vaporEffects} onChange={(v) => patch('graphics', { vaporEffects: v })} />
+                    <Toggle label="Velocity Motion Blur" checked={draft.graphics.motionBlur} onChange={(v) => patch('graphics', { motionBlur: v })} />
+                    <Slider label="Motion Blur Intensity" value={Math.round(draft.graphics.motionBlurIntensity * 100)} min={0} max={100} step={5} unit="%" onChange={(v) => patch('graphics', { motionBlurIntensity: v / 100 })} />
+                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">
+                      <div className="font-semibold mb-1.5">Motion Blur Quality</div>
+                      <select
+                        value={draft.graphics.motionBlurQuality}
+                        onChange={(e) => patch('graphics', { motionBlurQuality: e.target.value as MotionBlurQuality })}
+                        className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5 capitalize"
+                      >
+                        <option value="low">Low (Fast Peripheral)</option>
+                        <option value="medium">Medium (6 samples)</option>
+                        <option value="high">High (10 samples)</option>
+                        <option value="ultra">Ultra (16 samples)</option>
+                        <option value="cinematic">Cinematic (24 samples)</option>
+                      </select>
+                    </div>
+                    <Toggle label="Peripheral Speed Blur" checked={draft.graphics.peripheralBlur} onChange={(v) => patch('graphics', { peripheralBlur: v })} />
+                    <Toggle label="Camera Motion Blur" checked={draft.graphics.cameraMotionBlur} onChange={(v) => patch('graphics', { cameraMotionBlur: v })} />
+                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">
+                      <div className="font-semibold mb-1.5">Shadow Quality</div>
+                      <select
+                        value={draft.graphics.shadowQuality}
+                        onChange={(e) => patch('graphics', { shadowQuality: e.target.value as FullSettings['graphics']['shadowQuality'] })}
+                        className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5 capitalize"
+                      >
+                        <option value="off">Off</option>
+                        <option value="low">Low (512)</option>
+                        <option value="medium">Medium (1024)</option>
+                        <option value="high">High (2048)</option>
+                      </select>
+                    </div>
+                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">
+                      <div className="font-semibold mb-1.5">Reflection Quality</div>
+                      <select
+                        value={draft.graphics.reflectionQuality}
+                        onChange={(e) => patch('graphics', { reflectionQuality: e.target.value as FullSettings['graphics']['reflectionQuality'] })}
+                        className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5 capitalize"
+                      >
+                        <option value="off">Off</option>
+                        <option value="low">Environment Only</option>
+                        <option value="high">High (SSR + Env)</option>
+                      </select>
+                    </div>
+                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">
+                      <div className="font-semibold mb-1.5">Afterburner Exhaust Quality</div>
+                      <select
+                        value={draft.graphics.exhaustQuality}
+                        onChange={(e) => patch('graphics', { exhaustQuality: e.target.value as FullSettings['graphics']['exhaustQuality'] })}
+                        className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5 capitalize"
+                      >
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="ultra">Ultra</option>
+                      </select>
+                    </div>
                     <Toggle label="Show FPS Counter" checked={draft.graphics.fpsCounter} onChange={(v) => patch('graphics', { fpsCounter: v })} />
                   </div>
                 </div>
@@ -394,6 +462,7 @@ export const SettingsPage: React.FC = () => {
                   <Toggle label="Checkpoint Guidance Rings" checked={draft.gameplay.checkpointGuidance} onChange={(v) => patch('gameplay', { checkpointGuidance: v })} />
                   <Toggle label="Tutorial Hints" checked={draft.gameplay.tutorialHints} onChange={(v) => patch('gameplay', { tutorialHints: v })} />
                   <Toggle label="Auto-Restart on Crash" checked={draft.gameplay.autoRestart} onChange={(v) => patch('gameplay', { autoRestart: v })} />
+                  <Toggle label="Unlimited Boost in Free Flight" checked={draft.gameplay.unlimitedBoostFreeFlight} onChange={(v) => patch('gameplay', { unlimitedBoostFreeFlight: v })} />
                 </div>
               )}
 
@@ -461,19 +530,21 @@ export const SettingsPage: React.FC = () => {
                       onChange={(e) => patch('camera', { defaultCamera: e.target.value as CameraModeId })}
                       className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5"
                     >
-                      <option value="chase">01 Chase</option>
-                      <option value="cockpit">02 Cockpit</option>
-                      <option value="side-tracking">03 Side Tracking</option>
-                      <option value="wing-mount">04 Wing Mount</option>
-                      <option value="front-view">05 Front View</option>
-                      <option value="fly-by">06 Fly-by</option>
+                      <option value="chase">01 Dynamic Chase</option>
+                      <option value="close-chase">02 Close Chase</option>
+                      <option value="cockpit">03 First-Person Cockpit</option>
+                      <option value="wing-mount">04 Wing Camera</option>
+                      <option value="front-view">05 Front Tracking</option>
+                      <option value="fly-by">06 Cinematic Fly-by</option>
                       <option value="free-orbit">07 Free Orbit</option>
-                      <option value="cinematic-auto">08 Cinematic Auto</option>
+                      <option value="cinematic-auto">08 Auto Director</option>
                     </select>
                   </div>
-                  <Slider label="Field of View (FOV)" value={draft.camera.fov} min={45} max={82} step={1} unit="°" onChange={(v) => patch('camera', { fov: v })} />
+                  <Slider label="Base Field of View (FOV)" value={draft.camera.fov} min={45} max={82} step={1} unit="°" onChange={(v) => patch('camera', { fov: v })} />
                   <Slider label="Chase Distance" value={draft.camera.distance} min={18} max={42} step={1} unit=" m" onChange={(v) => patch('camera', { distance: v })} />
                   <Slider label="Chase Height" value={draft.camera.height} min={3} max={12} step={0.5} unit=" m" onChange={(v) => patch('camera', { height: v })} />
+                  <Slider label="Camera Shake Intensity" value={Math.round(draft.camera.shakeIntensity * 100)} min={0} max={150} step={10} unit="%" onChange={(v) => patch('camera', { shakeIntensity: v / 100 })} />
+                  <Slider label="Dynamic FOV Damping" value={draft.camera.fovDamping} min={3} max={14} step={0.5} onChange={(v) => patch('camera', { fovDamping: v })} />
                   <Toggle label="Camera Shake" checked={draft.camera.shake} onChange={(v) => patch('camera', { shake: v })} />
                   <Toggle label="Dynamic Afterburner FOV Zoom" checked={draft.camera.dynamicZoom} onChange={(v) => patch('camera', { dynamicZoom: v })} />
                   <Toggle label="Horizon Stabilization" checked={draft.camera.horizonStabilization} onChange={(v) => patch('camera', { horizonStabilization: v })} />
@@ -503,12 +574,11 @@ export const SettingsPage: React.FC = () => {
                     <select
                       value={draft.weather.condition}
                       onChange={(e) => patch('weather', { condition: e.target.value as WeatherId })}
-                      className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5 capitalize"
+                      className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5"
                     >
-                      <option value="clear">Clear Sky</option>
-                      <option value="rain">Coastal Rain</option>
-                      <option value="snow">Hima Snow</option>
-                      <option value="storm">Storm Front</option>
+                      {WEATHER_OPTIONS.map((w) => (
+                        <option key={w.id} value={w.id}>{w.label}</option>
+                      ))}
                     </select>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">

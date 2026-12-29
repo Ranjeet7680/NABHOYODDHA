@@ -11,7 +11,7 @@ export class Loop {
   start(): void {
     if (this.running) return;
     this.running = true;
-    this.lastTime = performance.now();
+    this.lastTime = -1;
     this.frameId = requestAnimationFrame(this.tick);
   }
 
@@ -22,7 +22,8 @@ export class Loop {
 
   private readonly tick = (time: number) => {
     if (!this.running) return;
-    const deltaSeconds = Math.min((time - this.lastTime) / 1000, 0.05);
+    const rawDelta = this.lastTime < 0 ? 1 / 60 : (time - this.lastTime) / 1000;
+    const deltaSeconds = Math.max(0.0001, Math.min(rawDelta, 0.05));
     this.lastTime = time;
     this.update(deltaSeconds, time / 1000);
     this.render();

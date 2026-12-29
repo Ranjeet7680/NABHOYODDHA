@@ -11,7 +11,11 @@ export type ActionCommand =
   | 'start-evolution'
   | 'toggle-pause'
   | 'toggle-fullscreen'
-  | 'open-map';
+  | 'open-map'
+  | 'toggle-gear'
+  | 'toggle-flaps'
+  | 'toggle-landing-lights'
+  | 'deploy-flares';
 
 export class InputController {
   private readonly keys = new Set<string>();
@@ -25,6 +29,7 @@ export class InputController {
   touchYaw = 0;
   touchThrottle = 0; // -1..1
   touchBoost = false;
+  touchAirbrake = false;
   touchSensitivity = 1.0;
 
   // Optional tilt steering (landscape neutral)
@@ -53,6 +58,8 @@ export class InputController {
     }
     if (!e.repeat) {
       const b = this.bindings;
+      const flareKey = b.flares ?? 'KeyF';
+      const fullscreenKey = b.fullscreen === 'KeyF' ? 'F11' : b.fullscreen;
       if (e.code === b.cycleCamera) this.onCommand('cycle-camera');
       else if (e.code === b.toggleHud) this.onCommand('toggle-hud');
       else if (e.code === b.autopilot) this.onCommand('toggle-autopilot');
@@ -60,8 +67,12 @@ export class InputController {
       else if (e.code === b.graphicsCompare) this.onCommand('toggle-basic-ultra');
       else if (e.code === b.graphicsEvolution) this.onCommand('start-evolution');
       else if (e.code === b.pause) this.onCommand('toggle-pause');
-      else if (e.code === b.fullscreen) this.onCommand('toggle-fullscreen');
+      else if (e.code === flareKey) this.onCommand('deploy-flares');
+      else if (e.code === fullscreenKey) this.onCommand('toggle-fullscreen');
       else if (e.code === b.worldMap) this.onCommand('open-map');
+      else if (e.code === b.landingGear) this.onCommand('toggle-gear');
+      else if (e.code === b.flaps) this.onCommand('toggle-flaps');
+      else if (e.code === b.landingLights) this.onCommand('toggle-landing-lights');
     }
     this.keys.add(e.code);
   };
@@ -77,6 +88,7 @@ export class InputController {
     this.touchYaw = 0;
     this.touchThrottle = 0;
     this.touchBoost = false;
+    this.touchAirbrake = false;
   };
 
   private readonly handleOrientation = (e: DeviceOrientationEvent) => {
@@ -132,6 +144,9 @@ export class InputController {
 
     let afterburner =
       this.keys.has(b.boost) || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    let airbrake =
+      this.keys.has(b.airbrake) || this.keys.has('Space');
+    const wheelBrake = this.keys.has(b.wheelBrakes) || this.touchAirbrake;
 
     // Gamepad (Xbox layout + right stick camera orbit)
     this.rightStickOrbit.x = 0;
@@ -156,6 +171,7 @@ export class InputController {
       if (pad.buttons[4]?.pressed) yawInput -= 1;
       if (pad.buttons[5]?.pressed) yawInput += 1;
       if (pad.buttons[0]?.pressed) afterburner = true;
+      if (pad.buttons[2]?.pressed) airbrake = true;
 
       if (pad.buttons[1]?.pressed) {
         this.resetHoldTime += dt;
@@ -188,6 +204,7 @@ export class InputController {
     yawInput += this.touchYaw;
     throttleDelta += this.touchThrottle;
     if (this.touchBoost) afterburner = true;
+    if (this.touchAirbrake) airbrake = true;
 
     return {
       throttleDelta: Math.max(-1, Math.min(1, throttleDelta)),
@@ -195,6 +212,8 @@ export class InputController {
       pitchInput: Math.max(-1, Math.min(1, pitchInput)),
       yawInput: Math.max(-1, Math.min(1, yawInput)),
       afterburner,
+      airbrake,
+      wheelBrake,
     };
   }
 

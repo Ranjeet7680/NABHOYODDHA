@@ -5,6 +5,7 @@ import { NotificationToast } from '../components/ui/NotificationToast';
 import { syncBannerForRoute } from '../services/adsService';
 import { AuthErrorPage, ForgotPasswordPage, ResetLinkSentPage, ResetPasswordPage } from '../pages/ForgotPassword/ForgotPasswordPages';
 import { AboutPage, HelpPage, PrivacyPage, SystemStatusPage, TermsPage } from '../pages/Help/HelpAndSystemPages';
+import { GameplayPage } from '../pages/Gameplay/GameplayPage';
 import { LoadingPage } from '../pages/Loading/LoadingPage';
 import { LoginPage } from '../pages/Login/LoginPage';
 import { RegisterPage } from '../pages/Register/RegisterPage';
@@ -18,9 +19,13 @@ const HangarPage = lazy(() => import('../pages/Hangar/HangarPage').then((m) => (
 const MissionsPage = lazy(() => import('../pages/Missions/MissionsPage').then((m) => ({ default: m.MissionsPage })));
 const BriefingPage = lazy(() => import('../pages/Missions/BriefingPage').then((m) => ({ default: m.BriefingPage })));
 const AircraftPage = lazy(() => import('../pages/Aircraft/AircraftPage').then((m) => ({ default: m.AircraftPage })));
+const CustomizePage = lazy(() => import('../pages/Customize/CustomizePage').then((m) => ({ default: m.CustomizePage })));
+const StoryLobbyPage = lazy(() => import('../pages/Story/StoryLobbyPage').then((m) => ({ default: m.StoryLobbyPage })));
+const StoryMissionPage = lazy(() => import('../pages/Story/StoryMissionPage').then((m) => ({ default: m.StoryMissionPage })));
+const AstrashalaPage = lazy(() => import('../pages/Astrashala/AstrashalaPage').then((m) => ({ default: m.AstrashalaPage })));
+const AkashaYuddhaPage = lazy(() => import('../pages/Combat/AkashaYuddhaPage').then((m) => ({ default: m.AkashaYuddhaPage })));
 const WorldMapPage = lazy(() => import('../pages/WorldMap/WorldMapPage').then((m) => ({ default: m.WorldMapPage })));
 const TrainingPage = lazy(() => import('../pages/Training/TrainingPage').then((m) => ({ default: m.TrainingPage })));
-const GameplayPage = lazy(() => import('../pages/Gameplay/GameplayPage').then((m) => ({ default: m.GameplayPage })));
 const ProfilePage = lazy(() => import('../pages/Profile/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const AchievementsPage = lazy(() => import('../pages/Achievements/AchievementsPage').then((m) => ({ default: m.AchievementsPage })));
 const FlightLogPage = lazy(() => import('../pages/FlightLog/FlightLogPage').then((m) => ({ default: m.FlightLogPage })));
@@ -37,12 +42,22 @@ const RequirePilotSession: React.FC<{ children: React.ReactElement; allowQueryGu
   allowQueryGuest = false,
 }) => {
   const { authMode, authReady, enterGuestMode } = useGameStore();
+  const wantsQueryGuest =
+    allowQueryGuest &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('guest') === '1';
+
+  useEffect(() => {
+    if (authMode === 'none' && wantsQueryGuest) {
+      enterGuestMode();
+    }
+  }, [authMode, wantsQueryGuest, enterGuestMode]);
+
+  if (wantsQueryGuest) {
+    return children;
+  }
   if (!authReady) return <RouteFallback />;
   if (authMode === 'none') {
-    if (allowQueryGuest && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('guest') === '1') {
-      enterGuestMode();
-      return children;
-    }
     return <Navigate to="/login" replace />;
   }
   return children;
@@ -89,17 +104,22 @@ export const AppRouter: React.FC = () => {
             <Route path="/auth-error" element={<AuthErrorPage />} />
 
             {/* Protected Pilot Routes (Guest or Authenticated) */}
-            <Route path="/hangar" element={<RequirePilotSession><HangarPage /></RequirePilotSession>} />
-            <Route path="/missions" element={<RequirePilotSession><MissionsPage /></RequirePilotSession>} />
-            <Route path="/briefing/:modeId" element={<RequirePilotSession><BriefingPage /></RequirePilotSession>} />
-            <Route path="/aircraft" element={<RequirePilotSession><AircraftPage /></RequirePilotSession>} />
-            <Route path="/world-map" element={<RequirePilotSession><WorldMapPage /></RequirePilotSession>} />
-            <Route path="/training" element={<RequirePilotSession><TrainingPage /></RequirePilotSession>} />
+            <Route path="/hangar" element={<RequirePilotSession allowQueryGuest><HangarPage /></RequirePilotSession>} />
+            <Route path="/missions" element={<RequirePilotSession allowQueryGuest><MissionsPage /></RequirePilotSession>} />
+            <Route path="/briefing/:modeId" element={<RequirePilotSession allowQueryGuest><BriefingPage /></RequirePilotSession>} />
+            <Route path="/aircraft" element={<RequirePilotSession allowQueryGuest><AircraftPage /></RequirePilotSession>} />
+            <Route path="/customize" element={<RequirePilotSession allowQueryGuest><CustomizePage /></RequirePilotSession>} />
+            <Route path="/story" element={<RequirePilotSession allowQueryGuest><StoryLobbyPage /></RequirePilotSession>} />
+            <Route path="/story/play/:chapterId" element={<RequirePilotSession allowQueryGuest><StoryMissionPage /></RequirePilotSession>} />
+            <Route path="/astrashala" element={<RequirePilotSession allowQueryGuest><AstrashalaPage /></RequirePilotSession>} />
+            <Route path="/tdm" element={<RequirePilotSession allowQueryGuest><AkashaYuddhaPage /></RequirePilotSession>} />
+            <Route path="/world-map" element={<RequirePilotSession allowQueryGuest><WorldMapPage /></RequirePilotSession>} />
+            <Route path="/training" element={<RequirePilotSession allowQueryGuest><TrainingPage /></RequirePilotSession>} />
             <Route path="/play" element={<RequirePilotSession allowQueryGuest><GameplayPage /></RequirePilotSession>} />
-            <Route path="/profile" element={<RequirePilotSession><ProfilePage /></RequirePilotSession>} />
-            <Route path="/achievements" element={<RequirePilotSession><AchievementsPage /></RequirePilotSession>} />
-            <Route path="/records" element={<RequirePilotSession><FlightLogPage /></RequirePilotSession>} />
-            <Route path="/settings" element={<RequirePilotSession><SettingsPage /></RequirePilotSession>} />
+            <Route path="/profile" element={<RequirePilotSession allowQueryGuest><ProfilePage /></RequirePilotSession>} />
+            <Route path="/achievements" element={<RequirePilotSession allowQueryGuest><AchievementsPage /></RequirePilotSession>} />
+            <Route path="/records" element={<RequirePilotSession allowQueryGuest><FlightLogPage /></RequirePilotSession>} />
+            <Route path="/settings" element={<RequirePilotSession allowQueryGuest><SettingsPage /></RequirePilotSession>} />
             <Route path="/results/complete" element={<RequirePilotSession><MissionCompletePage /></RequirePilotSession>} />
             <Route path="/results/failed" element={<RequirePilotSession><FlightFailedPage /></RequirePilotSession>} />
 

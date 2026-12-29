@@ -1,148 +1,542 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Award,
+  Bell,
   BookOpen,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  Coins,
   Compass,
   FileText,
+  Gem,
+  Globe,
   GraduationCap,
   HelpCircle,
-  Info,
-  Map,
+  Mail,
+  Map as MapIcon,
+  Package,
   Plane,
   Play,
   Settings,
-  User,
+  Shield,
+  ShoppingBag,
+  Sparkles,
+  Swords,
+  Target,
+  Users,
+  Warehouse,
+  Wrench,
 } from 'lucide-react';
+import logoImg from '../../assets/logo-nabhoyoddha.jpg';
+import sunsetCoastImg from '../../assets/art-sunset-coast.jpg';
 import { JetPreviewCanvas } from '../../components/game/JetPreviewCanvas';
-import { TopNavBar } from '../../components/layout/TopNavBar';
-import { AIRCRAFT_SPECS, LIVERIES, MISSION_BRIEFINGS } from '../../data/gameCatalog';
+import { LobbyModals, type LobbyModalKind } from '../../components/lobby/LobbyModals';
+import { AIRCRAFT_BY_ID, WORLD_AIRCRAFT } from '../../game/aircraft/AircraftRegistry';
+import {
+  computeRankAndLevel,
+  MISSION_BRIEFINGS,
+  PILOT_AVATARS,
+} from '../../data/gameCatalog';
 import { GAME_MODES } from '../../data/worldData';
+import { computeRankTitleFromRp } from '../../game/progression/LobbyProgression';
 import { useT } from '../../locales/translations';
 import { useGameStore } from '../../store/useGameStore';
+import type { SquadModeId } from '../../types/game';
 
 export const HangarPage: React.FC = () => {
   const navigate = useNavigate();
-  const { profile, settings, selectedMission, achievements } = useGameStore();
+  const {
+    profile,
+    activeAircraftConfig,
+    settings,
+    selectedMission,
+    lobbyState,
+    notifications,
+    updateSettings,
+    setSquadMode,
+    claimDailyMission,
+  } = useGameStore();
   const t = useT(settings.general.language);
 
-  const aircraft = AIRCRAFT_SPECS[0];
-  const livery = LIVERIES.find((l) => l.id === profile.selectedLivery) ?? LIVERIES[0];
+  const [activeModal, setActiveModal] = useState<LobbyModalKind>(null);
+
+  const aircraft = AIRCRAFT_BY_ID[profile.selectedAircraft] ?? WORLD_AIRCRAFT[0];
   const activeMode = GAME_MODES.find((m) => m.id === selectedMission) ?? GAME_MODES[0];
   const briefing = MISSION_BRIEFINGS[activeMode.id];
-
-  const tiles = [
-    { to: '/missions', icon: Compass, label: t('selectMission'), sub: '7 Game Modes', accent: 'text-amber-300' },
-    { to: '/aircraft', icon: Plane, label: t('aircraftHangar'), sub: livery.name, accent: 'text-cyan-300' },
-    { to: '/world-map', icon: Map, label: t('worldMap'), sub: '48×48 km Nila Coast', accent: 'text-emerald-300' },
-    { to: '/training', icon: GraduationCap, label: t('trainingAcademy'), sub: '8 Interactive Lessons', accent: 'text-sky-300' },
-    { to: '/records', icon: FileText, label: t('flightRecords'), sub: `${profile.totalFlights} Flights Logged`, accent: 'text-amber-200' },
-    { to: '/achievements', icon: Award, label: t('achievements'), sub: `${Object.keys(achievements).length}/30 Unlocked`, accent: 'text-yellow-300' },
-    { to: '/profile', icon: User, label: t('pilotProfile'), sub: `${profile.rank} · Lv.${profile.level}`, accent: 'text-cyan-200' },
-    { to: '/settings', icon: Settings, label: t('settings'), sub: '10 Categories', accent: 'text-slate-200' },
-    { to: '/help', icon: HelpCircle, label: t('help'), sub: 'Handbook & Map PDFs', accent: 'text-teal-300' },
-    { to: '/about', icon: Info, label: t('about'), sub: 'SKYROOT Credits', accent: 'text-slate-300' },
-  ];
+  const avatar = PILOT_AVATARS.find((a) => a.id === profile.avatarId) ?? PILOT_AVATARS[0];
+  const { nextLevelXp } = computeRankAndLevel(profile.xp);
+  const prevLevelXp = (profile.level - 1) * 300;
+  const xpPct = Math.min(
+    100,
+    Math.max(0, ((profile.xp - prevLevelXp) / Math.max(1, nextLevelXp - prevLevelXp)) * 100),
+  );
+  const { title: rankTitle, nextFloor: nextRpFloor } = computeRankTitleFromRp(lobbyState.rankPoints);
+  const rpPct = Math.min(100, Math.round((lobbyState.rankPoints / Math.max(1, nextRpFloor)) * 100));
+  const dailyDoneCount = lobbyState.dailyMissions.filter((m) => m.progress >= m.target).length;
 
   return (
-    <div className="scrollable-page min-h-[100dvh] bg-[#040810] text-white">
-      <TopNavBar />
+    <div className="scrollable-page relative flex min-h-[100dvh] w-screen flex-col justify-between overflow-x-hidden bg-[#040a14] text-white">
+      {/* Full-Bleed Live 3D Hangar Scene (VY-01 + Articulated Pilot Character) */}
+      <div className="fixed inset-0 z-0">
+        <JetPreviewCanvas
+          aircraftId={aircraft.id}
+          liveryId={profile.selectedLivery}
+          customization={activeAircraftConfig}
+          interactive
+          backdropMode="hangar"
+          cameraPreset="lobby"
+          autoRotate={false}
+          showPilot
+          reducedMotion={settings.accessibility.reducedMotion}
+        />
+        {/* Subtle edge vignettes keeping center crisp */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#040a14]/85 via-transparent to-[#040a14]/90" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-72 bg-gradient-to-r from-[#040a14]/65 to-transparent hidden lg:block" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-96 bg-gradient-to-l from-[#040a14]/75 to-transparent hidden lg:block" />
+      </div>
 
-      <main className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 space-y-6">
-        {/* Hero 3D Hangar Showcase + Launch Card */}
-        <section className="grid gap-5 lg:grid-cols-12">
-          <div className="ny-panel-metallic relative h-[320px] sm:h-[400px] overflow-hidden rounded-2xl lg:col-span-8">
-            <JetPreviewCanvas liveryId={profile.selectedLivery} interactive backdropMode="hangar" />
-
-            {/* Top-left Aircraft HUD Tag */}
-            <div className="pointer-events-none absolute left-4 top-4 rounded-xl border border-white/15 bg-[#040810]/75 px-3.5 py-2 backdrop-blur-md">
-              <div className="text-[10px] font-bold tracking-[0.2em] text-cyan-300">{aircraft.code} · ACTIVE AIRFRAME</div>
-              <div className="font-heading text-sm sm:text-base font-bold text-white">{aircraft.name}</div>
-              <div className="text-[11px] text-amber-300">{livery.name} · Drag to Inspect 360°</div>
+      {/* COMPACT BATTLE-ROYALE TOP BAR */}
+      <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#050e1c]/80 px-3 py-2 sm:px-6 backdrop-blur-md">
+        {/* Left: Pilot Card + Level + XP Bar */}
+        <Link
+          to="/profile"
+          className="flex items-center gap-2.5 rounded-xl border border-[#55E6FF]/35 bg-[#071321]/90 px-2.5 py-1.5 transition hover:border-[#FFB341] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-400/50 bg-slate-900 text-lg">
+            <span role="img" aria-label={avatar.label}>{avatar.symbol}</span>
+          </div>
+          <div className="leading-tight">
+            <div className="flex items-center gap-1.5 text-xs font-black tracking-wide text-white">
+              <span>{profile.callsign}</span>
+              <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-[#55E6FF]">
+                [{lobbyState.clanTag}]
+              </span>
             </div>
-
-            {/* Bottom-right Quick Stats */}
-            <div className="pointer-events-none absolute bottom-4 right-4 hidden sm:flex gap-3 rounded-xl border border-white/10 bg-[#040810]/80 px-4 py-2 text-xs backdrop-blur-md">
-              <div><span className="text-slate-400">TOP SPEED</span> <strong className="text-white ml-1">{aircraft.maxSpeedKmh} km/h</strong></div>
-              <div><span className="text-slate-400">HOURS</span> <strong className="text-cyan-300 ml-1">{(profile.totalFlightTimeSec / 3600).toFixed(2)}h</strong></div>
-              <div><span className="text-slate-400">DIST</span> <strong className="text-amber-300 ml-1">{profile.totalDistanceKm.toFixed(1)} km</strong></div>
+            <div className="mt-0.5 flex items-center gap-2 text-[10px] text-slate-300">
+              <span className="font-bold text-[#FFB341]">Lv.{profile.level}</span>
+              <span className="inline-block h-1.5 w-16 sm:w-24 overflow-hidden rounded-full bg-slate-800">
+                <span className="block h-full bg-gradient-to-r from-[#FFB341] to-amber-200" style={{ width: `${xpPct}%` }} />
+              </span>
+              <span className="hidden sm:inline tabular-nums text-[9px] text-slate-400">
+                {profile.xp.toLocaleString()} / {nextLevelXp.toLocaleString()}
+              </span>
             </div>
           </div>
+        </Link>
 
-          {/* Launch Deck */}
-          <div className="ny-glass flex flex-col justify-between rounded-2xl p-5 lg:col-span-4">
-            <div>
-              <div className="flex items-center justify-between text-[11px] font-bold tracking-widest text-amber-400">
-                <span>READY FOR SORTIE</span>
-                <span>{briefing.difficulty.toUpperCase()}</span>
-              </div>
-              <h1 className="font-heading mt-1.5 text-xl sm:text-2xl font-black text-white">
-                {activeMode.num} · {activeMode.name}
-              </h1>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">{briefing.objective}</p>
-
-              <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">
-                <div className="flex justify-between"><span className="text-slate-400">Departure</span><span className="font-semibold text-white">{briefing.departure}</span></div>
-                <div className="flex justify-between"><span className="text-slate-400">Route Distance</span><span className="font-semibold text-cyan-300">{briefing.distanceKm} km</span></div>
-                <div className="flex justify-between"><span className="text-slate-400">Reward</span><span className="font-semibold text-amber-300">+{briefing.xpReward} XP</span></div>
-              </div>
+        {/* Center Brand Crest */}
+        <div className="hidden md:flex items-center gap-2.5">
+          <img
+            src={logoImg}
+            alt="NABHOYODDHA"
+            className="h-9 w-9 rounded-lg border border-amber-400/55 object-cover"
+          />
+          <div className="text-center leading-tight">
+            <div className="font-heading text-lg font-black tracking-[0.16em] italic text-white">
+              NABHOYODDHA
             </div>
-
-            <div className="mt-5 space-y-2.5">
-              <button
-                type="button"
-                onClick={() => navigate(`/play?mode=${activeMode.id}`)}
-                className="ny-btn-gold ny-sheen relative flex min-h-[54px] w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl font-heading text-base tracking-wider"
-              >
-                <Play className="h-5 w-5 fill-current" />
-                {t('startFlight')}
-              </button>
-              <div className="grid grid-cols-2 gap-2">
-                <Link
-                  to={`/briefing/${activeMode.id}`}
-                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/10 text-xs font-bold text-cyan-200 hover:bg-cyan-500/20"
-                >
-                  <BookOpen className="h-4 w-4" /> Briefing
-                </Link>
-                <Link
-                  to="/missions"
-                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 text-xs font-bold text-slate-200 hover:bg-white/10"
-                >
-                  Change Mode
-                </Link>
-              </div>
+            <div className="text-[9px] font-bold tracking-[0.26em] text-[#55E6FF] uppercase">
+              SKYROOT GAMING TECH
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* Main Menu Navigation Grid */}
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-heading text-sm font-bold tracking-[0.2em] text-cyan-300 uppercase">
-              Command Deck Modules
-            </h2>
-            <span className="text-xs text-slate-400">SKYROOT Aviation Systems</span>
+        {/* Right: Currencies, Squad, Mail, Alerts, Language, Settings */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveModal('store')}
+            title="Earned Flight Coins"
+            className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-400/40 bg-[#071321]/90 px-2.5 text-xs font-black text-amber-300 hover:border-amber-300"
+          >
+            <Coins className="h-3.5 w-3.5" />
+            <span className="tabular-nums">{lobbyState.coins.toLocaleString()}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveModal('store')}
+            title="SKYROOT Diamonds"
+            className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-[#071321]/90 px-2.5 text-xs font-black text-cyan-200 hover:border-cyan-300"
+          >
+            <Gem className="h-3.5 w-3.5" />
+            <span className="tabular-nums">{lobbyState.diamonds.toLocaleString()}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveModal('friends')}
+            aria-label="Squad Wingmen"
+            className="hidden sm:flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
+          >
+            <Users className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveModal('mail')}
+            aria-label="Command Inbox"
+            className="relative hidden sm:flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
+          >
+            <Mail className="h-4 w-4" />
+            {lobbyState.mailUnreadCount > 0 && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#FFB341]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveModal('notifications')}
+            aria-label="Notifications"
+            className="relative flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
+          >
+            <Bell className="h-4 w-4" />
+            {notifications.length > 0 && (
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              updateSettings({
+                general: { ...settings.general, language: settings.general.language === 'en' ? 'hi' : 'en' },
+              })
+            }
+            aria-label="Toggle Language"
+            className="flex min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-[#071321]/85 px-2.5 text-[11px] font-bold text-[#55E6FF] hover:border-cyan-300"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span>{settings.general.language === 'en' ? 'EN' : 'हि'}</span>
+          </button>
+
+          <Link
+            to="/settings"
+            aria-label="Settings"
+            className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
+          >
+            <Settings className="h-4 w-4" />
+          </Link>
+        </div>
+      </header>
+
+      {/* CENTRAL ARENA HUD: LEFT COMMAND RAIL · OPEN 3D HANGAR · RIGHT SORTIE STACK */}
+      <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between gap-4 px-3 py-3 sm:px-6 lg:flex-row lg:items-center lg:py-4 pointer-events-none">
+        {/* LEFT RAIL: Store, Missions, Events, Inventory + Quick Routes */}
+        <section className="pointer-events-auto flex flex-col gap-2.5 lg:w-56">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+            <button
+              type="button"
+              onClick={() => setActiveModal('store')}
+              className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+            >
+              <ShoppingBag className="h-5 w-5 shrink-0 text-[#FFB341]" />
+              <div>
+                <div className="font-heading text-xs sm:text-sm font-black tracking-wider text-white">STORE</div>
+                <div className="text-[10px] text-slate-400">Flares &amp; Liveries</div>
+              </div>
+            </button>
+
+            <Link
+              to="/missions"
+              className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3.5 backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+            >
+              <Target className="h-5 w-5 shrink-0 text-[#55E6FF]" />
+              <div>
+                <div className="font-heading text-xs sm:text-sm font-black tracking-wider text-white">MISSIONS</div>
+                <div className="text-[10px] text-slate-400">7 Aerial Modes</div>
+              </div>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setActiveModal('events')}
+              className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+            >
+              <Calendar className="h-5 w-5 shrink-0 text-[#FFB341]" />
+              <div>
+                <div className="font-heading text-xs sm:text-sm font-black tracking-wider text-white">EVENTS</div>
+                <div className="text-[10px] text-emerald-300">Live Dawn Ops</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveModal('inventory')}
+              className="group flex min-h-[54px] items-center gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+            >
+              <Package className="h-5 w-5 shrink-0 text-[#43E99A]" />
+              <div>
+                <div className="font-heading text-xs sm:text-sm font-black tracking-wider text-white">INVENTORY</div>
+                <div className="text-[10px] text-slate-400">{lobbyState.unlockedItemIds.length} Items Owned</div>
+              </div>
+            </button>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {tiles.map((item) => {
+
+          <Link
+            to="/tdm?mode=tdm"
+            className="flex min-h-[54px] items-center justify-between gap-2 rounded-xl border border-[#55E6FF]/55 bg-gradient-to-r from-[#07213d]/92 via-[#0d2238]/88 to-[#2b140d]/90 px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341]"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Swords className="h-5 w-5 shrink-0 text-[#FFB341]" />
+              <div className="min-w-0">
+                <div className="font-heading text-[11px] font-black tracking-wide text-white whitespace-nowrap">
+                  AKASHA YUDDHA
+                </div>
+                <div className="text-[10px] font-bold text-[#55E6FF] whitespace-nowrap">4v4 TDM · आकाश युद्ध</div>
+              </div>
+            </div>
+            <span className="hidden xl:inline shrink-0 rounded bg-orange-500/20 px-1.5 py-0.5 text-[9px] font-black text-orange-300">
+              PLAY
+            </span>
+          </Link>
+
+          {/* Secondary Utility Chips preserving all existing modules */}
+          <div className="grid grid-cols-3 lg:grid-cols-2 gap-1.5 pt-1">
+            {[
+              { to: '/astrashala', icon: Swords, label: 'Astrashala' },
+              { to: '/world-map', icon: MapIcon, label: 'Map' },
+              { to: '/training', icon: GraduationCap, label: 'Academy' },
+              { to: '/records', icon: FileText, label: 'Records' },
+              { to: '/achievements', icon: Award, label: 'Awards' },
+              { to: '/help', icon: HelpCircle, label: 'Manual' },
+            ].map((item) => {
               const Icon = item.icon;
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="ny-glass group flex min-h-[94px] flex-col justify-between rounded-xl p-3.5 transition hover:border-amber-400/50 hover:-translate-y-0.5"
+                  className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/10 bg-[#050d18]/75 px-2.5 text-[11px] font-semibold text-slate-300 hover:border-cyan-400/50 hover:text-white"
                 >
-                  <Icon className={`h-5 w-5 ${item.accent}`} />
-                  <div>
-                    <div className="text-sm font-bold text-white group-hover:text-amber-200">{item.label}</div>
-                    <div className="text-[11px] text-slate-400 truncate">{item.sub}</div>
-                  </div>
+                  <Icon className="h-3.5 w-3.5 text-[#55E6FF]" />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
           </div>
         </section>
+
+        {/* CENTER SPACER FOR 3D PILOT + VY-01 VIEWPORT */}
+        <section className="flex min-h-[210px] flex-1 flex-col items-center justify-end pb-1 lg:min-h-[420px]">
+          <div className="pointer-events-auto rounded-full border border-white/15 bg-[#050e1c]/75 px-4 py-1 text-[11px] text-slate-200 backdrop-blur-md">
+            <span className="font-bold text-[#FFB341]">{aircraft.code}</span> · {aircraft.name} · Drag 3D View
+          </div>
+        </section>
+
+        {/* RIGHT STACK: Season Pass, Daily Missions, Rank RP, Selected Mission, START FLIGHT */}
+        <section className="pointer-events-auto flex w-full flex-col gap-2.5 lg:w-[340px]">
+          {/* Season Pass: Rise of Garuda */}
+          <Link
+            to="/story"
+            className="group flex items-center justify-between rounded-xl border border-[#FFB341]/55 bg-gradient-to-r from-[#091a2e]/90 via-[#182638]/88 to-[#2b2011]/85 px-4 py-3 backdrop-blur-md transition hover:border-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB341]"
+          >
+            <div>
+              <div className="text-[10px] font-bold tracking-[0.2em] text-[#FFB341] uppercase">
+                SEASON PASS · TIER {lobbyState.seasonTier}/30
+              </div>
+              <div className="font-heading text-sm font-black tracking-wide text-white">
+                SEASON 01: RISE OF GARUDA
+              </div>
+            </div>
+            <div className="flex items-center gap-1 text-amber-300">
+              <Sparkles className="h-5 w-5" />
+              <ChevronRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+            </div>
+          </Link>
+
+          {/* Daily Missions Card */}
+          <div className="rounded-xl border border-[#55E6FF]/35 bg-[#061425]/84 p-3.5 backdrop-blur-md">
+            <div className="mb-2 flex items-center justify-between text-[11px] font-bold">
+              <span className="tracking-wider text-[#55E6FF] uppercase">DAILY MISSIONS</span>
+              <span className="text-slate-300">{dailyDoneCount} / 3 Completed</span>
+            </div>
+            <div className="space-y-1.5">
+              {lobbyState.dailyMissions.map((m) => {
+                const done = m.progress >= m.target;
+                return (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-[#040c17]/75 px-2.5 py-1.5 text-[11px]"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <CheckCircle2
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          done ? 'text-[#43E99A]' : 'text-slate-600'
+                        }`}
+                      />
+                      <span className={`truncate ${done ? 'text-white font-semibold' : 'text-slate-400'}`}>
+                        {m.label}
+                      </span>
+                    </div>
+                    {done && !m.claimed ? (
+                      <button
+                        type="button"
+                        onClick={() => claimDailyMission(m.id)}
+                        className="shrink-0 rounded bg-[#FFB341] px-2 py-0.5 text-[10px] font-black text-[#071321] hover:brightness-110"
+                      >
+                        Claim +{m.xpReward}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 text-[10px] font-bold text-[#FFB341]">
+                        {m.claimed ? 'Claimed ✓' : `+${m.xpReward} XP`}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Rank & RP Card */}
+          <div className="flex items-center gap-3 rounded-xl border border-amber-400/35 bg-[#061425]/86 px-4 py-2.5 backdrop-blur-md">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-amber-500/15 text-[#FFB341] shadow-[0_0_14px_rgba(255,179,65,0.28)]">
+              <Award className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between text-xs gap-2">
+                <div>
+                  <div className="text-[9px] font-bold tracking-[0.2em] text-slate-400 uppercase">RANK</div>
+                  <div className="font-heading text-xs font-black tracking-wider text-white truncate">{rankTitle}</div>
+                </div>
+                <div className="text-right font-mono text-[10px] font-bold text-[#FFB341] whitespace-nowrap">
+                  {lobbyState.rankPoints.toLocaleString()} / {nextRpFloor.toLocaleString()} RP
+                </div>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full bg-gradient-to-r from-[#FFB341] to-amber-200 transition-all"
+                  style={{ width: `${rpPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Selected Mission Card with Cinematic Sunset Runway Artwork + Solo / Duo / Squad */}
+          <div className="relative overflow-hidden rounded-xl border border-[#55E6FF]/50 bg-[#061425]/88 p-3.5 backdrop-blur-md">
+            <img
+              src={sunsetCoastImg}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-32"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040c17] via-[#061425]/80 to-[#061425]/65" />
+            <div className="relative z-10">
+              <div className="flex items-center justify-between text-[10px] font-bold tracking-widest text-[#55E6FF] uppercase">
+                <span>// SELECTED MISSION</span>
+                <Link to="/missions" className="text-amber-300 hover:underline">
+                  Change Mode
+                </Link>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <div className="font-heading text-sm font-black text-white">
+                  {activeMode.num} {activeMode.name}
+                </div>
+                <span className="text-[11px] font-bold text-[#FFB341]">+{briefing.xpReward} XP</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between text-[11px] text-slate-200">
+                <span>{briefing.departure}</span>
+                <span className="font-mono text-cyan-300">{briefing.distanceKm} km</span>
+              </div>
+
+              {/* Solo / Duo / Squad AI Wingman Sortie Mode */}
+              <div className="mt-2.5 flex items-center justify-between gap-1.5 rounded-lg border border-white/15 bg-[#040b15]/88 p-1 text-[10px] font-bold">
+                {(['solo', 'duo', 'squad'] as SquadModeId[]).map((sq) => (
+                  <button
+                    key={sq}
+                    type="button"
+                    onClick={() => setSquadMode(sq)}
+                    className={`flex-1 rounded-md py-1 uppercase transition ${
+                      lobbyState.squadMode === sq
+                        ? 'bg-[#55E6FF]/20 text-[#55E6FF] border border-[#55E6FF]/50'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {sq}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Primary Gold START FLIGHT + Quick Runway Launch */}
+          <div className="grid grid-cols-4 gap-2">
+            <button
+              type="button"
+              onClick={() => navigate(`/play?mode=${activeMode.id}`)}
+              className="col-span-3 ny-btn-gold ny-sheen relative flex min-h-[54px] items-center justify-center gap-2 overflow-hidden rounded-xl font-heading text-base font-black tracking-[0.14em] text-[#071321] shadow-[0_0_26px_rgba(255,179,65,0.42)]"
+            >
+              <Play className="h-5 w-5 fill-current" />
+              <span>{t('startFlight')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/play?mode=${activeMode.id}&start=runway`)}
+              title="Runway 14R Cold Start"
+              className="flex min-h-[54px] flex-col items-center justify-center rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-1 text-[10px] font-black tracking-wider text-emerald-200 hover:bg-emerald-500/25"
+            >
+              <BookOpen className="mb-0.5 h-3.5 w-3.5 hidden" />
+              <span>RWY</span>
+              <span>14R</span>
+            </button>
+          </div>
+        </section>
       </main>
+
+      {/* BOTTOM BAR: Hangar, Missions, Aircraft, Workshop, Clan */}
+      <nav
+        aria-label="Lobby Bottom Navigation"
+        className="relative z-20 border-t border-white/15 bg-[#050e1c]/90 backdrop-blur-md"
+      >
+        <div className="mx-auto grid max-w-5xl grid-cols-6">
+          <Link
+            to="/hangar"
+            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-[#FFB341] bg-[#FFB341]/10 px-2 font-heading text-[11px] sm:text-xs font-black tracking-wider text-[#FFB341] uppercase"
+          >
+            <Warehouse className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline">HANGAR</span>
+          </Link>
+          <Link
+            to="/missions"
+            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+          >
+            <Compass className="h-4 w-4 shrink-0 text-[#55E6FF]" />
+            <span className="hidden sm:inline">MISSIONS</span>
+          </Link>
+          <Link
+            to="/aircraft"
+            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+          >
+            <Plane className="h-4 w-4 shrink-0 text-[#55E6FF]" />
+            <span className="hidden sm:inline">AIRCRAFT</span>
+          </Link>
+          <Link
+            to="/astrashala"
+            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+          >
+            <Swords className="h-4 w-4 shrink-0 text-[#FFB341]" />
+            <span className="hidden sm:inline">ASTRASHALA</span>
+          </Link>
+          <Link
+            to="/customize"
+            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+          >
+            <Wrench className="h-4 w-4 shrink-0 text-[#FFB341]" />
+            <span className="hidden sm:inline">WORKSHOP</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setActiveModal('clan')}
+            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+          >
+            <Shield className="h-4 w-4 shrink-0 text-[#43E99A]" />
+            <span className="hidden sm:inline">CLAN</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Modals for Store, Events, Inventory, Clan, Mail, Friends, Notifications */}
+      <LobbyModals activeModal={activeModal} onClose={() => setActiveModal(null)} />
     </div>
   );
 };
