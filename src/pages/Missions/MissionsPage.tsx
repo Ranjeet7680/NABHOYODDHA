@@ -25,15 +25,16 @@ export const MissionsPage: React.FC = () => {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {GAME_MODES.map((m) => {
+          {GAME_MODES.map((m, idx) => {
             const brief = MISSION_BRIEFINGS[m.id];
             const prog = progress[m.id];
             const isSel = selectedMission === m.id;
             return (
               <div
                 key={m.id}
-                className={`ny-glass flex flex-col justify-between rounded-2xl p-5 transition ${
-                  isSel ? 'border-amber-400/70' : 'hover:border-cyan-400/45'
+                style={{ animationDelay: `${Math.min(idx * 45, 270)}ms` }}
+                className={`ny-glass ny-card-hover ny-enter flex flex-col justify-between rounded-2xl p-5 ${
+                  isSel ? 'border-amber-400/70 ny-pulse-glow' : 'hover:border-cyan-400/45'
                 }`}
               >
                 <div>
@@ -84,7 +85,7 @@ export const MissionsPage: React.FC = () => {
                       setSelectedMission(m.id);
                       navigate(`/play?mode=${m.id}`);
                     }}
-                    className="ny-btn-gold flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl text-xs"
+                    className="ny-btn-gold ny-sheen flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl text-xs"
                   >
                     <Play className="h-3.5 w-3.5 fill-current" /> Launch
                   </button>

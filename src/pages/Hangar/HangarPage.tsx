@@ -486,51 +486,52 @@ export const HangarPage: React.FC = () => {
       {/* BOTTOM BAR: Hangar, Missions, Aircraft, Workshop, Clan */}
       <nav
         aria-label="Lobby Bottom Navigation"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         className="relative z-20 border-t border-white/15 bg-[#050e1c]/90 backdrop-blur-md"
       >
         <div className="mx-auto grid max-w-5xl grid-cols-6">
           <Link
             to="/hangar"
-            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-[#FFB341] bg-[#FFB341]/10 px-2 font-heading text-[11px] sm:text-xs font-black tracking-wider text-[#FFB341] uppercase"
+            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-[#FFB341] bg-[#FFB341]/10 px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-black tracking-wider text-[#FFB341] uppercase"
           >
             <Warehouse className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">HANGAR</span>
+            <span>HANGAR</span>
           </Link>
           <Link
             to="/missions"
-            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Compass className="h-4 w-4 shrink-0 text-[#55E6FF]" />
-            <span className="hidden sm:inline">MISSIONS</span>
+            <span>MISSIONS</span>
           </Link>
           <Link
             to="/aircraft"
-            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Plane className="h-4 w-4 shrink-0 text-[#55E6FF]" />
-            <span className="hidden sm:inline">AIRCRAFT</span>
+            <span>AIRCRAFT</span>
           </Link>
           <Link
             to="/astrashala"
-            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Swords className="h-4 w-4 shrink-0 text-[#FFB341]" />
-            <span className="hidden sm:inline">ASTRASHALA</span>
+            <span>ASTRA</span>
           </Link>
           <Link
             to="/customize"
-            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Wrench className="h-4 w-4 shrink-0 text-[#FFB341]" />
-            <span className="hidden sm:inline">WORKSHOP</span>
+            <span>CUSTOM</span>
           </Link>
           <button
             type="button"
             onClick={() => setActiveModal('clan')}
-            className="flex min-h-[54px] items-center justify-center gap-2 border-t-2 border-transparent px-2 font-heading text-[11px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Shield className="h-4 w-4 shrink-0 text-[#43E99A]" />
-            <span className="hidden sm:inline">CLAN</span>
+            <span>CLAN</span>
           </button>
         </div>
       </nav>

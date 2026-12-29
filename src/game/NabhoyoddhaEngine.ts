@@ -1544,7 +1544,15 @@ export class NabhoyoddhaEngine {
       0.7 + this.weatherSystem.current.windIntensity * 1.4,
     );
 
-    this.world.updateStreaming(this.flight.position.x, this.flight.position.z);
+    const streamDistM =
+      this.perf.qualityTier <= 0
+        ? 24_000
+        : this.perf.qualityTier === 1
+          ? 30_000
+          : this.perf.qualityTier === 2
+            ? 38_000
+            : 46_000;
+    this.world.updateStreaming(this.flight.position.x, this.flight.position.z, streamDistM);
     this.proceduralCities.update(gfx.city, pal.isNight);
     this.transportNetwork.update(animDelta, gfx.city, pal.isNight);
     this.destructibles.update(animDelta);
