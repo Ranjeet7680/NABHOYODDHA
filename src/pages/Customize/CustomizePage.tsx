@@ -1061,7 +1061,7 @@ export const CustomizePage: React.FC = () => {
         {/* Desktop 3-Column / Mobile Stacked Configurator */}
         <div className="grid flex-1 gap-3 lg:grid-cols-12">
           {/* Left Category Sidebar (Horizontal Scroll on Mobile) */}
-          <aside className="flex gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#071321]/75 p-2 lg:col-span-2 lg:flex-col">
+          <aside className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#071321]/75 p-2 lg:col-span-2 lg:flex-col">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const active = activeTab === tab.id;
@@ -1087,7 +1087,7 @@ export const CustomizePage: React.FC = () => {
           </aside>
 
           {/* Center 3D Aircraft Hangar Stage */}
-          <section className="ny-panel-metallic relative min-h-[340px] sm:min-h-[460px] overflow-hidden rounded-2xl lg:col-span-6 flex flex-col">
+          <section className="ny-panel-metallic relative min-h-[260px] sm:min-h-[380px] lg:min-h-[460px] overflow-hidden rounded-2xl lg:col-span-6 flex flex-col">
             <div className="relative flex-1">
               <JetPreviewCanvas
                 aircraftId={displayedConfig.aircraftId}

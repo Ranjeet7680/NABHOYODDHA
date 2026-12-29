@@ -431,7 +431,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
 
       {/* LEFT CENTER: Animated Speed Tape */}
       {!snap.photoMode.active && (
-        <div className="absolute left-2.5 top-[34%] sm:top-1/2 -translate-y-1/2 sm:left-6">
+        <div className="absolute left-2.5 top-[28%] sm:top-[34%] lg:top-1/2 -translate-y-1/2 lg:left-6">
           <SpeedTape
             speedKmh={telemetry.speedKmh}
             mach={telemetry.mach}
@@ -444,7 +444,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
 
       {/* RIGHT CENTER: Animated Altitude Tape */}
       {!snap.photoMode.active && (
-        <div className="absolute right-2.5 top-[34%] sm:top-1/2 -translate-y-1/2 sm:right-6">
+        <div className="absolute right-2.5 top-[28%] sm:top-[34%] lg:top-1/2 -translate-y-1/2 lg:right-6">
           <AltitudeTape
             altitudeM={telemetry.altitudeM}
             aglM={telemetry.aglM}
@@ -454,9 +454,9 @@ export const FlightHud: React.FC<FlightHudProps> = ({
         </div>
       )}
 
-      {/* BOTTOM LEFT: Engine Panel · BOTTOM RIGHT: Circular Radar */}
+      {/* BOTTOM LEFT: Engine Panel · BOTTOM RIGHT: Circular Radar (Desktop; kept clear of mobile TouchControls) */}
       {!snap.photoMode.active && (
-        <div className="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-6 sm:right-6 flex items-end justify-between">
+        <div className="fixed bottom-3 left-3 right-3 lg:bottom-5 lg:left-6 lg:right-6 hidden lg:flex items-end justify-between">
           <EnginePanel
             throttlePct={telemetry.throttlePct}
             enginePowerPct={telemetry.enginePowerPct}

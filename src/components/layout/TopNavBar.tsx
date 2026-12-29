@@ -246,9 +246,13 @@ export const TopNavBar: React.FC = () => {
 
       {/* Mobile Drawer */}
       {mobileMenu && (
-        <div className="lg:hidden border-t border-white/10 bg-[#071321] px-4 py-3 grid grid-cols-2 gap-2">
+        <div className="lg:hidden max-h-[calc(100dvh-60px)] overflow-y-auto border-t border-white/10 bg-[#071321]/95 px-3 py-3 backdrop-blur-md grid grid-cols-2 gap-2">
           {[
             ...navLinks,
+            { to: '/customize', label: 'Customize Jet' },
+            { to: '/story', label: 'Story Mode' },
+            { to: '/tdm', label: 'TDM 4v4 Arena' },
+            { to: '/astrashala', label: 'Astrashala' },
             { to: '/profile', label: t('pilotProfile') },
             { to: '/settings', label: t('settings') },
             { to: '/help', label: t('help') },
@@ -258,7 +262,7 @@ export const TopNavBar: React.FC = () => {
               key={item.to}
               to={item.to}
               onClick={() => setMobileMenu(false)}
-              className="rounded-lg border border-white/10 bg-slate-900/70 px-3 py-2.5 text-xs font-semibold text-slate-100"
+              className="flex min-h-[44px] items-center rounded-xl border border-white/10 bg-slate-900/75 px-3 py-2 text-xs font-semibold text-slate-100 hover:border-cyan-400/50"
             >
               {item.label}
             </Link>

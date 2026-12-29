@@ -23,3 +23,11 @@ body,
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
