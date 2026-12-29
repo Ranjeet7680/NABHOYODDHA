@@ -30,7 +30,9 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   const stickPointerId = useRef<number | null>(null);
   const thrPointerId = useRef<number | null>(null);
 
-  const stickPx = Math.round(112 * joystickSize);
+  const isCompactLandscape =
+    typeof window !== 'undefined' && window.innerHeight < 480 && window.innerWidth > window.innerHeight;
+  const stickPx = Math.round((isCompactLandscape ? 94 : 112) * joystickSize);
 
   const updateStick = (clientX: number, clientY: number) => {
     const el = stickRef.current;
@@ -267,13 +269,21 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
     </div>
   );
 
+  const isTouchDevice =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
+
   return (
     <div
       style={{
         opacity,
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        paddingBottom: 'max(10px, env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 'max(12px, env(safe-area-inset-left, 0px))',
+        paddingRight: 'max(12px, env(safe-area-inset-right, 0px))',
       }}
-      className="pointer-events-none fixed inset-x-0 bottom-28 z-30 flex items-end justify-between px-3 md:hidden"
+      className={`pointer-events-none fixed inset-x-0 bottom-2 z-30 flex items-end justify-between ${
+        isTouchDevice ? '' : 'lg:hidden'
+      }`}
     >
       {leftHanded ? throttleBlock : stickBlock}
       {leftHanded ? stickBlock : throttleBlock}

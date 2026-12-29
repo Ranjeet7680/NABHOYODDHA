@@ -58,6 +58,40 @@ export const GameplayPage: React.FC = () => {
   const [slowMo, setSlowMo] = useState(false);
   const [showControlsHint, setShowControlsHint] = useState(false);
   const [photoUiHidden, setPhotoUiHidden] = useState(false);
+  const [showRotatePrompt, setShowRotatePrompt] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const isCoarse = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    return isCoarse && window.innerHeight > window.innerWidth;
+  });
+
+  useEffect(() => {
+    const onOrientCheck = () => {
+      if (window.innerWidth > window.innerHeight) {
+        setShowRotatePrompt(false);
+      }
+    };
+    window.addEventListener('resize', onOrientCheck);
+    return () => window.removeEventListener('resize', onOrientCheck);
+  }, []);
+
+  const requestHorizontalMode = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen?.();
+      }
+      const orientation = screen.orientation as ScreenOrientation & {
+        lock?: (o: 'landscape') => Promise<void>;
+      };
+      await orientation?.lock?.('landscape');
+      setShowRotatePrompt(false);
+    } catch {
+      pushNotification({
+        title: 'Rotate Phone Horizontally',
+        message: 'Turn your phone sideways (landscape) for the best flight controls.',
+        type: 'info',
+      });
+    }
+  };
 
   const activeMode: GameModeId = GAME_MODES.some((m) => m.id === modeParam)
     ? modeParam
@@ -295,6 +329,31 @@ export const GameplayPage: React.FC = () => {
         {!snap && (
           <div className="fixed inset-0 z-50">
             <FlightDeckLoader label="PREPARING FLIGHT DECK..." sublabel="LOADING NILA COAST · VY-01" />
+          </div>
+        )}
+
+        {showRotatePrompt && snap && (
+          <div className="fixed inset-x-3 top-14 z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/50 bg-[#071321]/95 px-4 py-3 text-xs text-white shadow-xl backdrop-blur-md">
+            <div>
+              <div className="font-heading font-bold text-amber-300 uppercase">Horizontal Mode Recommended</div>
+              <div className="text-[11px] text-slate-300">Rotate your device to landscape for wide-view flight controls.</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void requestHorizontalMode()}
+                className="rounded-lg bg-amber-400 px-3 py-1.5 font-bold text-slate-950"
+              >
+                Rotate
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowRotatePrompt(false)}
+                className="rounded-lg border border-white/20 px-2.5 py-1.5 text-slate-300"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 
@@ -730,6 +789,40 @@ export const GameplayPage: React.FC = () => {
                         className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 text-xs font-bold hover:bg-white/10"
                       >
                         <Film className="h-4 w-4 text-[#43E99A]" /> 30s Replay
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !settings.controls.gyroscope;
+                          if (next) {
+                            const reqPerm = (
+                              DeviceOrientationEvent as unknown as {
+                                requestPermission?: () => Promise<string>;
+                              }
+                            )?.requestPermission;
+                            if (typeof reqPerm === 'function') {
+                              void reqPerm()
+                                .then((res) => {
+                                  const granted = res === 'granted';
+                                  updateSettings({ controls: { ...settings.controls, gyroscope: granted } });
+                                  if (granted) engine.input.recalibrateTilt();
+                                })
+                                .catch(() =>
+                                  updateSettings({ controls: { ...settings.controls, gyroscope: false } }),
+                                );
+                              return;
+                            }
+                            engine.input.recalibrateTilt();
+                          }
+                          updateSettings({ controls: { ...settings.controls, gyroscope: next } });
+                        }}
+                        className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border text-xs font-bold ${
+                          settings.controls.gyroscope
+                            ? 'border-[#43E99A]/60 bg-[#43E99A]/15 text-[#43E99A]'
+                            : 'border-white/15 bg-white/5 hover:bg-white/10'
+                        }`}
+                      >
+                        <Compass className="h-4 w-4" /> Gyro: {settings.controls.gyroscope ? 'ON' : 'OFF'}
                       </button>
                       <button
                         type="button"

@@ -96,8 +96,9 @@ export class InputController {
     this.tiltRawBeta = e.beta;
     this.tiltRawGamma = e.gamma;
     if (!this.tiltEnabled) return;
-    const dBank = (e.beta - this.tiltZeroBeta) / 35;
-    const dPitch = (e.gamma - this.tiltZeroGamma) / 30;
+    const landscapeFlip = window.screen?.orientation?.angle === 270 ? -1 : 1;
+    const dBank = ((e.beta - this.tiltZeroBeta) / 35) * landscapeFlip;
+    const dPitch = ((e.gamma - this.tiltZeroGamma) / 30) * landscapeFlip;
     this.tiltBank = Math.max(-1, Math.min(1, Math.abs(dBank) < this.deadZone ? 0 : dBank));
     this.tiltPitch = Math.max(-1, Math.min(1, Math.abs(dPitch) < this.deadZone ? 0 : dPitch));
   };

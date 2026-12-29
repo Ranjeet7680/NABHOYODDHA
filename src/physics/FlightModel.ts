@@ -222,12 +222,12 @@ export class FlightModel {
     const localY = _toTarget.dot(_up);
     const localZ = _toTarget.dot(_forward);
 
-    const desiredBank = THREE.MathUtils.clamp(localX * 2.15, -0.95, 0.95);
+    const desiredBank = THREE.MathUtils.clamp(-localX * 2.15, -0.95, 0.95);
     const currentRoll = this.getRollRad();
     const bankError = desiredBank - currentRoll;
 
     const pitchCmd = THREE.MathUtils.clamp(localY * 2.35 + (localZ < 0 ? 0.35 : 0), -0.85, 0.85);
-    const bankCmd = THREE.MathUtils.clamp(bankError * 1.5, -1, 1);
+    const bankCmd = THREE.MathUtils.clamp(-bankError * 1.5, -1, 1);
     const yawCmd = THREE.MathUtils.clamp(localX * 0.4, -0.5, 0.5);
 
     const speedErr = desiredSpeedMs - this.speedMs;
@@ -318,7 +318,7 @@ export class FlightModel {
       THREE.MathUtils.clamp(this.speedMs / 155, 0.35, 1.1) *
       highSpeedStiffness *
       knifeAtten;
-    const targetYawRate = -input.yawInput * 0.78 * sens - bankTurnYaw;
+    const targetYawRate = -input.yawInput * 0.78 * sens + bankTurnYaw;
 
     // Auto-level assist + optional Knife-Edge angle stabilization
     let assistRollRate = 0;
