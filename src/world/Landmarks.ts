@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WAYPOINT_BY_ID, type WeatherId } from '../data/worldData';
 import { createSeededRandom } from '../utils/random';
-import { getRoadAsphaltPbrSet, getRunwayPbrSet } from './PbrTextureLibrary';
+import { getCityFacadePbrSet, getRoadAsphaltPbrSet, getRunwayPbrSet } from './PbrTextureLibrary';
 import { getWaypointWorldPos, sampleTerrainHeight } from './TerrainHeight';
 
 export interface GateVisual {
@@ -487,10 +487,20 @@ export class Landmarks {
     const rng = createSeededRandom(303);
     const maxBld = 280;
 
+    const cityRoadTex = getRoadAsphaltPbrSet(8);
+    const roadMap = cityRoadTex.map.clone();
+    roadMap.repeat.set(20, 20);
+    roadMap.needsUpdate = true;
+    this.textures.push(roadMap);
+
     const roadMat = this.addMat(
       new THREE.MeshStandardMaterial({
-        color: 0x20252e,
-        roughness: 0.72,
+        map: roadMap,
+        normalMap: cityRoadTex.normalMap,
+        normalScale: new THREE.Vector2(0.35, 0.35),
+        roughnessMap: cityRoadTex.roughnessMap,
+        color: 0x64748b,
+        roughness: 0.82,
         metalness: 0.08,
         envMapIntensity: 0.8,
       }),
@@ -546,32 +556,32 @@ export class Landmarks {
       return new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.5 });
     }
 
+    const facadePbr = getCityFacadePbrSet(8);
     const bldGeo = this.addGeo(new THREE.BoxGeometry(1, 1, 1));
     bldGeo.translate(0, 0.5, 0);
     const bldMat = this.addMat(
       new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
-        metalness: 0.48,
-        roughness: 0.34,
-        clearcoat: 0.45,
-        envMapIntensity: 1.05,
+        map: facadePbr.map,
+        normalMap: facadePbr.normalMap,
+        normalScale: new THREE.Vector2(0.6, 0.6),
+        roughnessMap: facadePbr.roughnessMap,
+        emissiveMap: facadePbr.emissiveMap,
+        emissive: new THREE.Color(0xffd27d),
+        emissiveIntensity: 0.08,
+        metalness: 0.35,
+        roughness: 0.65,
+        clearcoat: 0.35,
+        envMapIntensity: 1.0,
       }),
     );
 
-    const winGeo = this.addGeo(new THREE.BoxGeometry(1.02, 0.86, 1.02));
-    winGeo.translate(0, 0.5, 0);
-    const windowMat = this.addMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x111827,
-        emissive: 0xfde68a,
-        emissiveIntensity: 0.42,
-        roughness: 0.2,
-        metalness: 0.8,
-      }),
-    );
+    const winGeo = this.addGeo(new THREE.BoxGeometry(1, 1, 1));
+    const windowMat = bldMat as unknown as THREE.MeshStandardMaterial;
 
     const buildings = new THREE.InstancedMesh(bldGeo, bldMat, maxBld);
-    const windows = new THREE.InstancedMesh(winGeo, windowMat, maxBld);
+    const windows = new THREE.InstancedMesh(winGeo, windowMat, 1);
+    windows.visible = false;
     const c = new THREE.Color();
 
     let count = 0;
@@ -597,23 +607,30 @@ export class Landmarks {
         this.dummy.scale.set(w, h, d);
         this.dummy.updateMatrix();
         buildings.setMatrixAt(count, this.dummy.matrix);
-        windows.setMatrixAt(count, this.dummy.matrix);
 
-        const tone = 0.42 + rng() * 0.42;
-        c.setRGB(tone * 0.84, tone * 0.91, tone);
+        const styleRoll = rng();
+        if (styleRoll < 0.35) {
+          // Glass curtain tower
+          c.setRGB(0.68, 0.82, 0.96);
+        } else if (styleRoll < 0.7) {
+          // Concrete & steel high-rise
+          const tone = 0.62 + rng() * 0.28;
+          c.setRGB(tone * 0.92, tone * 0.95, tone);
+        } else {
+          // Sandstone / warm architectural facade
+          c.setRGB(0.86, 0.78, 0.66);
+        }
         buildings.setColorAt(count, c);
         count += 1;
       }
     }
     buildings.count = count;
-    windows.count = count;
+    windows.count = 0;
     buildings.instanceMatrix.needsUpdate = true;
-    windows.instanceMatrix.needsUpdate = true;
     if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
     buildings.castShadow = true;
     buildings.receiveShadow = true;
-    buildings.frustumCulled = false;
-    windows.frustumCulled = false;
+    buildings.frustumCulled = true;
 
     const trafficCount = 100;
     const carGeo = this.addGeo(new THREE.BoxGeometry(10, 4, 18));
@@ -910,7 +927,7 @@ export class Landmarks {
 
     // Maya City + Traffic + Wet Road SSR
     this.cityGroup.visible = cityEnabled;
-    this.cityWindowMat.emissiveIntensity = isNight ? 2.8 : 0.35;
+    this.cityWindowMat.emissiveIntensity = isNight ? 1.35 : 0.08;
     const isWet = weather.includes('rain') || weather.includes('storm');
     this.cityRoadMat.roughness = isWet ? 0.14 : ssrEnabled ? 0.22 : 0.72;
     this.cityRoadMat.metalness = isWet || ssrEnabled ? 0.52 : 0.08;
