@@ -98,29 +98,29 @@ export const HangarPage: React.FC = () => {
         <div className="pointer-events-none absolute inset-y-0 right-0 w-96 bg-gradient-to-l from-[#040a14]/75 to-transparent hidden lg:block" />
       </div>
 
-      {/* COMPACT BATTLE-ROYALE TOP BAR */}
-      <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#050e1c]/80 px-3 py-2 sm:px-6 backdrop-blur-md">
+      {/* COMPACT BATTLE-ROYALE TOP BAR (Single-row in landscape) */}
+      <header className="relative z-20 flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 border-b border-white/10 bg-[#050e1c]/80 px-2.5 py-1 sm:px-6 sm:py-1.5 backdrop-blur-md">
         {/* Left: Pilot Card + Level + XP Bar */}
         <Link
           to="/profile"
-          className="flex items-center gap-2.5 rounded-xl border border-[#55E6FF]/35 bg-[#071321]/90 px-2.5 py-1.5 transition hover:border-[#FFB341] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+          className="flex shrink-0 items-center gap-2 rounded-xl border border-[#55E6FF]/35 bg-[#071321]/90 px-2 py-1 transition hover:border-[#FFB341] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-400/50 bg-slate-900 text-lg">
+          <div className="flex h-7 w-7 lg:h-9 lg:w-9 items-center justify-center rounded-lg border border-amber-400/50 bg-slate-900 text-sm lg:text-lg">
             <span role="img" aria-label={avatar.label}>{avatar.symbol}</span>
           </div>
           <div className="leading-tight">
-            <div className="flex items-center gap-1.5 text-xs font-black tracking-wide text-white">
+            <div className="flex items-center gap-1 text-[11px] lg:text-xs font-black tracking-wide text-white">
               <span>{profile.callsign}</span>
-              <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-bold text-[#55E6FF]">
+              <span className="hidden sm:inline rounded bg-cyan-500/20 px-1 py-0.5 text-[9px] font-bold text-[#55E6FF]">
                 [{lobbyState.clanTag}]
               </span>
             </div>
-            <div className="mt-0.5 flex items-center gap-2 text-[10px] text-slate-300">
+            <div className="mt-0.5 flex items-center gap-1.5 text-[9px] text-slate-300">
               <span className="font-bold text-[#FFB341]">Lv.{profile.level}</span>
-              <span className="inline-block h-1.5 w-16 sm:w-24 overflow-hidden rounded-full bg-slate-800">
+              <span className="inline-block h-1 w-12 sm:w-16 lg:w-24 overflow-hidden rounded-full bg-slate-800">
                 <span className="block h-full bg-gradient-to-r from-[#FFB341] to-amber-200" style={{ width: `${xpPct}%` }} />
               </span>
-              <span className="hidden sm:inline tabular-nums text-[9px] text-slate-400">
+              <span className="hidden xl:inline tabular-nums text-[9px] text-slate-400">
                 {profile.xp.toLocaleString()} / {nextLevelXp.toLocaleString()}
               </span>
             </div>
@@ -145,12 +145,12 @@ export const HangarPage: React.FC = () => {
         </div>
 
         {/* Right: Currencies, Squad, Mail, Alerts, Language, Settings */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => setActiveModal('store')}
             title="Earned Flight Coins"
-            className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-400/40 bg-[#071321]/90 px-2.5 text-xs font-black text-amber-300 hover:border-amber-300"
+            className="flex min-h-[34px] lg:min-h-[38px] items-center gap-1 rounded-lg border border-amber-400/40 bg-[#071321]/90 px-2 text-[11px] lg:text-xs font-black text-amber-300 hover:border-amber-300"
           >
             <Coins className="h-3.5 w-3.5" />
             <span className="tabular-nums">{lobbyState.coins.toLocaleString()}</span>
@@ -159,7 +159,7 @@ export const HangarPage: React.FC = () => {
             type="button"
             onClick={() => setActiveModal('store')}
             title="SKYROOT Diamonds"
-            className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-[#071321]/90 px-2.5 text-xs font-black text-cyan-200 hover:border-cyan-300"
+            className="flex min-h-[34px] lg:min-h-[38px] items-center gap-1 rounded-lg border border-cyan-400/40 bg-[#071321]/90 px-2 text-[11px] lg:text-xs font-black text-cyan-200 hover:border-cyan-300"
           >
             <Gem className="h-3.5 w-3.5" />
             <span className="tabular-nums">{lobbyState.diamonds.toLocaleString()}</span>
@@ -169,7 +169,7 @@ export const HangarPage: React.FC = () => {
             type="button"
             onClick={() => setActiveModal('friends')}
             aria-label="Squad Wingmen"
-            className="hidden sm:flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
+            className="hidden md:flex min-h-[34px] lg:min-h-[38px] min-w-[34px] lg:min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
           >
             <Users className="h-4 w-4" />
           </button>
@@ -178,7 +178,7 @@ export const HangarPage: React.FC = () => {
             type="button"
             onClick={() => setActiveModal('mail')}
             aria-label="Command Inbox"
-            className="relative hidden sm:flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
+            className="relative hidden md:flex min-h-[34px] lg:min-h-[38px] min-w-[34px] lg:min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
           >
             <Mail className="h-4 w-4" />
             {lobbyState.mailUnreadCount > 0 && (
@@ -190,7 +190,7 @@ export const HangarPage: React.FC = () => {
             type="button"
             onClick={() => setActiveModal('notifications')}
             aria-label="Notifications"
-            className="relative flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
+            className="relative flex min-h-[34px] lg:min-h-[38px] min-w-[34px] lg:min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
           >
             <Bell className="h-4 w-4" />
             {notifications.length > 0 && (
@@ -206,7 +206,7 @@ export const HangarPage: React.FC = () => {
               })
             }
             aria-label="Toggle Language"
-            className="flex min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-[#071321]/85 px-2.5 text-[11px] font-bold text-[#55E6FF] hover:border-cyan-300"
+            className="flex min-h-[34px] lg:min-h-[38px] items-center gap-1 rounded-lg border border-white/15 bg-[#071321]/85 px-2 text-[10px] lg:text-[11px] font-bold text-[#55E6FF] hover:border-cyan-300"
           >
             <Globe className="h-3.5 w-3.5" />
             <span>{settings.general.language === 'en' ? 'EN' : 'हि'}</span>
@@ -216,16 +216,16 @@ export const HangarPage: React.FC = () => {
             to="/trailer"
             aria-label="Official Gameplay Trailer"
             title="Watch Official Gameplay Trailer"
-            className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#FFB341]/45 bg-[#071321]/85 px-2.5 text-[11px] font-bold text-[#FFB341] hover:border-[#55E6FF] hover:text-white"
+            className="hidden sm:flex min-h-[34px] lg:min-h-[38px] items-center gap-1 rounded-lg border border-[#FFB341]/45 bg-[#071321]/85 px-2 text-[10px] lg:text-[11px] font-bold text-[#FFB341] hover:border-[#55E6FF] hover:text-white"
           >
             <Film className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">TRAILER</span>
+            <span className="hidden lg:inline">TRAILER</span>
           </Link>
 
           <Link
             to="/settings"
             aria-label="Settings"
-            className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
+            className="flex min-h-[34px] lg:min-h-[38px] min-w-[34px] lg:min-w-[38px] items-center justify-center rounded-lg border border-white/15 bg-[#071321]/85 text-slate-200 hover:border-cyan-400"
           >
             <Settings className="h-4 w-4" />
           </Link>
@@ -233,29 +233,29 @@ export const HangarPage: React.FC = () => {
       </header>
 
       {/* CENTRAL ARENA HUD: LEFT COMMAND RAIL · OPEN 3D HANGAR · RIGHT SORTIE STACK */}
-      <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between gap-4 px-3 py-3 sm:px-6 lg:flex-row lg:items-center lg:py-4 pointer-events-none">
-        {/* LEFT RAIL: Compact horizontal scroll strip on mobile so 3D jet stays visible; vertical rail on desktop */}
-        <section className="pointer-events-auto flex flex-col gap-2 lg:w-56">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto lg:grid lg:grid-cols-1">
+      <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-between gap-2.5 sm:gap-4 px-2.5 py-2 sm:px-6 landscape:flex-row landscape:items-stretch lg:flex-row lg:items-center lg:py-4 pointer-events-none">
+        {/* LEFT RAIL: Compact vertical scroll rail in landscape, horizontal strip in portrait */}
+        <section className="pointer-events-auto flex flex-col gap-1 sm:gap-1.5 landscape:w-44 landscape:justify-center lg:w-56">
+          <div className="no-scrollbar flex gap-1.5 overflow-x-auto landscape:grid landscape:grid-cols-1 lg:grid lg:grid-cols-1">
             <button
               type="button"
               onClick={() => setActiveModal('store')}
-              className="group flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center gap-2.5 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+              className="group flex min-h-[34px] lg:min-h-[54px] shrink-0 items-center gap-2 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-2.5 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
             >
-              <ShoppingBag className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
+              <ShoppingBag className="h-3.5 w-3.5 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
               <div className="whitespace-nowrap">
-                <div className="font-heading text-xs lg:text-sm font-black tracking-wider text-white">STORE</div>
+                <div className="font-heading text-[10px] lg:text-sm font-black tracking-wider text-white">STORE</div>
                 <div className="hidden lg:block text-[10px] text-slate-400">Flares &amp; Liveries</div>
               </div>
             </button>
 
             <Link
               to="/missions"
-              className="group flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center gap-2.5 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3 lg:px-3.5 backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+              className="group flex min-h-[34px] lg:min-h-[54px] shrink-0 items-center gap-2 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-2.5 lg:px-3.5 backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
             >
-              <Target className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#55E6FF]" />
+              <Target className="h-3.5 w-3.5 lg:h-5 lg:w-5 shrink-0 text-[#55E6FF]" />
               <div className="whitespace-nowrap">
-                <div className="font-heading text-xs lg:text-sm font-black tracking-wider text-white">MISSIONS</div>
+                <div className="font-heading text-[10px] lg:text-sm font-black tracking-wider text-white">MISSIONS</div>
                 <div className="hidden lg:block text-[10px] text-slate-400">7 Aerial Modes</div>
               </div>
             </Link>
@@ -263,11 +263,11 @@ export const HangarPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveModal('events')}
-              className="group flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center gap-2.5 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+              className="group flex min-h-[34px] lg:min-h-[54px] shrink-0 items-center gap-2 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-2.5 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
             >
-              <Calendar className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
+              <Calendar className="h-3.5 w-3.5 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
               <div className="whitespace-nowrap">
-                <div className="font-heading text-xs lg:text-sm font-black tracking-wider text-white">EVENTS</div>
+                <div className="font-heading text-[10px] lg:text-sm font-black tracking-wider text-white">EVENTS</div>
                 <div className="hidden lg:block text-[10px] text-emerald-300">Live Dawn Ops</div>
               </div>
             </button>
@@ -275,23 +275,23 @@ export const HangarPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveModal('inventory')}
-              className="group flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center gap-2.5 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-3 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
+              className="group flex min-h-[34px] lg:min-h-[54px] shrink-0 items-center gap-2 lg:gap-3 rounded-xl border border-[#55E6FF]/45 bg-[#061425]/82 px-2.5 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341] hover:bg-[#0b1f38]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#55E6FF]"
             >
-              <Package className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#43E99A]" />
+              <Package className="h-3.5 w-3.5 lg:h-5 lg:w-5 shrink-0 text-[#43E99A]" />
               <div className="whitespace-nowrap">
-                <div className="font-heading text-xs lg:text-sm font-black tracking-wider text-white">INVENTORY</div>
+                <div className="font-heading text-[10px] lg:text-sm font-black tracking-wider text-white">INVENTORY</div>
                 <div className="hidden lg:block text-[10px] text-slate-400">{lobbyState.unlockedItemIds.length} Items Owned</div>
               </div>
             </button>
 
             <Link
               to="/tdm?mode=tdm"
-              className="flex min-h-[46px] lg:min-h-[54px] shrink-0 items-center justify-between gap-2 rounded-xl border border-[#55E6FF]/55 bg-gradient-to-r from-[#07213d]/92 via-[#0d2238]/88 to-[#2b140d]/90 px-3 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341]"
+              className="flex min-h-[34px] lg:min-h-[54px] shrink-0 items-center justify-between gap-2 rounded-xl border border-[#55E6FF]/55 bg-gradient-to-r from-[#07213d]/92 via-[#0d2238]/88 to-[#2b140d]/90 px-2.5 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341]"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <Swords className="h-4 w-4 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
+                <Swords className="h-3.5 w-3.5 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
                 <div className="min-w-0 whitespace-nowrap">
-                  <div className="font-heading text-[11px] font-black tracking-wide text-white">
+                  <div className="font-heading text-[10px] lg:text-[11px] font-black tracking-wide text-white">
                     AKASHA YUDDHA
                   </div>
                   <div className="hidden lg:block text-[10px] font-bold text-[#55E6FF]">4v4 TDM · आकाश युद्ध</div>
@@ -304,7 +304,7 @@ export const HangarPage: React.FC = () => {
           </div>
 
           {/* Secondary Utility Chips preserving all existing modules */}
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto lg:grid lg:grid-cols-2 lg:pt-1">
+          <div className="no-scrollbar flex gap-1 overflow-x-auto landscape:grid landscape:grid-cols-2 lg:grid lg:grid-cols-2 lg:pt-1">
             {[
               { to: '/astrashala', icon: Swords, label: 'Astrashala' },
               { to: '/world-map', icon: MapIcon, label: 'Map' },
@@ -318,9 +318,9 @@ export const HangarPage: React.FC = () => {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-[#050d18]/75 px-2.5 text-[11px] font-semibold text-slate-300 whitespace-nowrap hover:border-cyan-400/50 hover:text-white"
+                  className="flex min-h-[26px] lg:min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-[#050d18]/75 px-2 text-[9px] lg:text-[11px] font-semibold text-slate-300 whitespace-nowrap hover:border-cyan-400/50 hover:text-white"
                 >
-                  <Icon className="h-3.5 w-3.5 text-[#55E6FF]" />
+                  <Icon className="h-3 w-3 lg:h-3.5 lg:w-3.5 text-[#55E6FF]" />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -329,18 +329,18 @@ export const HangarPage: React.FC = () => {
         </section>
 
         {/* CENTER SPACER FOR 3D PILOT + VY-01 VIEWPORT */}
-        <section className="flex min-h-[240px] sm:min-h-[280px] flex-1 flex-col items-center justify-end pb-1 lg:min-h-[420px]">
-          <div className="pointer-events-auto rounded-full border border-white/15 bg-[#050e1c]/75 px-4 py-1 text-[11px] text-slate-200 backdrop-blur-md">
+        <section className="flex min-h-[180px] landscape:min-h-0 flex-1 flex-col items-center justify-end pb-1 lg:min-h-[420px]">
+          <div className="pointer-events-auto rounded-full border border-white/15 bg-[#050e1c]/75 px-3 py-0.5 text-[10px] sm:text-[11px] text-slate-200 backdrop-blur-md">
             <span className="font-bold text-[#FFB341]">{aircraft.code}</span> · {aircraft.name} · Drag 3D View
           </div>
         </section>
 
         {/* RIGHT STACK: Season Pass, Daily Missions, Rank RP, Selected Mission, START FLIGHT */}
-        <section className="pointer-events-auto flex w-full flex-col gap-2.5 lg:w-[340px]">
+        <section className="pointer-events-auto flex w-full flex-col gap-2 landscape:w-64 landscape:justify-end landscape:overflow-y-auto no-scrollbar sm:landscape:w-72 lg:w-[340px]">
           {/* Season Pass: Rise of Garuda */}
           <Link
             to="/story"
-            className="group flex items-center justify-between rounded-xl border border-[#FFB341]/55 bg-gradient-to-r from-[#091a2e]/90 via-[#182638]/88 to-[#2b2011]/85 px-4 py-3 backdrop-blur-md transition hover:border-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB341]"
+            className="[@media(max-height:460px)]:hidden group flex items-center justify-between rounded-xl border border-[#FFB341]/55 bg-gradient-to-r from-[#091a2e]/90 via-[#182638]/88 to-[#2b2011]/85 px-4 py-3 backdrop-blur-md transition hover:border-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB341]"
           >
             <div>
               <div className="text-[10px] font-bold tracking-[0.2em] text-[#FFB341] uppercase">
@@ -357,7 +357,7 @@ export const HangarPage: React.FC = () => {
           </Link>
 
           {/* Daily Missions Card */}
-          <div className="rounded-xl border border-[#55E6FF]/35 bg-[#061425]/84 p-3.5 backdrop-blur-md">
+          <div className="[@media(max-height:460px)]:hidden rounded-xl border border-[#55E6FF]/35 bg-[#061425]/84 p-2.5 lg:p-3.5 backdrop-blur-md">
             <div className="mb-2 flex items-center justify-between text-[11px] font-bold">
               <span className="tracking-wider text-[#55E6FF] uppercase">DAILY MISSIONS</span>
               <span className="text-slate-300">{dailyDoneCount} / 3 Completed</span>
@@ -400,7 +400,7 @@ export const HangarPage: React.FC = () => {
           </div>
 
           {/* Rank & RP Card */}
-          <div className="flex items-center gap-3 rounded-xl border border-amber-400/35 bg-[#061425]/86 px-4 py-2.5 backdrop-blur-md">
+          <div className="[@media(max-height:460px)]:hidden flex items-center gap-3 rounded-xl border border-amber-400/35 bg-[#061425]/86 px-4 py-2.5 backdrop-blur-md">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-amber-500/15 text-[#FFB341] shadow-[0_0_14px_rgba(255,179,65,0.28)]">
               <Award className="h-5 w-5" />
             </div>
@@ -424,7 +424,7 @@ export const HangarPage: React.FC = () => {
           </div>
 
           {/* Selected Mission Card with Cinematic Sunset Runway Artwork + Solo / Duo / Squad */}
-          <div className="relative overflow-hidden rounded-xl border border-[#55E6FF]/50 bg-[#061425]/88 p-3.5 backdrop-blur-md">
+          <div className="relative overflow-hidden rounded-xl border border-[#55E6FF]/50 bg-[#061425]/88 p-2.5 lg:p-3.5 backdrop-blur-md">
             <img
               src={sunsetCoastImg}
               alt=""
@@ -433,25 +433,25 @@ export const HangarPage: React.FC = () => {
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040c17] via-[#061425]/80 to-[#061425]/65" />
             <div className="relative z-10">
-              <div className="flex items-center justify-between text-[10px] font-bold tracking-widest text-[#55E6FF] uppercase">
+              <div className="flex items-center justify-between text-[9px] lg:text-[10px] font-bold tracking-widest text-[#55E6FF] uppercase">
                 <span>// SELECTED MISSION</span>
                 <Link to="/missions" className="text-amber-300 hover:underline">
                   Change Mode
                 </Link>
               </div>
-              <div className="mt-1 flex items-center justify-between gap-2">
-                <div className="font-heading text-sm font-black text-white">
+              <div className="mt-0.5 flex items-center justify-between gap-2">
+                <div className="font-heading text-xs lg:text-sm font-black text-white">
                   {activeMode.num} {activeMode.name}
                 </div>
-                <span className="text-[11px] font-bold text-[#FFB341]">+{briefing.xpReward} XP</span>
+                <span className="text-[10px] lg:text-[11px] font-bold text-[#FFB341]">+{briefing.xpReward} XP</span>
               </div>
-              <div className="mt-1 flex items-center justify-between text-[11px] text-slate-200">
+              <div className="mt-0.5 flex items-center justify-between text-[10px] lg:text-[11px] text-slate-200">
                 <span>{briefing.departure}</span>
                 <span className="font-mono text-cyan-300">{briefing.distanceKm} km</span>
               </div>
 
               {/* Solo / Duo / Squad AI Wingman Sortie Mode */}
-              <div className="mt-2.5 flex items-center justify-between gap-1.5 rounded-lg border border-white/15 bg-[#040b15]/88 p-1 text-[10px] font-bold">
+              <div className="mt-1.5 lg:mt-2.5 flex items-center justify-between gap-1 rounded-lg border border-white/15 bg-[#040b15]/88 p-0.5 lg:p-1 text-[9px] lg:text-[10px] font-bold">
                 {(['solo', 'duo', 'squad'] as SquadModeId[]).map((sq) => (
                   <button
                     key={sq}
@@ -475,16 +475,16 @@ export const HangarPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate(`/play?mode=${activeMode.id}`)}
-              className="col-span-3 ny-btn-gold ny-sheen relative flex min-h-[54px] items-center justify-center gap-2 overflow-hidden rounded-xl font-heading text-base font-black tracking-[0.14em] text-[#071321] shadow-[0_0_26px_rgba(255,179,65,0.42)]"
+              className="col-span-3 ny-btn-gold ny-sheen relative flex min-h-[44px] lg:min-h-[54px] items-center justify-center gap-2 overflow-hidden rounded-xl font-heading text-xs sm:text-sm lg:text-base font-black tracking-[0.12em] text-[#071321] shadow-[0_0_26px_rgba(255,179,65,0.42)]"
             >
-              <Play className="h-5 w-5 fill-current" />
+              <Play className="h-4 w-4 lg:h-5 lg:w-5 fill-current" />
               <span>{t('startFlight')}</span>
             </button>
             <button
               type="button"
               onClick={() => navigate(`/play?mode=${activeMode.id}&start=runway`)}
               title="Runway 14R Cold Start"
-              className="flex min-h-[54px] flex-col items-center justify-center rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-1 text-[10px] font-black tracking-wider text-emerald-200 hover:bg-emerald-500/25"
+              className="flex min-h-[44px] lg:min-h-[54px] flex-col items-center justify-center rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-1 text-[9px] lg:text-[10px] font-black tracking-wider text-emerald-200 hover:bg-emerald-500/25"
             >
               <BookOpen className="mb-0.5 h-3.5 w-3.5 hidden" />
               <span>RWY</span>
@@ -503,35 +503,35 @@ export const HangarPage: React.FC = () => {
         <div className="mx-auto grid max-w-5xl grid-cols-6">
           <Link
             to="/hangar"
-            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-[#FFB341] bg-[#FFB341]/10 px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-black tracking-wider text-[#FFB341] uppercase"
+            className="flex min-h-[42px] lg:min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-[#FFB341] bg-[#FFB341]/10 px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-black tracking-wider text-[#FFB341] uppercase"
           >
             <Warehouse className="h-4 w-4 shrink-0" />
             <span>HANGAR</span>
           </Link>
           <Link
             to="/missions"
-            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[42px] lg:min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Compass className="h-4 w-4 shrink-0 text-[#55E6FF]" />
             <span>MISSIONS</span>
           </Link>
           <Link
             to="/aircraft"
-            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[42px] lg:min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Plane className="h-4 w-4 shrink-0 text-[#55E6FF]" />
             <span>AIRCRAFT</span>
           </Link>
           <Link
             to="/astrashala"
-            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[42px] lg:min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Swords className="h-4 w-4 shrink-0 text-[#FFB341]" />
             <span>ASTRA</span>
           </Link>
           <Link
             to="/customize"
-            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[42px] lg:min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Wrench className="h-4 w-4 shrink-0 text-[#FFB341]" />
             <span>CUSTOM</span>
@@ -539,7 +539,7 @@ export const HangarPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveModal('clan')}
-            className="flex min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
+            className="flex min-h-[42px] lg:min-h-[54px] flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 border-t-2 border-transparent px-1 sm:px-2 font-heading text-[8px] sm:text-xs font-bold tracking-wider text-slate-300 uppercase transition hover:text-white hover:bg-white/5"
           >
             <Shield className="h-4 w-4 shrink-0 text-[#43E99A]" />
             <span>CLAN</span>

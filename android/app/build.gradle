@@ -14,8 +14,11 @@ android {
     defaultConfig {
         applicationId "com.skyroot.nabhoyoddha"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 3
-        versionName "1.2.0"
+        versionCode 4
+        versionName "1.2.1"
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a"
+        }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -36,6 +39,7 @@ android {
             buildConfigField "String", "BANNER_AD_UNIT_ID", "\"ca-app-pub-7972644926949728/5879483687\""
             buildConfigField "String", "INTERSTITIAL_AD_UNIT_ID", "\"ca-app-pub-7972644926949728/9078015177\""
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

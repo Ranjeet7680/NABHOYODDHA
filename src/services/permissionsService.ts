@@ -1,3 +1,27 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+export interface NativeAndroidDeviceStatus {
+  nativeAndroid: boolean;
+  sdkInt?: number;
+  gyroscopeAvailable: boolean;
+  accelerometerAvailable: boolean;
+  vibratorAvailable: boolean;
+  notificationsGranted: boolean;
+  orientationLocked: boolean;
+  keepScreenOn: boolean;
+  widthPx?: number;
+  heightPx?: number;
+  density?: number;
+}
+
+interface NabhoyoddhaDevicePluginInterface {
+  getDeviceStatus(): Promise<NativeAndroidDeviceStatus>;
+  enforceLandscape(): Promise<NativeAndroidDeviceStatus>;
+  requestFlightPermissions(): Promise<NativeAndroidDeviceStatus>;
+}
+
+const NabhoyoddhaDevice = registerPlugin<NabhoyoddhaDevicePluginInterface>('NabhoyoddhaDevice');
+
 export interface WebPermissionSnapshot {
   motionSupported: boolean;
   wakeLockSupported: boolean;
@@ -6,6 +30,9 @@ export interface WebPermissionSnapshot {
   persistentStorageGranted: boolean;
   fullscreenSupported: boolean;
   vibrationSupported: boolean;
+  nativeAndroid: boolean;
+  orientationLocked: boolean;
+  notificationsGranted: boolean;
 }
 
 type WakeLockSentinelLike = {
@@ -94,16 +121,49 @@ export async function requestLandscapeFullscreen(): Promise<boolean> {
   }
 }
 
+export async function enforceNativeLandscape(): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const res = await NabhoyoddhaDevice.enforceLandscape();
+      return res.orientationLocked;
+    } catch {
+      return false;
+    }
+  }
+  return requestLandscapeFullscreen();
+}
+
 export async function requestAllFlightPermissions(): Promise<{
   motion: 'granted' | 'denied' | 'unsupported';
   wakeLock: boolean;
   storage: boolean;
+  notificationsGranted?: boolean;
+  orientationLocked?: boolean;
 }> {
+  let nativeRes: NativeAndroidDeviceStatus | null = null;
+  if (Capacitor.isNativePlatform()) {
+    try {
+      nativeRes = await NabhoyoddhaDevice.requestFlightPermissions();
+    } catch {
+      nativeRes = null;
+    }
+  }
+
   const [motion, wakeLock, storage] = await Promise.all([
     requestMotionSensorPermission(),
     acquireScreenWakeLock(),
     requestPersistentStorage(),
   ]);
+
+  if (nativeRes) {
+    return {
+      motion: nativeRes.gyroscopeAvailable || nativeRes.accelerometerAvailable ? 'granted' : motion,
+      wakeLock: nativeRes.keepScreenOn || wakeLock,
+      storage: true,
+      notificationsGranted: nativeRes.notificationsGranted,
+      orientationLocked: nativeRes.orientationLocked,
+    };
+  }
   return { motion, wakeLock, storage };
 }
 
@@ -118,13 +178,34 @@ export async function getBrowserPermissionSnapshot(): Promise<WebPermissionSnaps
       persistentGranted = false;
     }
   }
+
+  let nativeStatus: NativeAndroidDeviceStatus | null = null;
+  if (Capacitor.isNativePlatform()) {
+    try {
+      nativeStatus = await NabhoyoddhaDevice.getDeviceStatus();
+    } catch {
+      nativeStatus = null;
+    }
+  }
+
   return {
-    motionSupported: hasWin && 'DeviceOrientationEvent' in window,
-    wakeLockSupported: hasNav && 'wakeLock' in navigator,
-    wakeLockActive: Boolean(activeWakeLock && !activeWakeLock.released),
-    persistentStorageSupported: hasNav && Boolean(navigator.storage?.persist),
-    persistentStorageGranted: persistentGranted,
+    motionSupported: nativeStatus
+      ? nativeStatus.gyroscopeAvailable || nativeStatus.accelerometerAvailable
+      : hasWin && 'DeviceOrientationEvent' in window,
+    wakeLockSupported: nativeStatus ? true : hasNav && 'wakeLock' in navigator,
+    wakeLockActive: nativeStatus
+      ? nativeStatus.keepScreenOn
+      : Boolean(activeWakeLock && !activeWakeLock.released),
+    persistentStorageSupported: nativeStatus ? true : hasNav && Boolean(navigator.storage?.persist),
+    persistentStorageGranted: nativeStatus ? true : persistentGranted,
     fullscreenSupported: typeof document !== 'undefined' && Boolean(document.documentElement.requestFullscreen),
-    vibrationSupported: hasNav && typeof navigator.vibrate === 'function',
+    vibrationSupported: nativeStatus
+      ? nativeStatus.vibratorAvailable
+      : hasNav && typeof navigator.vibrate === 'function',
+    nativeAndroid: Boolean(nativeStatus?.nativeAndroid),
+    orientationLocked: nativeStatus
+      ? nativeStatus.orientationLocked
+      : typeof window !== 'undefined' && window.innerWidth >= window.innerHeight,
+    notificationsGranted: nativeStatus ? nativeStatus.notificationsGranted : false,
   };
 }

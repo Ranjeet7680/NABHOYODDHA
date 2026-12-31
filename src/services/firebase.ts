@@ -1,6 +1,13 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, type Auth } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, type Firestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  connectFirestoreEmulator,
+  type Firestore,
+} from 'firebase/firestore';
 import { getAnalytics, isSupported, setAnalyticsCollectionEnabled, type Analytics } from 'firebase/analytics';
 
 const firebaseConfig = {
@@ -26,7 +33,17 @@ let emulatorsConnected = false;
 if (isFirebaseConfigured) {
   app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   auth = getAuth(app);
-  db = getFirestore(app);
+
+  // Enable offline IndexedDB persistence for seamless APK & flaky-network play
+  try {
+    db = initializeFirestore(app, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch {
+    db = getFirestore(app);
+  }
 
   // Connect to local Firebase Emulators only when explicitly enabled via env flag
   if (import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true' && !emulatorsConnected) {
@@ -36,9 +53,22 @@ if (isFirebaseConfigured) {
   }
 }
 
+export function getFirebaseStatus(): {
+  configured: boolean;
+  projectId: string | null;
+  authDomain: string | null;
+  emulators: boolean;
+} {
+  return {
+    configured: isFirebaseConfigured,
+    projectId: isFirebaseConfigured ? (firebaseConfig.projectId ?? null) : null,
+    authDomain: isFirebaseConfigured ? (firebaseConfig.authDomain ?? null) : null,
+    emulators: emulatorsConnected,
+  };
+}
+
 export async function initAnalyticsIfConsented(consented: boolean): Promise<Analytics | null> {
   if (!app || !firebaseConfig.measurementId) return null;
-  // Disable analytics in automated test browsers or localhost dev unless consented in prod
   const isLocalHost =
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');

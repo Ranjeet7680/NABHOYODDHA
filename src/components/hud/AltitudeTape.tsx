@@ -26,13 +26,13 @@ export const AltitudeTape: React.FC<AltitudeTapeProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 backdrop-blur-[3px] shadow-[0_2px_10px_rgba(0,0,0,0.35)] ${
-        terrainWarning ? 'border-[#FF4141]/80' : 'border-[#42E8FF]/30'
+      className={`flex items-center gap-1 rounded-lg border px-1.5 py-0.5 sm:px-2 sm:py-1 backdrop-blur-[3px] shadow-[0_2px_10px_rgba(0,0,0,0.35)] ${
+        terrainWarning ? 'border-[#FF4141]/80' : 'border-[#42E8FF]/28'
       }`}
-      style={{ backgroundColor: 'rgba(8, 19, 31, 0.38)' }}
+      style={{ backgroundColor: 'rgba(8, 19, 31, 0.36)' }}
     >
-      <div className="min-w-[54px] text-right font-hud tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-        <div className="flex items-center justify-between text-[8px] font-bold tracking-[0.14em] text-[#42E8FF]">
+      <div className="min-w-[46px] sm:min-w-[54px] text-right font-hud tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+        <div className="flex items-center justify-between text-[7.5px] sm:text-[8px] font-bold tracking-[0.12em] text-[#42E8FF]">
           <span style={{ color: vsColor }}>
             {vsSign}
             {verticalSpeedMs >= 0 ? `+${verticalSpeedMs}` : verticalSpeedMs}
@@ -40,13 +40,13 @@ export const AltitudeTape: React.FC<AltitudeTapeProps> = ({
           <span>ALT</span>
         </div>
         <div
-          className={`text-base sm:text-lg font-extrabold leading-none tracking-tight ${
+          className={`text-sm sm:text-base font-extrabold leading-none tracking-tight ${
             terrainWarning ? 'text-[#FF4141]' : 'text-[#F1F6FA]'
           }`}
         >
           {altitudeM}
         </div>
-        <div className="mt-0.5 flex items-center justify-between text-[9px] text-[#F1F6FA]/75">
+        <div className="mt-0.5 flex items-center justify-between gap-1 text-[8px] sm:text-[9px] text-[#F1F6FA]/75">
           <span className={aglM < 95 ? 'font-bold text-[#FF8533]' : 'text-[#42F5A1]'}>
             AGL {aglM}m
           </span>

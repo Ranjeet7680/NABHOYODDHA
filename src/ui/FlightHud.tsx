@@ -395,6 +395,29 @@ export const FlightHud: React.FC<FlightHudProps> = ({
             </span>
           </div>
         </div>
+
+        {/* Mobile/Tablet Compact Health · Fuel · Engine · Gear Strip (in top flow so zero overlap) */}
+        {!snap.photoMode.active && !isMinimal && (hudSettings?.healthFuelIndicator ?? true) && (
+          <div className="flex lg:hidden justify-center">
+            <div
+              className="flex items-center gap-2 rounded-md border border-[#42E8FF]/22 px-2 py-0.5 font-hud text-[9px] font-bold tracking-wider tabular-nums whitespace-nowrap backdrop-blur-[3px]"
+              style={{ backgroundColor: 'rgba(8, 19, 31, 0.38)' }}
+            >
+              <span className={snap.healthPct < 35 ? 'text-[#FF4141]' : 'text-[#42F5A1]'}>
+                HP {snap.healthPct}%
+              </span>
+              <span className={snap.fuelPct < 20 ? 'text-[#FF8533]' : 'text-[#42E8FF]'}>
+                FUEL {snap.fuelPct}%
+              </span>
+              <span className={telemetry.afterburnerActive ? 'text-[#FF8533]' : 'text-[#F1F6FA]'}>
+                ENG {engineLabel}
+              </span>
+              <span className={telemetry.gearDeployed ? 'text-[#42F5A1]' : 'text-[#F1F6FA]/60'}>
+                GEAR {telemetry.gearDeployed ? 'DN' : 'UP'}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mode Warnings & Active Race/Tour Strip */}
@@ -529,7 +552,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
 
       {/* LEFT CENTER: Compact Vertical Speed Tape */}
       {!snap.photoMode.active && (hudSettings?.speedIndicator ?? true) && (
-        <div className="absolute left-2 top-[34%] sm:top-[44%] -translate-y-1/2 lg:left-5">
+        <div className="absolute left-2 top-[43%] -translate-y-1/2 lg:left-5">
           <SpeedTape
             speedKmh={telemetry.speedKmh}
             mach={telemetry.mach}
@@ -543,7 +566,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
 
       {/* RIGHT CENTER: Compact Vertical Altitude Tape */}
       {!snap.photoMode.active && (hudSettings?.altitudeIndicator ?? true) && (
-        <div className="absolute right-2 top-[34%] sm:top-[44%] -translate-y-1/2 lg:right-5">
+        <div className="absolute right-2 top-[43%] -translate-y-1/2 lg:right-5">
           <AltitudeTape
             altitudeM={telemetry.altitudeM}
             aglM={telemetry.aglM}
@@ -554,10 +577,10 @@ export const FlightHud: React.FC<FlightHudProps> = ({
         </div>
       )}
 
-      {/* BOTTOM CENTER: Compact Health · Fuel · Engine · Gear Strip */}
+      {/* Desktop Bottom-Center Health · Fuel · Engine · Gear Strip */}
       {!snap.photoMode.active && !isMinimal && (hudSettings?.healthFuelIndicator ?? true) && (
         <div
-          className="fixed bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2.5 rounded-lg border border-[#42E8FF]/25 px-2.5 py-0.5 font-hud text-[10px] font-bold tracking-wider tabular-nums backdrop-blur-[3px]"
+          className="fixed bottom-2 left-1/2 -translate-x-1/2 hidden lg:flex items-center gap-2.5 rounded-lg border border-[#42E8FF]/25 px-2.5 py-0.5 font-hud text-[10px] font-bold tracking-wider tabular-nums backdrop-blur-[3px]"
           style={{
             backgroundColor: 'rgba(8, 19, 31, 0.42)',
             marginBottom: 'env(safe-area-inset-bottom, 0px)',

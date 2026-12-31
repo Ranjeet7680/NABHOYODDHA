@@ -19,6 +19,7 @@ import {
   cacheUserBundle,
   createDefaultGuestBundle,
   generateGuestCallsign,
+  loadCachedUserBundle,
   loadGuestBundle,
   loadOrCreateCloudProfile,
   mergeSettings,
@@ -140,7 +141,7 @@ interface GameStoreState {
   enterGuestMode: () => void;
   signInEmail: (email: string, password: string, remember: boolean) => Promise<void>;
   registerEmail: (callsign: string, email: string, password: string, avatarId: string) => Promise<void>;
-  signInGoogle: (remember?: boolean) => Promise<void>;
+  signInGoogle: (remember?: boolean) => Promise<boolean>;
   signOutSession: () => Promise<void>;
   resolveGuestImport: (importGuest: boolean) => Promise<void>;
   updateProfile: (partial: Partial<PilotProfile>) => void;
@@ -277,7 +278,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
 
-    void resolveRedirectSignIn();
+    void resolveRedirectSignIn((msg) => set({ authError: msg }));
 
     const unsubAuth = subscribeAuth(async (user) => {
       if (!user) {
@@ -311,7 +312,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
       try {
         set({ cloudSync: 'syncing' });
-        const { bundle, isNewProfile } = await loadOrCreateCloudProfile({
+        const { bundle, isNewProfile, offlineFallback } = await loadOrCreateCloudProfile({
           uid: user.uid,
           email: user.email,
           emailVerified: user.emailVerified,
@@ -327,7 +328,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           authReady: true,
           booted: true,
           authMode: 'firebase',
-          cloudSync: 'synced',
+          cloudSync: offlineFallback ? 'offline' : 'synced',
           profile: bundle.profile,
           settings: bundle.settings,
           flights: bundle.flights,
@@ -374,8 +375,32 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         void pullLobbyProgressionFromCloud(user.uid, loadLobbyProgression(user.uid)).then((mergedLobby) => {
           set({ lobbyState: mergedLobby });
         });
-      } catch {
-        set({ authReady: true, booted: true, authMode: 'firebase', cloudSync: 'offline' });
+      } catch (err) {
+        const cached = loadCachedUserBundle(user.uid);
+        set({
+          authReady: true,
+          booted: true,
+          authMode: 'firebase',
+          cloudSync: 'offline',
+          authError: mapAuthError(err),
+          ...(cached
+            ? {
+                profile: cached.profile,
+                settings: cached.settings,
+                flights: cached.flights,
+                achievements: cached.achievements,
+                progress: cached.progress,
+                discoveredWaypoints: cached.discoveredWaypoints,
+                completedLessons: cached.completedLessons,
+              }
+            : {}),
+          pendingAuthMeta: {
+            uid: user.uid,
+            email: user.email,
+            emailVerified: user.emailVerified,
+            providerId: user.providerData[0]?.providerId ?? 'password',
+          },
+        });
       }
     });
 
@@ -450,7 +475,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ authError: null });
     try {
       const user = await registerWithEmail(email, password);
-      const { bundle } = await loadOrCreateCloudProfile({
+      const { bundle, offlineFallback } = await loadOrCreateCloudProfile({
         uid: user.uid,
         email: user.email,
         emailVerified: user.emailVerified,
@@ -460,9 +485,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       });
       set({
         authMode: 'firebase',
-        cloudSync: 'synced',
+        cloudSync: offlineFallback ? 'offline' : 'synced',
         profile: bundle.profile,
         settings: bundle.settings,
+        flights: bundle.flights,
+        achievements: bundle.achievements,
+        progress: bundle.progress,
+        discoveredWaypoints: bundle.discoveredWaypoints,
+        completedLessons: bundle.completedLessons,
       });
       trackGameEvent('sign_up', { method: 'email' });
     } catch (err) {
@@ -474,8 +504,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   signInGoogle: async (remember = true) => {
     set({ authError: null });
     try {
-      await loginWithGoogle(remember);
-      trackGameEvent('login', { method: 'google' });
+      const user = await loginWithGoogle(remember);
+      if (user) {
+        trackGameEvent('login', { method: 'google' });
+        return true;
+      }
+      return false;
     } catch (err) {
       set({ authError: mapAuthError(err) });
       throw err;

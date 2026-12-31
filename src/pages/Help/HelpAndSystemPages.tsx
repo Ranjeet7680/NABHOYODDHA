@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, BookOpen, Compass, Gamepad2, Keyboard, Map, Smartphone, WifiOff } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import artValley from '../../assets/art-river-valley.jpg';
 import logoImg from '../../assets/logo-nabhoyoddha.jpg';
 import { TopNavBar } from '../../components/layout/TopNavBar';
@@ -35,28 +36,35 @@ export const HelpPage: React.FC = () => {
           </div>
         </div>
 
-        {pdfTab !== 'none' && (
-          <div className="ny-panel-metallic overflow-hidden rounded-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-xs">
-              <span className="font-bold text-amber-300">
-                {pdfTab === 'handbook' ? 'Nabhoyoddha Pilot Handbook (14 pages)' : 'The Nila Coast World Map'}
-              </span>
-              <a
-                href={pdfTab === 'handbook' ? '/docs/Nabhoyoddha_Pilot_Handbook.pdf' : '/docs/Nabhoyoddha_World_Map.pdf'}
-                target="_blank"
-                rel="noreferrer"
-                className="text-cyan-300 underline"
-              >
-                Open in New Tab
-              </a>
+        {pdfTab !== 'none' && (() => {
+          const baseOrigin = Capacitor.isNativePlatform() ? 'https://nabhoyoddha.vercel.app' : '';
+          const pdfUrl =
+            pdfTab === 'handbook'
+              ? `${baseOrigin}/docs/Nabhoyoddha_Pilot_Handbook.pdf`
+              : `${baseOrigin}/docs/Nabhoyoddha_World_Map.pdf`;
+          return (
+            <div className="ny-panel-metallic overflow-hidden rounded-2xl">
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-xs">
+                <span className="font-bold text-amber-300">
+                  {pdfTab === 'handbook' ? 'Nabhoyoddha Pilot Handbook (14 pages)' : 'The Nila Coast World Map'}
+                </span>
+                <a
+                  href={pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-cyan-300 underline"
+                >
+                  Open PDF Guide
+                </a>
+              </div>
+              <iframe
+                title="Reference PDF Viewer"
+                src={pdfUrl}
+                className="h-[540px] w-full bg-slate-900"
+              />
             </div>
-            <iframe
-              title="Reference PDF Viewer"
-              src={pdfTab === 'handbook' ? '/docs/Nabhoyoddha_Pilot_Handbook.pdf' : '/docs/Nabhoyoddha_World_Map.pdf'}
-              className="h-[540px] w-full bg-slate-900"
-            />
-          </div>
-        )}
+          );
+        })()}
 
         {/* Controls Guides */}
         <div className="grid gap-4 md:grid-cols-3 text-xs">

@@ -29,6 +29,7 @@ import { NabhoyoddhaEngine, type EngineUiSnapshot } from '../../game/Nabhoyoddha
 import { preloadInterstitialAd } from '../../services/adsService';
 import {
   acquireScreenWakeLock,
+  enforceNativeLandscape,
   releaseScreenWakeLock,
   requestLandscapeFullscreen,
 } from '../../services/permissionsService';
@@ -71,6 +72,7 @@ export const GameplayPage: React.FC = () => {
 
   useEffect(() => {
     void acquireScreenWakeLock();
+    void enforceNativeLandscape();
     const onOrientCheck = () => {
       if (window.innerWidth > window.innerHeight) {
         setShowRotatePrompt(false);
@@ -89,7 +91,7 @@ export const GameplayPage: React.FC = () => {
   }, []);
 
   const requestHorizontalMode = async () => {
-    const ok = await requestLandscapeFullscreen();
+    const ok = (await enforceNativeLandscape()) || (await requestLandscapeFullscreen());
     if (ok) {
       setShowRotatePrompt(false);
     } else {

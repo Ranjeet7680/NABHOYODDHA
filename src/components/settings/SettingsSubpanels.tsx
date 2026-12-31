@@ -435,7 +435,7 @@ export const SensorCalibrationPanel: React.FC<{
               Grant All Flight Permissions
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-300">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-slate-300">
             <div className="rounded-lg border border-white/10 bg-[#08131F]/80 px-2.5 py-1.5">
               Gyroscope: <strong className={webPerms.motionSupported ? 'text-[#42F5A1]' : 'text-slate-400'}>{webPerms.motionSupported ? 'Ready' : 'N/A'}</strong>
             </div>
@@ -448,6 +448,14 @@ export const SensorCalibrationPanel: React.FC<{
             <div className="rounded-lg border border-white/10 bg-[#08131F]/80 px-2.5 py-1.5">
               Haptics: <strong className={webPerms.vibrationSupported ? 'text-[#42F5A1]' : 'text-slate-400'}>{webPerms.vibrationSupported ? 'Enabled' : 'N/A'}</strong>
             </div>
+            <div className="rounded-lg border border-white/10 bg-[#08131F]/80 px-2.5 py-1.5">
+              Horizontal Lock: <strong className={webPerms.orientationLocked ? 'text-[#42F5A1]' : 'text-[#FFB83D]'}>{webPerms.orientationLocked ? 'Locked' : 'Landscape'}</strong>
+            </div>
+            {webPerms.nativeAndroid && (
+              <div className="rounded-lg border border-white/10 bg-[#08131F]/80 px-2.5 py-1.5">
+                Alerts: <strong className={webPerms.notificationsGranted ? 'text-[#42F5A1]' : 'text-[#FFB83D]'}>{webPerms.notificationsGranted ? 'Granted' : 'Tap Grant'}</strong>
+              </div>
+            )}
           </div>
         </div>
       )}

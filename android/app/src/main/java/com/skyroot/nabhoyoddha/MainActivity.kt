@@ -1,6 +1,7 @@
 package com.skyroot.nabhoyoddha
 
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -24,10 +25,12 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         registerPlugin(NabhoyoddhaAdsPlugin::class.java)
+        registerPlugin(NabhoyoddhaDevicePlugin::class.java)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         applyImmersiveLandscape()
+        configureFlightWebView()
 
         val appId = getString(R.string.admob_app_id)
         adsInitScope.launch {
@@ -46,6 +49,37 @@ class MainActivity : BridgeActivity() {
         if (hasFocus) {
             applyImmersiveLandscape()
         }
+    }
+
+    override fun onResume() {
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        super.onResume()
+        applyImmersiveLandscape()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        super.onConfigurationChanged(newConfig)
+        applyImmersiveLandscape()
+    }
+
+    fun reapplyImmersiveLandscape() {
+        applyImmersiveLandscape()
+    }
+
+    private fun configureFlightWebView() {
+        val wv = bridge?.webView ?: return
+        wv.settings.apply {
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            textZoom = 100
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
+            mediaPlaybackRequiresUserGesture = false
+        }
+        wv.isHorizontalScrollBarEnabled = false
+        wv.isVerticalScrollBarEnabled = false
     }
 
     private fun applyImmersiveLandscape() {

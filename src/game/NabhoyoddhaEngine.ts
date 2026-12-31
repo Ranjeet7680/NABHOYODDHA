@@ -2450,12 +2450,12 @@ export class NabhoyoddhaEngine {
       this.post.resize(this.trailerFixedWidth, this.trailerFixedHeight, 1);
       return;
     }
-    const baseCap = this.isMobileDevice ? 1.45 : 2.0;
+    const baseCap = this.isMobileDevice ? 1.85 : 2.0;
     const scale = this.settings.resolutionScale * this.perf.resolutionScale;
     const maxDpr =
       this.settings.preset === 'low'
         ? Math.min(1.0, scale)
-        : Math.min(baseCap, Math.max(0.55, scale * (this.isMobileDevice ? 1.25 : 1.5)));
+        : Math.min(baseCap, Math.max(0.65, scale * (this.isMobileDevice ? 1.5 : 1.5)));
     const resized = resizeRenderer(this.renderer, this.camera, maxDpr);
     if (resized || this.canvas.clientWidth > 0) {
       const w = Math.max(1, Math.floor(this.canvas.clientWidth));

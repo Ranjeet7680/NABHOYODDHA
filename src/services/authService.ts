@@ -24,6 +24,12 @@ import { auth, isFirebaseConfigured } from './firebase';
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+export function isNativeCapacitor(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
 export function mapAuthError(error: unknown): string {
   const code = (error as { code?: string })?.code ?? '';
   switch (code) {
@@ -35,6 +41,9 @@ export function mapAuthError(error: unknown): string {
       return 'Please enter a valid email address.';
     case 'auth/email-already-in-use':
       return 'An account with this email already exists. Try signing in instead.';
+    case 'auth/account-exists-with-different-credential':
+    case 'auth/credential-already-in-use':
+      return 'An account already exists with this email using a different sign-in method.';
     case 'auth/weak-password':
       return 'Password is too weak. Use at least 8 characters with letters and numbers.';
     case 'auth/user-disabled':
@@ -44,19 +53,26 @@ export function mapAuthError(error: unknown): string {
     case 'auth/network-request-failed':
       return 'Network connection error. Check your internet connection or fly in Guest Mode.';
     case 'auth/popup-blocked':
-      return 'Sign-in popup was blocked by your browser. Allow popups or retry.';
+      return 'Sign-in popup was blocked. Please allow popups or use email & password.';
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return 'Sign-in was cancelled before completion.';
     case 'auth/unauthorized-domain':
-      return 'This domain is not authorized in Firebase Auth settings. Check the Firebase Configuration Guide.';
+      return 'This domain is not authorized in Firebase Auth settings.';
     case 'auth/operation-not-allowed':
       return 'This sign-in provider is not enabled in Firebase Authentication yet.';
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'Google popup sign-in is unsupported in this embedded view. Please sign in with Email & Password or Guest Mode.';
     case 'auth/requires-recent-login':
       return 'For security, please sign out and sign back in before changing your password.';
     case 'auth/expired-action-code':
     case 'auth/invalid-action-code':
       return 'This verification or reset link has expired or was already used.';
+    case 'permission-denied':
+      return 'Cloud profile access was denied by Firestore security rules. Continuing with local cache.';
+    case 'unavailable':
+    case 'deadline-exceeded':
+      return 'Firebase Cloud is temporarily unreachable. Your local cached hangar data remains available.';
     default:
       return error instanceof Error ? error.message : 'Authentication failed. Please try again.';
   }
@@ -70,12 +86,13 @@ export function subscribeAuth(callback: (user: User | null) => void): () => void
   return onAuthStateChanged(auth, callback);
 }
 
-export async function resolveRedirectSignIn(): Promise<User | null> {
+export async function resolveRedirectSignIn(onError?: (message: string) => void): Promise<User | null> {
   if (!auth) return null;
   try {
     const result = await getRedirectResult(auth);
     return result?.user ?? null;
-  } catch {
+  } catch (err) {
+    onError?.(mapAuthError(err));
     return null;
   }
 }
@@ -109,12 +126,16 @@ export async function loginWithGoogle(rememberMe = true): Promise<User | null> {
   }
   await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
   const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const native = isNativeCapacitor();
   try {
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
   } catch (err) {
     const code = (err as { code?: string })?.code ?? '';
-    if (isMobile && (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment')) {
+    if (
+      (isMobile || native) &&
+      (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment')
+    ) {
       await signInWithRedirect(auth, googleProvider);
       return null;
     }

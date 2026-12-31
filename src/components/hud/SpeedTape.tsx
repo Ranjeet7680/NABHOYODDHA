@@ -28,8 +28,8 @@ export const SpeedTape: React.FC<SpeedTapeProps> = ({
 
   return (
     <div
-      className="flex items-center gap-1.5 rounded-lg border border-[#42E8FF]/30 px-2 py-1 backdrop-blur-[3px] shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
-      style={{ backgroundColor: 'rgba(8, 19, 31, 0.38)' }}
+      className="flex items-center gap-1 rounded-lg border border-[#42E8FF]/28 px-1.5 py-0.5 sm:px-2 sm:py-1 backdrop-blur-[3px] shadow-[0_2px_10px_rgba(0,0,0,0.35)]"
+      style={{ backgroundColor: 'rgba(8, 19, 31, 0.36)' }}
     >
       {/* Ultra-slim vertical speed scale (desktop) */}
       {!minimal && (
@@ -52,19 +52,19 @@ export const SpeedTape: React.FC<SpeedTapeProps> = ({
       )}
 
       {/* Compact digital airspeed */}
-      <div className="min-w-[52px] font-hud tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-        <div className="flex items-center justify-between text-[8px] font-bold tracking-[0.14em] text-[#42E8FF]">
+      <div className="min-w-[44px] sm:min-w-[52px] font-hud tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+        <div className="flex items-center justify-between text-[7.5px] sm:text-[8px] font-bold tracking-[0.12em] text-[#42E8FF]">
           <span>IAS</span>
           <span style={{ color: accelColor }}>{accelLabel}</span>
         </div>
         <div
-          className={`text-base sm:text-lg font-extrabold leading-none tracking-tight ${
+          className={`text-sm sm:text-base font-extrabold leading-none tracking-tight ${
             overspeedWarning ? 'text-[#FF4141]' : afterburner ? 'text-[#FFB83D]' : 'text-[#F1F6FA]'
           }`}
         >
           {speedKmh}
         </div>
-        <div className="mt-0.5 flex items-center justify-between text-[9px] text-[#F1F6FA]/75">
+        <div className="mt-0.5 flex items-center justify-between gap-1 text-[8px] sm:text-[9px] text-[#F1F6FA]/75">
           <span>km/h</span>
           <span className="font-semibold text-[#42E8FF]">M {mach.toFixed(2)}</span>
         </div>

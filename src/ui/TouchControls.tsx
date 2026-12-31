@@ -85,7 +85,12 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   const lookPointerId = useRef<number | null>(null);
   const lookLastRef = useRef({ x: 0, y: 0 });
 
-  const clampedStickPx = Math.max(100, Math.min(160, Math.round(joystickSizePx)));
+  const shortLandscape =
+    typeof window !== 'undefined' && window.innerHeight > 0 && window.innerHeight <= 420;
+  const clampedStickPx = Math.max(
+    96,
+    Math.min(160, Math.round(shortLandscape ? Math.min(joystickSizePx, 108) : joystickSizePx)),
+  );
   const maxTravel = clampedStickPx * 0.34;
   const effectiveThrPct = thrVisualPct !== null ? thrVisualPct : throttlePct;
 
@@ -246,7 +251,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           onPointerCancel={() => {
             input.touchYaw = 0;
           }}
-          className="flex min-h-[48px] min-w-[54px] items-center justify-center rounded-xl border border-[#42E8FF]/30 bg-[#08131F]/70 px-3 font-hud text-[11px] font-bold tracking-wider text-[#F1F6FA] active:border-[#42E8FF] active:bg-[#42E8FF]/20 touch-none"
+          className="flex min-h-[42px] sm:min-h-[48px] min-w-[48px] sm:min-w-[54px] items-center justify-center rounded-xl border border-[#42E8FF]/30 bg-[#08131F]/70 px-2.5 sm:px-3 font-hud text-[10px] sm:text-[11px] font-bold tracking-wider text-[#F1F6FA] active:border-[#42E8FF] active:bg-[#42E8FF]/20 touch-none"
         >
           ◀ YAW
         </button>
@@ -266,7 +271,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           onPointerCancel={() => {
             input.touchYaw = 0;
           }}
-          className="flex min-h-[48px] min-w-[54px] items-center justify-center rounded-xl border border-[#42E8FF]/30 bg-[#08131F]/70 px-3 font-hud text-[11px] font-bold tracking-wider text-[#F1F6FA] active:border-[#42E8FF] active:bg-[#42E8FF]/20 touch-none"
+          className="flex min-h-[42px] sm:min-h-[48px] min-w-[48px] sm:min-w-[54px] items-center justify-center rounded-xl border border-[#42E8FF]/30 bg-[#08131F]/70 px-2.5 sm:px-3 font-hud text-[10px] sm:text-[11px] font-bold tracking-wider text-[#F1F6FA] active:border-[#42E8FF] active:bg-[#42E8FF]/20 touch-none"
         >
           YAW ▶
         </button>
@@ -531,7 +536,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           input.touchBoost = false;
         }}
         aria-label="Throttle Slider"
-        className="relative flex h-44 w-12 flex-col items-center justify-between rounded-2xl border border-[#42E8FF]/40 bg-[#08131F]/75 py-1.5 backdrop-blur-sm touch-none"
+        className="relative flex h-32 landscape:h-32 md:h-44 w-10 sm:w-12 flex-col items-center justify-between rounded-2xl border border-[#42E8FF]/40 bg-[#08131F]/75 py-1.5 backdrop-blur-sm touch-none"
       >
         {/* Afterburner Top Zone */}
         <div

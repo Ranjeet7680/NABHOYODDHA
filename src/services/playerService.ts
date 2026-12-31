@@ -158,6 +158,34 @@ export function cacheUserBundle(uid: string, bundle: PlayerDataBundle): void {
   }
 }
 
+function buildLocalCloudFallbackBundle(
+  params: {
+    uid: string;
+    email: string | null;
+    emailVerified: boolean;
+    providerId: string;
+    callsign?: string;
+    avatarId?: string;
+  },
+  now: string,
+): PlayerDataBundle {
+  const localBundle = createDefaultGuestBundle();
+  localBundle.profile = {
+    ...localBundle.profile,
+    uid: params.uid,
+    isGuest: false,
+    email: params.email,
+    emailVerified: params.emailVerified,
+    providerId: params.providerId,
+    callsign: (params.callsign || params.email?.split('@')[0] || generateGuestCallsign()).slice(0, 20).toUpperCase(),
+    avatarId: params.avatarId || 'garuda',
+    createdAt: now,
+    updatedAt: now,
+    lastLogin: now,
+  };
+  return localBundle;
+}
+
 export async function loadOrCreateCloudProfile(params: {
   uid: string;
   email: string | null;
@@ -165,145 +193,177 @@ export async function loadOrCreateCloudProfile(params: {
   providerId: string;
   callsign?: string;
   avatarId?: string;
-}): Promise<{ bundle: PlayerDataBundle; isNewProfile: boolean }> {
+}): Promise<{ bundle: PlayerDataBundle; isNewProfile: boolean; offlineFallback?: boolean }> {
   const now = new Date().toISOString();
   const baseDefaults = createDefaultSettings();
 
   if (!db) {
     const cached = loadCachedUserBundle(params.uid);
-    if (cached) return { bundle: cached, isNewProfile: false };
-    const localBundle = createDefaultGuestBundle();
-    localBundle.profile = {
-      ...localBundle.profile,
-      uid: params.uid,
-      isGuest: false,
-      email: params.email,
-      emailVerified: params.emailVerified,
-      providerId: params.providerId,
-      callsign: params.callsign || generateGuestCallsign(),
-      avatarId: params.avatarId || 'garuda',
-    };
-    return { bundle: localBundle, isNewProfile: true };
+    if (cached) return { bundle: cached, isNewProfile: false, offlineFallback: true };
+    return { bundle: buildLocalCloudFallbackBundle(params, now), isNewProfile: true, offlineFallback: true };
   }
 
-  const root = playerRootRef(params.uid);
-  const snap = await getDoc(root);
+  try {
+    const root = playerRootRef(params.uid);
+    const snap = await getDoc(root);
 
-  if (!snap.exists()) {
-    const initialProfile: PilotProfile = {
+    if (!snap.exists()) {
+      const initialProfile: PilotProfile = {
+        uid: params.uid,
+        isGuest: false,
+        callsign: (params.callsign || params.email?.split('@')[0] || generateGuestCallsign()).slice(0, 20).toUpperCase(),
+        email: params.email,
+        emailVerified: params.emailVerified,
+        providerId: params.providerId,
+        avatarId: params.avatarId || 'garuda',
+        rank: 'SHISHYA',
+        level: 1,
+        xp: 0,
+        totalFlights: 0,
+        totalDistanceKm: 0,
+        totalFlightTimeSec: 0,
+        completedMissions: 0,
+        selectedAircraft: 'vayu-mk1',
+        selectedLivery: 'titanium-silver',
+        createdAt: now,
+        updatedAt: now,
+        lastLogin: now,
+      };
+
+      await setDoc(root, {
+        uid: initialProfile.uid,
+        isGuest: false,
+        callsign: initialProfile.callsign,
+        email: initialProfile.email,
+        emailVerified: initialProfile.emailVerified,
+        providerId: initialProfile.providerId,
+        avatarId: initialProfile.avatarId,
+        rank: initialProfile.rank,
+        level: initialProfile.level,
+        xp: 0,
+        totalFlights: 0,
+        totalDistance: 0,
+        totalFlightTime: 0,
+        completedMissions: 0,
+        selectedAircraft: initialProfile.selectedAircraft,
+        selectedLivery: initialProfile.selectedLivery,
+        discoveredWaypoints: ['01'],
+        completedLessons: [],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        lastLogin: serverTimestamp(),
+      });
+      await Promise.all([
+        setDoc(doc(root, 'settings', 'general'), { general: baseDefaults.general, audio: baseDefaults.audio, hud: baseDefaults.hud, accessibility: baseDefaults.accessibility, privacy: baseDefaults.privacy }),
+        setDoc(doc(root, 'settings', 'graphics'), { graphics: baseDefaults.graphics, weather: baseDefaults.weather, camera: baseDefaults.camera }),
+        setDoc(doc(root, 'settings', 'controls'), { controls: baseDefaults.controls, gameplay: baseDefaults.gameplay }),
+      ]);
+
+      const bundle: PlayerDataBundle = {
+        profile: initialProfile,
+        settings: baseDefaults,
+        flights: [],
+        achievements: {},
+        progress: {},
+        discoveredWaypoints: ['01'],
+        completedLessons: [],
+      };
+      cacheUserBundle(params.uid, bundle);
+      return { bundle, isNewProfile: true };
+    }
+
+    const data = snap.data();
+    const [genSnap, gfxSnap, ctrlSnap, flightsSnap, achSnap, progSnap] = await Promise.all([
+      getDoc(doc(root, 'settings', 'general')),
+      getDoc(doc(root, 'settings', 'graphics')),
+      getDoc(doc(root, 'settings', 'controls')),
+      getDocs(query(collection(root, 'flights'), orderBy('timestamp', 'desc'), limit(50))),
+      getDocs(collection(root, 'achievements')),
+      getDocs(collection(root, 'progress')),
+    ]);
+
+    const mergedSettings = mergeSettings(baseDefaults, {
+      ...(genSnap.exists() ? genSnap.data() : {}),
+      ...(gfxSnap.exists() ? gfxSnap.data() : {}),
+      ...(ctrlSnap.exists() ? ctrlSnap.data() : {}),
+    });
+
+    const flights: FlightRecord[] = [];
+    flightsSnap.forEach((d) => flights.push(d.data() as FlightRecord));
+
+    const achievements: Record<string, UnlockedAchievement> = {};
+    achSnap.forEach((d) => {
+      achievements[d.id] = d.data() as UnlockedAchievement;
+    });
+
+    const progress: Partial<Record<GameModeId, MissionProgress>> = {};
+    progSnap.forEach((d) => {
+      progress[d.id as GameModeId] = d.data() as MissionProgress;
+    });
+
+    const xp = Number(data.xp ?? 0);
+    const { rank, level } = computeRankAndLevel(xp);
+
+    const profile: PilotProfile = {
       uid: params.uid,
       isGuest: false,
-      callsign: (params.callsign || params.email?.split('@')[0] || generateGuestCallsign()).slice(0, 20).toUpperCase(),
+      callsign: String(data.callsign ?? 'VAYU-01'),
       email: params.email,
       emailVerified: params.emailVerified,
       providerId: params.providerId,
-      avatarId: params.avatarId || 'garuda',
-      rank: 'SHISHYA',
-      level: 1,
-      xp: 0,
-      totalFlights: 0,
-      totalDistanceKm: 0,
-      totalFlightTimeSec: 0,
-      completedMissions: 0,
-      selectedAircraft: 'vayu-mk1',
-      selectedLivery: 'titanium-silver',
-      createdAt: now,
+      avatarId: String(data.avatarId ?? 'garuda'),
+      rank,
+      level,
+      xp,
+      totalFlights: Number(data.totalFlights ?? 0),
+      totalDistanceKm: Number(data.totalDistance ?? data.totalDistanceKm ?? 0),
+      totalFlightTimeSec: Number(data.totalFlightTime ?? data.totalFlightTimeSec ?? 0),
+      completedMissions: Number(data.completedMissions ?? 0),
+      selectedAircraft: String(data.selectedAircraft ?? 'vayu-mk1'),
+      selectedLivery: (data.selectedLivery as PilotProfile['selectedLivery']) ?? 'titanium-silver',
+      createdAt: typeof data.createdAt?.toDate === 'function' ? data.createdAt.toDate().toISOString() : now,
       updatedAt: now,
       lastLogin: now,
     };
 
-    await setDoc(root, {
-      ...initialProfile,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      lastLogin: serverTimestamp(),
-    });
-    await Promise.all([
-      setDoc(doc(root, 'settings', 'general'), { general: baseDefaults.general, audio: baseDefaults.audio, hud: baseDefaults.hud, accessibility: baseDefaults.accessibility, privacy: baseDefaults.privacy }),
-      setDoc(doc(root, 'settings', 'graphics'), { graphics: baseDefaults.graphics, weather: baseDefaults.weather, camera: baseDefaults.camera }),
-      setDoc(doc(root, 'settings', 'controls'), { controls: baseDefaults.controls, gameplay: baseDefaults.gameplay }),
-    ]);
+    void setDoc(root, { lastLogin: serverTimestamp(), emailVerified: params.emailVerified }, { merge: true }).catch(() => {});
 
     const bundle: PlayerDataBundle = {
-      profile: initialProfile,
-      settings: baseDefaults,
-      flights: [],
-      achievements: {},
-      progress: {},
-      discoveredWaypoints: ['01'],
-      completedLessons: [],
+      profile,
+      settings: mergedSettings,
+      flights,
+      achievements,
+      progress,
+      discoveredWaypoints: Array.isArray(data.discoveredWaypoints) ? data.discoveredWaypoints : ['01'],
+      completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
     };
     cacheUserBundle(params.uid, bundle);
-    return { bundle, isNewProfile: true };
+    return { bundle, isNewProfile: false };
+  } catch (err) {
+    const cached = loadCachedUserBundle(params.uid);
+    if (cached) {
+      return {
+        bundle: {
+          ...cached,
+          profile: {
+            ...cached.profile,
+            email: params.email ?? cached.profile.email,
+            emailVerified: params.emailVerified,
+            lastLogin: now,
+          },
+        },
+        isNewProfile: false,
+        offlineFallback: true,
+      };
+    }
+    const code = (err as { code?: string })?.code ?? '';
+    if (code === 'unavailable' || code === 'failed-precondition' || code === 'permission-denied') {
+      const fallback = buildLocalCloudFallbackBundle(params, now);
+      cacheUserBundle(params.uid, fallback);
+      return { bundle: fallback, isNewProfile: false, offlineFallback: true };
+    }
+    throw err;
   }
-
-  const data = snap.data();
-  const [genSnap, gfxSnap, ctrlSnap, flightsSnap, achSnap, progSnap] = await Promise.all([
-    getDoc(doc(root, 'settings', 'general')),
-    getDoc(doc(root, 'settings', 'graphics')),
-    getDoc(doc(root, 'settings', 'controls')),
-    getDocs(query(collection(root, 'flights'), orderBy('timestamp', 'desc'), limit(50))),
-    getDocs(collection(root, 'achievements')),
-    getDocs(collection(root, 'progress')),
-  ]);
-
-  const mergedSettings = mergeSettings(baseDefaults, {
-    ...(genSnap.exists() ? genSnap.data() : {}),
-    ...(gfxSnap.exists() ? gfxSnap.data() : {}),
-    ...(ctrlSnap.exists() ? ctrlSnap.data() : {}),
-  });
-
-  const flights: FlightRecord[] = [];
-  flightsSnap.forEach((d) => flights.push(d.data() as FlightRecord));
-
-  const achievements: Record<string, UnlockedAchievement> = {};
-  achSnap.forEach((d) => {
-    achievements[d.id] = d.data() as UnlockedAchievement;
-  });
-
-  const progress: Partial<Record<GameModeId, MissionProgress>> = {};
-  progSnap.forEach((d) => {
-    progress[d.id as GameModeId] = d.data() as MissionProgress;
-  });
-
-  const xp = Number(data.xp ?? 0);
-  const { rank, level } = computeRankAndLevel(xp);
-
-  const profile: PilotProfile = {
-    uid: params.uid,
-    isGuest: false,
-    callsign: String(data.callsign ?? 'VAYU-01'),
-    email: params.email,
-    emailVerified: params.emailVerified,
-    providerId: params.providerId,
-    avatarId: String(data.avatarId ?? 'garuda'),
-    rank,
-    level,
-    xp,
-    totalFlights: Number(data.totalFlights ?? 0),
-    totalDistanceKm: Number(data.totalDistance ?? data.totalDistanceKm ?? 0),
-    totalFlightTimeSec: Number(data.totalFlightTime ?? data.totalFlightTimeSec ?? 0),
-    completedMissions: Number(data.completedMissions ?? 0),
-    selectedAircraft: String(data.selectedAircraft ?? 'vayu-mk1'),
-    selectedLivery: (data.selectedLivery as PilotProfile['selectedLivery']) ?? 'titanium-silver',
-    createdAt: typeof data.createdAt?.toDate === 'function' ? data.createdAt.toDate().toISOString() : now,
-    updatedAt: now,
-    lastLogin: now,
-  };
-
-  await setDoc(root, { lastLogin: serverTimestamp(), emailVerified: params.emailVerified }, { merge: true });
-
-  const bundle: PlayerDataBundle = {
-    profile,
-    settings: mergedSettings,
-    flights,
-    achievements,
-    progress,
-    discoveredWaypoints: Array.isArray(data.discoveredWaypoints) ? data.discoveredWaypoints : ['01'],
-    completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
-  };
-  cacheUserBundle(params.uid, bundle);
-  return { bundle, isNewProfile: false };
 }
 
 export async function syncCloudProfileAndMeta(

@@ -1,5 +1,10 @@
+import { Capacitor } from '@capacitor/core';
+
 export const TRAILER_DURATION_SEC = 243.6135;
-export const TRAILER_AUDIO_URL = '/assets/audio/NABHOYODDHA.mp3';
+export const TRAILER_AUDIO_URL =
+  typeof window !== 'undefined' && Capacitor.isNativePlatform()
+    ? 'https://nabhoyoddha.vercel.app/assets/audio/NABHOYODDHA.mp3'
+    : '/assets/audio/NABHOYODDHA.mp3';
 export const TRAILER_HERO_AIRCRAFT_ID = 'vayu-mk1';
 
 export interface TrailerSceneDef {
