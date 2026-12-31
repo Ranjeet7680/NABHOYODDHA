@@ -96,6 +96,43 @@ export function distanceToRiver(x: number, z: number): number {
   return minD;
 }
 
+const MAJOR_ROAD_SEGMENTS: [[number, number], [number, number]][] = [
+  // Coastal Highway connecting Vayu Field -> Setu Bridge -> Maya City -> Surya Cliffs
+  [[11200, 35680], [19680, 35680]],
+  [[19680, 35680], [28400, 29120]],
+  [[28400, 29120], [34200, 21000]],
+  [[34200, 21000], [37840, 12800]],
+  // Inland Highway connecting Maya City -> Jal Falls -> Rudra Bend -> Indraprastha
+  [[28400, 29120], [27440, 21040]],
+  [[27440, 21040], [19600, 18880]],
+  [[19600, 18880], [11600, 10800]],
+];
+
+/** Minimum horizontal distance in meters from (x, z) to any major highway spline. */
+export function distanceToMajorRoads(x: number, z: number): number {
+  let minD = Infinity;
+  for (const [a, b] of MAJOR_ROAD_SEGMENTS) {
+    const d = distToSegment(x, z, a[0], a[1], b[0], b[1]);
+    if (d < minD) minD = d;
+  }
+  return minD;
+}
+
+/** Minimum distance in meters from (x, z) to primary airfields & runways (Vayu Field / Surya Airbase / Garuda Strip). */
+export function distanceToRunways(x: number, z: number): number {
+  const vayu = WAYPOINT_BY_ID['01'];
+  let minD = distToSegment(x, z, vayu.x - 1400, vayu.z - 800, vayu.x + 1400, vayu.z + 800);
+  const surya = WAYPOINT_BY_ID['37'];
+  if (surya) {
+    minD = Math.min(minD, Math.hypot(x - surya.x, z - surya.z));
+  }
+  const garuda = WAYPOINT_BY_ID['39'];
+  if (garuda) {
+    minD = Math.min(minD, Math.hypot(x - garuda.x, z - garuda.z));
+  }
+  return minD;
+}
+
 /**
  * Deterministic height in meters above Mean Sea Level (MSL = 0).
  * Sea floor goes down to -60m; Hima Peak rises to ~1,950m.

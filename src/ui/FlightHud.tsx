@@ -348,7 +348,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
                     }}
                     className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-bold hover:bg-white/10"
                   >
-                    <Film className="h-3.5 w-3.5 text-[#42F5A1]" /> 30s Replay
+                    <Film className="h-3.5 w-3.5 text-[#42F5A1]" /> Flight Replay
                   </button>
                 )}
                 {onToggleFullscreen && (
@@ -412,6 +412,15 @@ export const FlightHud: React.FC<FlightHudProps> = ({
             aglM={telemetry.aglM}
             onReset={onReset}
           />
+        )}
+
+        {snap.gateRecoveryCue && !isMinimal && !telemetry.crashed && (
+          <div
+            className="rounded-lg border border-[#FFB83D]/55 bg-[#08131F]/80 px-3 py-1 font-hud text-[10px] font-bold tracking-[0.18em] text-[#FFB83D] shadow-lg backdrop-blur-sm"
+            role="status"
+          >
+            {snap.gateRecoveryCue}
+          </div>
         )}
 
         {snap.lifecycle?.statusBanner && !telemetry.crashed && (

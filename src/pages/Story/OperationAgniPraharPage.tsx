@@ -10,6 +10,7 @@ import {
 import * as THREE from 'three';
 import { WAYPOINT_BY_ID } from '../../data/worldData';
 import { NabhoyoddhaEngine, type EngineUiSnapshot } from '../../game/NabhoyoddhaEngine';
+import { acquireScreenWakeLock, releaseScreenWakeLock } from '../../services/permissionsService';
 import { DialogueManager } from '../../story/DialogueManager';
 import { useGameStore } from '../../store/useGameStore';
 import { FlightHud } from '../../ui/FlightHud';
@@ -146,8 +147,10 @@ export const OperationAgniPraharPage: React.FC = () => {
     engine.setWeather('thunderstorm');
     engine.startMode('free-flight', true, true);
     engine.setPaused(true);
+    void acquireScreenWakeLock();
 
     return () => {
+      void releaseScreenWakeLock();
       dialogueMgrRef.current?.dispose();
       engine.dispose();
     };

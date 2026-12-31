@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /reset-link-sent
+Disallow: /verify-email
+Disallow: /verification-success
+Disallow: /auth-error
+Disallow: /results/
+
+Sitemap: https://nabhoyoddha.vercel.app/sitemap.xml

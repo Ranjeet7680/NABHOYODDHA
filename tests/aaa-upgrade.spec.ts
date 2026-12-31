@@ -83,6 +83,17 @@ test('AAA systems: Operation Agni Prahar, 16-category Settings, Filters, Sensors
   expect(after!.player.speed).toBeGreaterThan(before!.player.speed);
   expect(after!.renderer.calls).toBeGreaterThan(0);
 
+  // 4. Verify Camera Mode cuts & Isolated Flight Replay Bar
+  await page.keyboard.press('KeyC');
+  await page.waitForTimeout(150);
+  await page.getByTitle('More Flight Actions').click();
+  await page.getByRole('button', { name: /Flight Replay/i }).click();
+  await expect(page.getByText(/FLIGHT REPLAY/i)).toBeVisible();
+  await page.getByRole('button', { name: /^2x$/ }).click();
+  await page.getByRole('button', { name: /Exit Replay/i }).click();
+  const postReplay = await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__);
+  expect(postReplay!.score).toBe(after!.score);
+
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

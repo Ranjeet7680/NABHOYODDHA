@@ -27,6 +27,7 @@ export class ParticleEffects {
   private readonly weatherMesh: THREE.Points;
   private readonly weatherGeo: THREE.BufferGeometry;
   private readonly weatherMat: THREE.PointsMaterial;
+  private readonly weatherTex: THREE.CanvasTexture;
   private cursor = 0;
   private readonly maxParticles = 420;
   private spawnTimer = 0;
@@ -105,8 +106,22 @@ export class ParticleEffects {
     }
     this.weatherGeo = new THREE.BufferGeometry();
     this.weatherGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const spriteCanvas = document.createElement('canvas');
+    spriteCanvas.width = 32;
+    spriteCanvas.height = 32;
+    const sctx = spriteCanvas.getContext('2d');
+    if (sctx) {
+      const grad = sctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+      grad.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+      grad.addColorStop(0.45, 'rgba(224,242,254,0.65)');
+      grad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+      sctx.fillStyle = grad;
+      sctx.fillRect(0, 0, 32, 32);
+    }
+    this.weatherTex = new THREE.CanvasTexture(spriteCanvas);
     this.weatherMat = new THREE.PointsMaterial({
       color: 0xdbeafe,
+      map: this.weatherTex,
       size: 1.5,
       transparent: true,
       opacity: 0.65,
@@ -255,5 +270,6 @@ export class ParticleEffects {
     (this.instanced.material as THREE.Material).dispose();
     this.weatherGeo.dispose();
     this.weatherMat.dispose();
+    this.weatherTex.dispose();
   }
 }

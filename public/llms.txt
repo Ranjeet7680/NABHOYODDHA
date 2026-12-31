@@ -1,0 +1,15 @@
+# NABHOYODDHA (नभोयोद्धा)
+
+> Free cross-platform 3D WebGL 2 arcade fighter jet flight and aerial combat simulator by SKYROOT Gaming Technology & NEXORA Team.
+
+- Live Web App: https://nabhoyoddha.vercel.app/
+- Android APK Releases: https://github.com/Ranjeet7680/NABHOYODDHA/releases
+- Instant Guest Play: https://nabhoyoddha.vercel.app/play?guest=1
+- Story Operation Agni Prahar: https://nabhoyoddha.vercel.app/story/agni-prahar?guest=1
+- Source Repository: https://github.com/Ranjeet7680/NABHOYODDHA
+
+## Core Highlights
+- 96x96 km Nila Coast open world with Maya City, Surya Airbase, Kaalgarh Island, Hima Peaks, and 45 named waypoints.
+- Real-time Three.js WebGL 2 rendering with Gerstner ocean waves, planar water reflections, Worley-Perlin clouds, texel-snapped dual shadow cascades, and 15 post-processing visual filters.
+- Selectable aircraft archetypes with PBR materials, retractable landing gear, cockpit instruments, dynamic Chase/Cockpit/Orbit cameras, and EN/HI/Hinglish radio story missions.
+- Accessible desktop keyboard/mouse/gamepad and landscape mobile virtual joystick, throttle slider, and gyroscope flight controls.

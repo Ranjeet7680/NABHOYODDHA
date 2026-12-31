@@ -278,6 +278,38 @@ export class ProceduralAircraft {
       opacity: 0.60,
       envMapIntensity: 1.45,
     });
+    this.canopyMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uCanopyTime = { value: 0 };
+      shader.uniforms.uCanopyRain = { value: 0 };
+      shader.uniforms.uCanopySpeed = { value: 150 };
+      this.canopyMat.userData.shader = shader;
+
+      shader.vertexShader =
+        'varying vec3 vCanopyLocal;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvCanopyLocal = position;',
+        );
+
+      shader.fragmentShader =
+        `uniform float uCanopyTime;\nuniform float uCanopyRain;\nuniform float uCanopySpeed;\nvarying vec3 vCanopyLocal;
+         float cpHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n` +
+        shader.fragmentShader.replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+           if (uCanopyRain > 0.02) {
+             float streakSpeed = mix(0.8, 3.8, clamp(uCanopySpeed / 320.0, 0.0, 1.0));
+             vec2 gUv = vec2(vCanopyLocal.x * 26.0, vCanopyLocal.z * 14.0 - uCanopyTime * streakSpeed);
+             vec2 cell = floor(gUv);
+             vec2 f = fract(gUv) - 0.5;
+             float rnd = cpHash(cell);
+             float drop = smoothstep(0.24, 0.03, length(vec2(f.x * 1.4, f.y * 0.55))) * step(0.55, rnd) * uCanopyRain;
+             roughnessFactor = clamp(roughnessFactor + drop * 0.35, 0.04, 0.55);
+             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.90, 1.0), drop * 0.35);
+           }`,
+        );
+    };
+    this.canopyMat.customProgramCacheKey = () => 'nabhoyoddha-canopy-weather-v1';
     this.hudGlassMat = new THREE.MeshBasicMaterial({
       color: 0x55e6ff,
       transparent: true,
@@ -772,8 +804,18 @@ export class ProceduralAircraft {
       flapsActive?: boolean;
       heatDistortion?: boolean;
       exhaustQuality?: 'low' | 'medium' | 'high' | 'ultra';
+      rainAmount?: number;
+      speedMs?: number;
     },
   ): void {
+    const canopyShader = this.canopyMat.userData.shader as
+      | { uniforms: { uCanopyTime: { value: number }; uCanopyRain: { value: number }; uCanopySpeed: { value: number } } }
+      | undefined;
+    if (canopyShader) {
+      canopyShader.uniforms.uCanopyTime.value = elapsed;
+      canopyShader.uniforms.uCanopyRain.value = options?.rainAmount ?? 0;
+      canopyShader.uniforms.uCanopySpeed.value = options?.speedMs ?? 150;
+    }
     const abLevel = this.spec.hasAfterburner ? (options?.afterburnerLevel ?? (afterburner ? 1.0 : 0.0)) : 0.0;
     const flapBias = options?.flapsActive ? 0.28 : 0;
 

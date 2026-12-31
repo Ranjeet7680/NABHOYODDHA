@@ -94,6 +94,7 @@ export class CameraRig {
       afterburnerLevel: options.afterburnerLevel ?? (afterburner ? 1 : 0),
       angularVel: options.angularVel ?? new THREE.Vector3(),
       jetVelocity: options.jetVelocity ?? new THREE.Vector3(0, 0, -150),
+      obstacleQuery: options.obstacleQuery,
     });
   }
 }

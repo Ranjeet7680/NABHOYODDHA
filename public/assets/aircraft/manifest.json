@@ -1,0 +1,171 @@
+{
+  "schemaVersion": "1.1.0",
+  "studio": "SKYROOT Gaming Technology & NEXORA Team",
+  "assets": [
+    {
+      "id": "vayu-mk1",
+      "name": "VAYU MK-I NABHOYODDHA",
+      "source": "SKYROOT Procedural Airframe & External GLB Slot",
+      "license": "Proprietary / Original NABHOYODDHA IP",
+      "triCounts": {
+        "lod0": 84000,
+        "lod1": 36000,
+        "lod2": 11500,
+        "lod3": 2800
+      },
+      "textureRes": {
+        "desktopUltra": "2048px-4096px",
+        "mobileHigh": "1024px-2048px",
+        "low": "512px-1024px"
+      },
+      "modelUrl": null,
+      "fallback": "procedural",
+      "nodeBindings": {
+        "aileronL": "Aileron_L",
+        "aileronR": "Aileron_R",
+        "elevatorL": "Elevator_L",
+        "elevatorR": "Elevator_R",
+        "rudderL": "Rudder_L",
+        "rudderR": "Rudder_R",
+        "gearNose": "Gear_Nose",
+        "gearMainL": "Gear_Main_L",
+        "gearMainR": "Gear_Main_R",
+        "nozzleL": "Nozzle_L",
+        "nozzleR": "Nozzle_R",
+        "canopy": "Canopy_Glass"
+      }
+    },
+    {
+      "id": "garuda-gold",
+      "name": "GARUDA MK-II ROYAL STEALTH",
+      "source": "SKYROOT Procedural Airframe & External GLB Slot",
+      "license": "Proprietary / Original NABHOYODDHA IP",
+      "triCounts": {
+        "lod0": 92000,
+        "lod1": 40000,
+        "lod2": 12000,
+        "lod3": 3100
+      },
+      "textureRes": {
+        "desktopUltra": "2048px-4096px",
+        "mobileHigh": "1024px-2048px",
+        "low": "512px-1024px"
+      },
+      "modelUrl": null,
+      "fallback": "procedural",
+      "nodeBindings": {
+        "aileronL": "Aileron_L",
+        "aileronR": "Aileron_R",
+        "elevatorL": "Elevator_L",
+        "elevatorR": "Elevator_R",
+        "rudderL": "Rudder_L",
+        "rudderR": "Rudder_R",
+        "gearNose": "Gear_Nose",
+        "gearMainL": "Gear_Main_L",
+        "gearMainR": "Gear_Main_R",
+        "nozzleL": "Nozzle_L",
+        "nozzleR": "Nozzle_R",
+        "canopy": "Canopy_Glass"
+      }
+    },
+    {
+      "id": "vajra-interceptor",
+      "name": "VAJRA X-77 INTERCEPTOR",
+      "source": "SKYROOT Procedural Airframe & External GLB Slot",
+      "license": "Proprietary / Original NABHOYODDHA IP",
+      "triCounts": {
+        "lod0": 88000,
+        "lod1": 38000,
+        "lod2": 11000,
+        "lod3": 2600
+      },
+      "textureRes": {
+        "desktopUltra": "2048px-4096px",
+        "mobileHigh": "1024px-2048px",
+        "low": "512px-1024px"
+      },
+      "modelUrl": null,
+      "fallback": "procedural",
+      "nodeBindings": {
+        "aileronL": "Aileron_L",
+        "aileronR": "Aileron_R",
+        "elevatorL": "Elevator_L",
+        "elevatorR": "Elevator_R",
+        "rudderL": "Rudder_L",
+        "rudderR": "Rudder_R",
+        "gearNose": "Gear_Nose",
+        "gearMainL": "Gear_Main_L",
+        "gearMainR": "Gear_Main_R",
+        "nozzleL": "Nozzle_L",
+        "nozzleR": "Nozzle_R",
+        "canopy": "Canopy_Glass"
+      }
+    },
+    {
+      "id": "agni-s9",
+      "name": "AGNI S9 STRIKE FIGHTER",
+      "source": "SKYROOT Procedural Airframe & External GLB Slot",
+      "license": "Proprietary / Original NABHOYODDHA IP",
+      "triCounts": {
+        "lod0": 95000,
+        "lod1": 41000,
+        "lod2": 13200,
+        "lod3": 3200
+      },
+      "textureRes": {
+        "desktopUltra": "2048px-4096px",
+        "mobileHigh": "1024px-2048px",
+        "low": "512px-1024px"
+      },
+      "modelUrl": null,
+      "fallback": "procedural",
+      "nodeBindings": {
+        "aileronL": "Aileron_L",
+        "aileronR": "Aileron_R",
+        "elevatorL": "Elevator_L",
+        "elevatorR": "Elevator_R",
+        "rudderL": "Rudder_L",
+        "rudderR": "Rudder_R",
+        "gearNose": "Gear_Nose",
+        "gearMainL": "Gear_Main_L",
+        "gearMainR": "Gear_Main_R",
+        "nozzleL": "Nozzle_L",
+        "nozzleR": "Nozzle_R",
+        "canopy": "Canopy_Glass"
+      }
+    },
+    {
+      "id": "trishul-f5",
+      "name": "TRISHUL F5 MULTIROLE",
+      "source": "SKYROOT Procedural Airframe & External GLB Slot",
+      "license": "Proprietary / Original NABHOYODDHA IP",
+      "triCounts": {
+        "lod0": 86000,
+        "lod1": 37000,
+        "lod2": 11800,
+        "lod3": 2900
+      },
+      "textureRes": {
+        "desktopUltra": "2048px-4096px",
+        "mobileHigh": "1024px-2048px",
+        "low": "512px-1024px"
+      },
+      "modelUrl": null,
+      "fallback": "procedural",
+      "nodeBindings": {
+        "aileronL": "Aileron_L",
+        "aileronR": "Aileron_R",
+        "elevatorL": "Elevator_L",
+        "elevatorR": "Elevator_R",
+        "rudderL": "Rudder_L",
+        "rudderR": "Rudder_R",
+        "gearNose": "Gear_Nose",
+        "gearMainL": "Gear_Main_L",
+        "gearMainR": "Gear_Main_R",
+        "nozzleL": "Nozzle_L",
+        "nozzleR": "Nozzle_R",
+        "canopy": "Canopy_Glass"
+      }
+    }
+  ]
+}

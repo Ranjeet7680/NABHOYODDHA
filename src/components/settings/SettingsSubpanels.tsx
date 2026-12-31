@@ -7,6 +7,11 @@ import {
 } from 'lucide-react';
 import artFlight from '../../assets/art-flight-keyart.jpg';
 import { DEFAULT_COLOR_CORRECTION } from '../../data/gameCatalog';
+import {
+  getBrowserPermissionSnapshot,
+  requestAllFlightPermissions,
+  type WebPermissionSnapshot,
+} from '../../services/permissionsService';
 import type {
   ColorCorrectionSettings,
   ControlCurveId,
@@ -264,7 +269,12 @@ export const SensorCalibrationPanel: React.FC<{
   const [calibrating, setCalibrating] = useState(false);
   const [calStatus, setCalStatus] = useState<'IDLE' | 'CALIBRATING' | 'SUCCESS'>('IDLE');
   const [permStatus, setPermStatus] = useState<string>('AVAILABLE');
+  const [webPerms, setWebPerms] = useState<WebPermissionSnapshot | null>(null);
   const samplesRef = useRef<{ p: number; r: number }[]>([]);
+
+  useEffect(() => {
+    void getBrowserPermissionSnapshot().then(setWebPerms);
+  }, []);
 
   useEffect(() => {
     const supported = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window;
@@ -306,23 +316,14 @@ export const SensorCalibrationPanel: React.FC<{
   };
 
   const requestMotionPerm = async () => {
-    const reqPerm = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
-      ?.requestPermission;
-    if (typeof reqPerm === 'function') {
-      try {
-        const res = await reqPerm();
-        if (res === 'granted') {
-          setPermStatus('ACTIVE');
-          onPatchControls({ gyroscope: true, gyroMode: controls.gyroMode === 'off' ? 'flight' : controls.gyroMode });
-        } else {
-          setPermStatus('PERMISSION DENIED');
-        }
-      } catch {
-        setPermStatus('PERMISSION DENIED');
-      }
-    } else {
+    const res = await requestAllFlightPermissions();
+    const snap = await getBrowserPermissionSnapshot();
+    setWebPerms(snap);
+    if (res.motion !== 'denied') {
       setPermStatus('ACTIVE');
       onPatchControls({ gyroscope: true, gyroMode: controls.gyroMode === 'off' ? 'flight' : controls.gyroMode });
+    } else {
+      setPermStatus('PERMISSION DENIED');
     }
   };
 
@@ -420,6 +421,36 @@ export const SensorCalibrationPanel: React.FC<{
           )}
         </div>
       </div>
+
+      {/* Browser & Device Permissions Status */}
+      {webPerms && (
+        <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-[11px]">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-hud font-bold text-[#42E8FF]">WEBSITE &amp; DEVICE PERMISSIONS</span>
+            <button
+              type="button"
+              onClick={() => void requestMotionPerm()}
+              className="rounded-lg border border-[#42F5A1]/40 bg-[#42F5A1]/15 px-2.5 py-1 text-[10px] font-bold text-[#42F5A1]"
+            >
+              Grant All Flight Permissions
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-300">
+            <div className="rounded-lg border border-white/10 bg-[#08131F]/80 px-2.5 py-1.5">
+              Gyroscope: <strong className={webPerms.motionSupported ? 'text-[#42F5A1]' : 'text-slate-400'}>{webPerms.motionSupported ? 'Ready' : 'N/A'}</strong>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-[#08131F]/80 px-2.5 py-1.5">
+              Wake Lock: <strong className={webPerms.wakeLockActive ? 'text-[#42F5A1]' : webPerms.wakeLockSupported ? 'text-[#FFB83D]' : 'text-slate-400'}>{webPerms.wakeLockActive ? 'Active' : webPerms.wakeLockSupported ? 'Supported' : 'N/A'}</strong>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-[#08131F]/80 px-2.5 py-1.5">
+              Save Storage: <strong className={webPerms.persistentStorageGranted ? 'text-[#42F5A1]' : 'text-[#FFB83D]'}>{webPerms.persistentStorageGranted ? 'Persistent' : webPerms.persistentStorageSupported ? 'Available' : 'Standard'}</strong>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-[#08131F]/80 px-2.5 py-1.5">
+              Haptics: <strong className={webPerms.vibrationSupported ? 'text-[#42F5A1]' : 'text-slate-400'}>{webPerms.vibrationSupported ? 'Enabled' : 'N/A'}</strong>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

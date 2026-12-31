@@ -106,3 +106,71 @@ export function segmentToPointDistance(
   const cz = a.z + abz * t - p.z;
   return Math.hypot(cx, cy, cz);
 }
+
+export interface GateCrossingResult {
+  crossed: boolean;
+  wrongWay: boolean;
+  nearMiss: boolean;
+  fraction: number;
+  localU: number;
+  localV: number;
+}
+
+const _relPrev = new THREE.Vector3();
+const _relNext = new THREE.Vector3();
+const _crossPt = new THREE.Vector3();
+const _crossOffset = new THREE.Vector3();
+
+/**
+ * Oriented swept-plane gate intersection test (WO-02).
+ * Computes signed plane distances along `gateForward`, resolves crossing fraction `t`,
+ * validates radial/elliptical aperture containment, and detects wrong-way or near-miss passes.
+ */
+export function intersectOrientedGate(
+  prevPos: THREE.Vector3,
+  nextPos: THREE.Vector3,
+  gateCenter: THREE.Vector3,
+  gateForward: THREE.Vector3,
+  gateRight: THREE.Vector3,
+  gateUp: THREE.Vector3,
+  halfWidth: number,
+  halfHeight = halfWidth,
+): GateCrossingResult {
+  _relPrev.subVectors(prevPos, gateCenter);
+  _relNext.subVectors(nextPos, gateCenter);
+
+  const d0 = _relPrev.dot(gateForward);
+  const d1 = _relNext.dot(gateForward);
+  const delta = d1 - d0;
+
+  // Forward crossing across the oriented plane
+  if (Math.abs(delta) > 1e-4 && d0 <= 0.5 && d1 > 0) {
+    const t = Math.max(0, Math.min(1, d0 / (d0 - d1)));
+    _crossPt.lerpVectors(prevPos, nextPos, t);
+    _crossOffset.subVectors(_crossPt, gateCenter);
+    const localU = _crossOffset.dot(gateRight);
+    const localV = _crossOffset.dot(gateUp);
+    const normR2 = (localU / Math.max(1, halfWidth)) ** 2 + (localV / Math.max(1, halfHeight)) ** 2;
+    if (normR2 <= 1.0) {
+      return { crossed: true, wrongWay: false, nearMiss: false, fraction: t, localU, localV };
+    }
+    if (normR2 <= 5.76) {
+      return { crossed: false, wrongWay: false, nearMiss: true, fraction: t, localU, localV };
+    }
+  }
+
+  // Wrong-way pass through or beside the gate plane
+  if (Math.abs(delta) > 1e-4 && d0 >= -0.5 && d1 < 0) {
+    const t = Math.max(0, Math.min(1, d0 / (d0 - d1)));
+    _crossPt.lerpVectors(prevPos, nextPos, t);
+    _crossOffset.subVectors(_crossPt, gateCenter);
+    const localU = _crossOffset.dot(gateRight);
+    const localV = _crossOffset.dot(gateUp);
+    const normR2 = (localU / Math.max(1, halfWidth)) ** 2 + (localV / Math.max(1, halfHeight)) ** 2;
+    if (normR2 <= 3.24) {
+      return { crossed: false, wrongWay: true, nearMiss: false, fraction: t, localU, localV };
+    }
+  }
+
+  return { crossed: false, wrongWay: false, nearMiss: false, fraction: 0, localU: 0, localV: 0 };
+}

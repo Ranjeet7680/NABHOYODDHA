@@ -22,6 +22,7 @@ interface CityBuildingPlacement {
  */
 export class ProceduralCities {
   readonly group = new THREE.Group();
+  readonly colliderBoxes: { cx: number; baseY: number; cz: number; w: number; h: number; d: number }[] = [];
   private readonly boxMesh: THREE.InstancedMesh;
   private readonly domeMesh: THREE.InstancedMesh;
   private readonly boxMat: THREE.MeshStandardMaterial;
@@ -169,6 +170,8 @@ export class ProceduralCities {
       dummy.updateMatrix();
       this.boxMesh.setMatrixAt(i, dummy.matrix);
       this.boxMesh.setColorAt(i, b.color);
+      const maxSpan = Math.max(b.w, b.d);
+      this.colliderBoxes.push({ cx: b.x, baseY: b.y - 2, cz: b.z, w: maxSpan, h: b.h, d: maxSpan });
     });
     this.boxMesh.instanceMatrix.needsUpdate = true;
     if (this.boxMesh.instanceColor) this.boxMesh.instanceColor.needsUpdate = true;

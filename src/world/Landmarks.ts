@@ -37,6 +37,7 @@ export class Landmarks {
   readonly bridgeGroup = new THREE.Group();
   readonly gatesGroup = new THREE.Group();
   readonly gates: GateVisual[] = [];
+  readonly colliderBoxes: { cx: number; baseY: number; cz: number; w: number; h: number; d: number }[] = [];
 
   private readonly cityWindowMat: THREE.MeshStandardMaterial;
   private readonly cityRoadMat: THREE.MeshStandardMaterial;
@@ -51,6 +52,9 @@ export class Landmarks {
   private readonly windsock: THREE.Mesh;
   private readonly approachLights: THREE.Mesh[] = [];
   private readonly approachMat: THREE.MeshStandardMaterial;
+  private readonly papiMats: THREE.MeshStandardMaterial[] = [];
+  private readonly taxiChevrons: THREE.Mesh[] = [];
+  private readonly taxiMat: THREE.MeshStandardMaterial;
 
   private readonly waterfallMat: THREE.ShaderMaterial;
   private readonly beaconBeam: THREE.Mesh;
@@ -73,6 +77,9 @@ export class Landmarks {
     this.windsock = airport.windsock;
     this.approachLights = airport.approachLights;
     this.approachMat = airport.approachMat;
+    this.papiMats = airport.papiMats;
+    this.taxiChevrons = airport.taxiChevrons;
+    this.taxiMat = airport.taxiMat;
 
     const bridge = this.buildSetuBridge();
     this.bridgeTrafficMesh = bridge.traffic;
@@ -126,6 +133,9 @@ export class Landmarks {
     windsock: THREE.Mesh;
     approachLights: THREE.Mesh[];
     approachMat: THREE.MeshStandardMaterial;
+    papiMats: THREE.MeshStandardMaterial[];
+    taxiChevrons: THREE.Mesh[];
+    taxiMat: THREE.MeshStandardMaterial;
   } {
     const vayu = WAYPOINT_BY_ID['01'];
     const base = new THREE.Group();
@@ -201,6 +211,42 @@ export class Landmarks {
       base.add(taxi);
     }
 
+    // 4-Box PAPI Precision Approach Path Indicator (WO-08) beside Runway 09 threshold
+    const papiMats: THREE.MeshStandardMaterial[] = [];
+    const papiGeo = this.addGeo(new THREE.BoxGeometry(6, 3.2, 5.5));
+    for (let p = 0; p < 4; p += 1) {
+      const pMat = this.addMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x111827,
+          emissive: p < 2 ? 0xf8fafc : 0xef4444,
+          emissiveIntensity: 3.2,
+        }),
+      );
+      const box = new THREE.Mesh(papiGeo, pMat);
+      box.position.set(-1060, 2.2, -165 + p * 12);
+      base.add(box);
+      papiMats.push(pMat);
+    }
+
+    // Illuminated Taxiway Guidance Chevrons (WO-08) leading apron -> runway
+    const taxiChevrons: THREE.Mesh[] = [];
+    const taxiMat = this.addMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x08131f,
+        emissive: 0x42e8ff,
+        emissiveIntensity: 0.4,
+      }),
+    );
+    const chevTaxiGeo = this.addGeo(new THREE.ConeGeometry(4.2, 10, 3));
+    chevTaxiGeo.rotateX(-Math.PI / 2);
+    chevTaxiGeo.scale(1, 0.25, 1);
+    for (let c = 0; c < 6; c += 1) {
+      const cm = new THREE.Mesh(chevTaxiGeo, taxiMat);
+      cm.position.set(-240, 1.0, 220 - c * 42);
+      base.add(cm);
+      taxiChevrons.push(cm);
+    }
+
     // Instanced Runway Edge Lights (amber/cyan)
     const edgeLightGeo = this.addGeo(new THREE.SphereGeometry(2.0, 6, 6));
     const edgeLights = new THREE.InstancedMesh(edgeLightGeo, lightAmberMat, 88);
@@ -251,6 +297,15 @@ export class Landmarks {
       hr.scale.set(1, 0.36, 1);
       hr.position.set(hx, 24, 345);
       base.add(h, hr);
+      const localP = new THREE.Vector3(hx, 0, 345).applyAxisAngle(new THREE.Vector3(0, 1, 0), base.rotation.y);
+      this.colliderBoxes.push({
+        cx: vayu.x + localP.x,
+        baseY: 34.4,
+        cz: vayu.z + localP.z,
+        w: 135,
+        h: 38,
+        d: 135,
+      });
     }
 
     // Maintenance building + Fuel tanks
@@ -344,7 +399,7 @@ export class Landmarks {
     base.add(fence);
 
     this.group.add(base);
-    return { radar, towerCab, windsock, approachLights, approachMat };
+    return { radar, towerCab, windsock, approachLights, approachMat, papiMats, taxiChevrons, taxiMat };
   }
 
   getVayuAtcTowerWorldPos(out: THREE.Vector3): THREE.Vector3 {
@@ -638,6 +693,7 @@ export class Landmarks {
           c.setRGB(0.86, 0.78, 0.66);
         }
         buildings.setColorAt(count, c);
+        this.colliderBoxes.push({ cx: wx, baseY: ground - 1, cz: wz, w, h, d });
         count += 1;
       }
     }
@@ -817,6 +873,9 @@ export class Landmarks {
       g.position.set(pos.x, pos.y, pos.z);
       if (i < waypointIds.length - 1) {
         g.lookAt(nextPos.x, nextPos.y, nextPos.z);
+      } else if (i > 0) {
+        const prevPos = getWaypointWorldPos(waypointIds[i - 1]);
+        g.lookAt(pos.x * 2 - prevPos.x, pos.y * 2 - prevPos.y, pos.z * 2 - prevPos.z);
       }
 
       const ringMat = this.addMat(
@@ -883,6 +942,8 @@ export class Landmarks {
     formationTargetQuat: THREE.Quaternion | null,
     weather: WeatherId = 'clear',
     windIntensity = 0.25,
+    jetPos?: THREE.Vector3,
+    taxiGuidanceActive = false,
   ): void {
     this.gatesGroup.visible = showGates;
     for (let i = 0; i < this.gates.length; i += 1) {
@@ -919,7 +980,7 @@ export class Landmarks {
       }
     }
 
-    // Airport animations (ATC radar, windsock, sequenced rabbit approach strobes)
+    // Airport animations (ATC radar, windsock, PAPI 3.0 deg glide slope, taxiway chevrons, rabbit strobes)
     this.atcRadar.rotation.y = elapsed * 1.4;
     this.windsock.rotation.y = Math.sin(elapsed * 2.1) * 0.2 * (0.5 + windIntensity);
     const activeRabbit = Math.floor(elapsed * 10) % this.approachLights.length;
@@ -927,6 +988,24 @@ export class Landmarks {
       this.approachLights[i].scale.setScalar(i === activeRabbit ? 1.45 : 0.9);
     }
     this.approachMat.emissiveIntensity = isNight ? 3.6 : 2.1;
+
+    if (jetPos && this.papiMats.length === 4) {
+      const vayu = WAYPOINT_BY_ID['01'];
+      const horizDist = Math.max(120, Math.hypot(jetPos.x - vayu.x, jetPos.z - vayu.z));
+      const glideDeg = THREE.MathUtils.radToDeg(Math.atan2(Math.max(0, jetPos.y - 35), horizDist));
+      const thresholds = [2.5, 2.8, 3.2, 3.5];
+      for (let i = 0; i < 4; i += 1) {
+        const isWhite = glideDeg >= thresholds[i];
+        this.papiMats[i].emissive.setHex(isWhite ? 0xf8fafc : 0xef4444);
+        this.papiMats[i].emissiveIntensity = isNight ? 3.8 : 2.8;
+      }
+    }
+
+    const activeTaxiPulse = Math.floor(elapsed * 5) % Math.max(1, this.taxiChevrons.length);
+    this.taxiMat.emissiveIntensity = taxiGuidanceActive ? 2.4 : isNight ? 0.65 : 0.15;
+    for (let i = 0; i < this.taxiChevrons.length; i += 1) {
+      this.taxiChevrons[i].scale.setScalar(taxiGuidanceActive && i === activeTaxiPulse ? 1.45 : 1.0);
+    }
 
     // Setu Bridge moving traffic
     for (let i = 0; i < this.bridgeCars.length; i += 1) {
@@ -983,6 +1062,21 @@ export class Landmarks {
     } else {
       this.formationRing.visible = false;
     }
+  }
+
+  getGateFrame(index: number): {
+    center: THREE.Vector3;
+    forward: THREE.Vector3;
+    right: THREE.Vector3;
+    up: THREE.Vector3;
+    radius: number;
+  } | null {
+    const g = this.gates[index];
+    if (!g) return null;
+    const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(g.group.quaternion).normalize();
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(g.group.quaternion).normalize();
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(g.group.quaternion).normalize();
+    return { center: g.position, forward, right, up, radius: g.radius };
   }
 
   dispose(): void {

@@ -45,14 +45,17 @@ import { ExplosionVFX } from './effects/ExplosionVFX';
 import { SpeedLines } from './effects/SpeedLines';
 import { WingVapor } from './effects/WingVapor';
 import { KaalgarhFortress } from '../world/KaalgarhFortress';
-import { segmentToPointDistance } from './FlightPhysics';
+import { WorldColliderIndex } from '../world/WorldColliders';
+import { intersectOrientedGate, segmentToPointDistance } from './FlightPhysics';
 import { FlightSimulation } from './FlightSimulation';
 import { Atmosphere, LIGHTING_PALETTES } from './graphics/Atmosphere';
 import type { MotionBlurQuality } from './graphics/MotionBlurPass';
+import { ShadowManager } from './graphics/ShadowManager';
 import { NavigationSystem, type NavigationState } from './NavigationSystem';
 import { PerformanceManager } from './PerformanceManager';
 import { ReplaySystem } from './ReplaySystem';
 import { WeatherSystem } from './WeatherSystem';
+import { WorldOriginController } from '../world/WorldOrigin';
 
 export interface UserSettings {
   preset: QualityPresetId;
@@ -135,6 +138,7 @@ export interface ReplayUiState {
   cursorSec: number;
   durationSec: number;
   speed: number;
+  events?: { type: 'flare' | 'checkpoint' | 'touchdown'; relSec: number; label: string }[];
 }
 
 export interface EngineUiSnapshot {
@@ -180,6 +184,7 @@ export interface EngineUiSnapshot {
   healthPct: number;
   fuelPct: number;
   lifecycle: LifecycleHudInfo;
+  gateRecoveryCue?: string | null;
   settings: UserSettings;
 }
 
@@ -349,6 +354,27 @@ export class NabhoyoddhaEngine {
   private readonly destructibles: DestructibleProps;
   readonly kaalgarh = new KaalgarhFortress();
   readonly explosions = new ExplosionVFX();
+  private readonly worldColliders = new WorldColliderIndex();
+  private readonly worldOriginGroup = new THREE.Group();
+  private readonly worldOrigin = new WorldOriginController();
+  private readonly shadowManager: ShadowManager;
+  private inOriginRenderFrame = false;
+  private reflTarget: THREE.WebGLRenderTarget | null = null;
+  private readonly reflCamera = new THREE.PerspectiveCamera();
+  private readonly reflMatrix = new THREE.Matrix4();
+  private gateResetGuardSec = 0;
+  private gateRecoveryCue: string | null = null;
+  private gateRecoveryTimer = 0;
+  private preReplayState: {
+    pos: THREE.Vector3;
+    quat: THREE.Quaternion;
+    speedMs: number;
+    throttle: number;
+    gearDeployed: boolean;
+    airbrakeActive: boolean;
+    afterburnerActive: boolean;
+    gLoad: number;
+  } | null = null;
   private customRouteWaypoints: string[] | null = null;
   private customRouteColor = '#55E6FF';
   private readonly particles: ParticleEffects;
@@ -549,6 +575,7 @@ export class NabhoyoddhaEngine {
     this.sunLight.shadow.camera.bottom = -900;
     this.sunLight.shadow.bias = -0.0004;
     this.scene.add(this.hemiLight, this.sunLight, this.sunLight.target, this.atmosphere.skyDome);
+    this.shadowManager = new ShadowManager(this.scene, this.sunLight);
 
     this.world = new NilaCoastWorld();
     this.ocean = new OceanSimulation(this.world.heightTexture);
@@ -559,7 +586,14 @@ export class NabhoyoddhaEngine {
     this.destructibles = new DestructibleProps();
     this.particles = new ParticleEffects();
 
-    this.scene.add(
+    for (const box of this.landmarks.colliderBoxes) {
+      this.worldColliders.addBox(box.cx, box.baseY, box.cz, box.w, box.h, box.d);
+    }
+    for (const box of this.proceduralCities.colliderBoxes) {
+      this.worldColliders.addBox(box.cx, box.baseY, box.cz, box.w, box.h, box.d);
+    }
+
+    this.worldOriginGroup.add(
       this.world.group,
       this.ocean.mesh,
       this.clouds.group,
@@ -574,8 +608,10 @@ export class NabhoyoddhaEngine {
       this.speedLines.group,
       this.landingSmoke.mesh,
       this.flares.group,
+      this.shadowManager.contactDisc,
       this.jet.group,
     );
+    this.scene.add(this.worldOriginGroup);
 
     this.input = new InputController((cmd) => this.handleCommand(cmd));
     this.input.deadZone = this.settings.deadZone;
@@ -713,6 +749,7 @@ export class NabhoyoddhaEngine {
       this.equippedFlareId,
     );
     if (fired) {
+      this.replay.recordEvent('flare', this.simTime, 'FLARES');
       this.audio.playFlarePop();
       this.cameraRig.addTrauma(0.08);
       this.input.rumble(80, 0.25, 0.12);
@@ -801,10 +838,20 @@ export class NabhoyoddhaEngine {
     po.position.y = Math.max(sampleTerrainHeight(po.position.x, po.position.z, true) + 3, po.position.y + up);
   }
 
-  // Replay Mode API
+  // Replay Mode API (isolated from live progress, XP, and mission saves)
   enterReplay(): boolean {
     const ok = this.replay.enter();
     if (ok) {
+      this.preReplayState = {
+        pos: this.flight.position.clone(),
+        quat: this.flight.quaternion.clone(),
+        speedMs: this.flight.speedMs,
+        throttle: this.flight.throttle,
+        gearDeployed: this.flight.gearDeployed,
+        airbrakeActive: this.flight.airbrakeActive,
+        afterburnerActive: this.flight.afterburnerActive,
+        gLoad: this.flight.gLoad,
+      };
       this.paused = false;
       this.post.resetMotionHistory();
       this.emitSnapshot();
@@ -814,6 +861,18 @@ export class NabhoyoddhaEngine {
 
   exitReplay(): void {
     this.replay.exit();
+    if (this.preReplayState) {
+      this.flight.position.copy(this.preReplayState.pos);
+      this.flight.prevPosition.copy(this.preReplayState.pos);
+      this.flight.quaternion.copy(this.preReplayState.quat);
+      this.flight.speedMs = this.preReplayState.speedMs;
+      this.flight.throttle = this.preReplayState.throttle;
+      this.flight.gearDeployed = this.preReplayState.gearDeployed;
+      this.flight.airbrakeActive = this.preReplayState.airbrakeActive;
+      this.flight.afterburnerActive = this.preReplayState.afterburnerActive;
+      this.flight.gLoad = this.preReplayState.gLoad;
+      this.preReplayState = null;
+    }
     this.jet.group.position.copy(this.flight.position);
     this.jet.group.quaternion.copy(this.flight.quaternion);
     this.cameraRig.snapToJet(this.jet, this.flight.position, this.flight.quaternion);
@@ -831,12 +890,12 @@ export class NabhoyoddhaEngine {
 
   setSelectedAircraft(aircraftId: string): void {
     if (this.jet.spec.id === aircraftId) return;
-    this.scene.remove(this.jet.group);
+    this.worldOriginGroup.remove(this.jet.group);
     this.jet.dispose();
     this.jet = new ProceduralAircraft(aircraftId, false);
     this.jet.group.position.copy(this.flight.position);
     this.jet.group.quaternion.copy(this.flight.quaternion);
-    this.scene.add(this.jet.group);
+    this.worldOriginGroup.add(this.jet.group);
     this.jet.setLivery(this.activeLivery);
     this.jet.applyCustomization(this.activeCustomization);
     this.cameraRig.snapToJet(this.jet, this.flight.position, this.flight.quaternion);
@@ -859,12 +918,12 @@ export class NabhoyoddhaEngine {
     if (!this.leadWingman) {
       this.leadWingman = new ProceduralAircraft('vayu-mk1', true);
       this.leadWingman.setLivery(this.activeLivery);
-      this.scene.add(this.leadWingman.group);
+      this.worldOriginGroup.add(this.leadWingman.group);
     }
     if (!this.wingWingman) {
       this.wingWingman = new ProceduralAircraft('vayu-mk1', true);
       this.wingWingman.setLivery(this.activeLivery);
-      this.scene.add(this.wingWingman.group);
+      this.worldOriginGroup.add(this.wingWingman.group);
     }
     return [this.leadWingman, this.wingWingman];
   }
@@ -1063,6 +1122,9 @@ export class NabhoyoddhaEngine {
     this.cleanRun = true;
     this.modeComplete = false;
     this.prevGateDist = Infinity;
+    this.gateResetGuardSec = 0.35;
+    this.gateRecoveryCue = null;
+    this.gateRecoveryTimer = 0;
     this.basicPreview = false;
     this.flightEndedEmitted = false;
     this.maxSpeedKmh = 0;
@@ -1180,18 +1242,7 @@ export class NabhoyoddhaEngine {
   }
 
   private applyShadowQuality(): void {
-    if (this.isMobileDevice) {
-      this.sunLight.castShadow = false;
-    } else {
-      const q = this.settings.shadowQuality;
-      this.sunLight.castShadow = q !== 'off';
-      const sz = q === 'high' ? 1024 : q === 'medium' ? 1024 : 512;
-      if (this.sunLight.shadow.mapSize.x !== sz) {
-        this.sunLight.shadow.mapSize.set(sz, sz);
-        this.sunLight.shadow.map?.dispose();
-        this.sunLight.shadow.map = null;
-      }
-    }
+    this.shadowManager.configure(this.settings.shadowQuality, this.isMobileDevice);
   }
 
   private applyLighting(): void {
@@ -1445,6 +1496,9 @@ export class NabhoyoddhaEngine {
         this.flight.speedMs = sample.speedMs;
         this.flight.throttle = sample.throttle;
         this.flight.afterburnerActive = sample.afterburner;
+        this.flight.afterburnerSystem.ignitionLevel = sample.afterburnerLevel;
+        this.flight.gearDeployed = sample.gearDeployed;
+        this.flight.airbrakeActive = sample.airbrakeActive;
         this.flight.gLoad = sample.gLoad;
         activeRollInput = sample.rollInput;
         activePitchInput = sample.pitchInput;
@@ -1554,6 +1608,8 @@ export class NabhoyoddhaEngine {
           controlInput.pitchInput,
           controlInput.yawInput,
           this.flight.gLoad,
+          this.flight.gearDeployed,
+          this.flight.airbrakeActive,
         );
       }
 
@@ -1589,6 +1645,8 @@ export class NabhoyoddhaEngine {
         flapsActive: this.flight.flapsDeployed,
         heatDistortion: this.settings.heatDistortion,
         exhaustQuality: this.settings.exhaustQuality,
+        rainAmount: this.weatherSystem.current.rainAmount,
+        speedMs: this.flight.speedMs,
       },
     );
 
@@ -1604,6 +1662,7 @@ export class NabhoyoddhaEngine {
       true,
     );
     if (this.flight.touchdownMainJustFired && gfx.particles) {
+      this.replay.recordEvent('touchdown', this.simTime, 'TOUCHDOWN');
       this.flight.getForward(_autopilotTarget).multiplyScalar(-1);
       this.landingSmoke.emitTouchdownBurst(
         this.jet.landingGear.leftWheelWorld,
@@ -1652,8 +1711,6 @@ export class NabhoyoddhaEngine {
 
     // Lighting & shadows follow aircraft
     this.applyLighting();
-    this.sunLight.target.position.copy(this.flight.position);
-    this.sunLight.position.copy(this.flight.position).addScaledVector(this.sunDir, 1800);
 
     const terrainY = sampleTerrainHeight(
       this.flight.position.x,
@@ -1677,18 +1734,17 @@ export class NabhoyoddhaEngine {
     if (terrainY <= 0 && aglM < this.minAglOverSea) this.minAglOverSea = aglM;
     if (gfx.volumetricClouds && this.clouds.cloudImmersion > 0.25) this.enteredClouds = true;
 
-    this.ocean.update(
-      this.simTime,
-      this.sunDir,
-      this.sunColor,
-      this.horizonColor,
-      this.zenithColor,
-      gfx.oceanSpectrum,
-      gfx.ssr,
-      this.weatherSystem.current.windIntensity,
-    );
-
     const pal = LIGHTING_PALETTES[this.timeOfDay] ?? LIGHTING_PALETTES['golden-hour'];
+    const rayCloudSlab =
+      gfx.volumetricClouds &&
+      !this.isMobileDevice &&
+      (this.settings.preset === 'ultra' ||
+        this.settings.preset === 'ultra-hd' ||
+        this.settings.preset === 'extreme' ||
+        this.settings.preset === 'cinematic' ||
+        this.settings.preset === 'high' ||
+        this.settings.preset === 'hd' ||
+        this.settings.preset === 'hdr');
     this.clouds.update(
       animDelta,
       this.simTime,
@@ -1699,6 +1755,29 @@ export class NabhoyoddhaEngine {
       gfx.volumetricClouds,
       this.weatherSystem.current.cloudDensity,
       0.7 + this.weatherSystem.current.windIntensity * 1.4,
+      rayCloudSlab,
+    );
+
+    const cloudShadowStrength = gfx.volumetricClouds
+      ? THREE.MathUtils.clamp(this.weatherSystem.current.cloudDensity * 0.85, 0.0, 0.9)
+      : 0.0;
+    this.world.setCloudShadowParams(this.clouds.windOffsetX, this.clouds.windOffsetZ, cloudShadowStrength);
+
+    this.transportNetwork.update(animDelta, gfx.city, pal.isNight);
+    this.ocean.setShipWakes(this.transportNetwork.activeShips);
+    this.ocean.update(
+      this.simTime,
+      this.sunDir,
+      this.sunColor,
+      this.horizonColor,
+      this.zenithColor,
+      gfx.oceanSpectrum,
+      gfx.ssr,
+      this.weatherSystem.current.windIntensity,
+      this.weatherSystem.current.rainAmount,
+      this.clouds.windOffsetX,
+      this.clouds.windOffsetZ,
+      cloudShadowStrength,
     );
 
     const streamDistM =
@@ -1709,9 +1788,14 @@ export class NabhoyoddhaEngine {
           : this.perf.qualityTier === 2
             ? 38_000
             : 46_000;
-    this.world.updateStreaming(this.flight.position.x, this.flight.position.z, streamDistM);
+    this.world.updateStreaming(
+      this.flight.position.x,
+      this.flight.position.z,
+      streamDistM,
+      this.flight.velocity.x,
+      this.flight.velocity.z,
+    );
     this.proceduralCities.update(gfx.city, pal.isNight);
-    this.transportNetwork.update(animDelta, gfx.city, pal.isNight);
     this.destructibles.update(animDelta);
     this.kaalgarh.update(animDelta, this.simTime);
     this.explosions.update(animDelta);
@@ -1733,6 +1817,10 @@ export class NabhoyoddhaEngine {
         : null,
       this.weather,
       this.weatherSystem.current.windIntensity,
+      this.flight.position,
+      this.lifecycle.state === 'ENGINE_IDLE' ||
+        this.lifecycle.state === 'TAXIING' ||
+        this.lifecycle.state === 'TAXI_TO_HANGAR',
     );
 
     this.particles.update(
@@ -1795,6 +1883,7 @@ export class NabhoyoddhaEngine {
         afterburnerLevel: tel.afterburnerLevel,
         angularVel: this.flight.angularVel,
         jetVelocity: this.flight.velocity,
+        obstacleQuery: (origin, dir, maxDist) => this.worldColliders.sweepRay(origin, dir, maxDist, 0.65),
       },
     );
 
@@ -1845,7 +1934,14 @@ export class NabhoyoddhaEngine {
       this.modeStatusText = `${this.latestNav.prevWaypointId} > ${this.latestNav.activeWaypointId} ${this.latestNav.activeWaypointName} (${String(this.latestNav.bearingDeg).padStart(3, '0')}° · ${this.latestNav.horizontalDistanceKm.toFixed(1)} km · Leg ${this.latestNav.legDistanceKm.toFixed(1)} km)`;
     }
 
-    // Post-processing + Velocity Motion Blur
+    // Quantized Floating Origin shift + Post-processing in render coordinates (WO-03)
+    const shifted = this.worldOrigin.update(this.flight.position);
+    this.world.setFloatingOriginOffset(this.worldOrigin.offset.x, this.worldOrigin.offset.z);
+    this.ocean.setFloatingOriginOffset(this.worldOrigin.offset.x, this.worldOrigin.offset.z);
+    this.clouds.setFloatingOriginOffset(this.worldOrigin.offset.x, this.worldOrigin.offset.z);
+    if (shifted) this.post.resetMotionHistory();
+
+    this.beginOriginFrame(terrainY, aglM);
     const cameraCut = this.cameraRig.consumeCameraCut();
     _sunWorld.copy(this.camera.position).addScaledVector(this.sunDir, 38000);
 
@@ -2009,21 +2105,59 @@ export class NabhoyoddhaEngine {
       return;
     }
 
+    if (this.gateResetGuardSec > 0) {
+      this.gateResetGuardSec = Math.max(0, this.gateResetGuardSec - dt);
+      return;
+    }
+    if (this.gateRecoveryTimer > 0) {
+      this.gateRecoveryTimer = Math.max(0, this.gateRecoveryTimer - dt);
+      if (this.gateRecoveryTimer <= 0) this.gateRecoveryCue = null;
+    }
+
     if (this.modeComplete || this.activeGateIndex >= route.waypointIds.length) return;
 
     const targetWpId = route.waypointIds[this.activeGateIndex];
     const targetPos = getWaypointWorldPos(targetWpId);
     _gateVec.set(targetPos.x, targetPos.y, targetPos.z);
 
-    // Swept segment-to-gate check prevents high-speed tunneling up to 1,800 km/h
+    // Oriented swept-plane gate crossing (WO-02) with safe radial fallback
+    const gateRadius = WAYPOINT_BY_ID[targetWpId].gateRadius;
+    const gateFrame = this.landmarks.getGateFrame(this.activeGateIndex);
     const sweptDist = segmentToPointDistance(
       this.flight.prevPosition,
       this.flight.position,
       _gateVec,
     );
-    const gateRadius = WAYPOINT_BY_ID[targetWpId].gateRadius;
 
-    if (sweptDist <= gateRadius + 68) {
+    let crossed = false;
+    if (gateFrame) {
+      const crossing = intersectOrientedGate(
+        this.flight.prevPosition,
+        this.flight.position,
+        gateFrame.center,
+        gateFrame.forward,
+        gateFrame.right,
+        gateFrame.up,
+        gateRadius + 68,
+        gateRadius + 68,
+      );
+      if (crossing.crossed) {
+        crossed = true;
+        this.gateRecoveryCue = null;
+        this.gateRecoveryTimer = 0;
+      } else if (crossing.wrongWay) {
+        this.gateRecoveryCue = `WRONG DIRECTION — TURN AROUND FOR GATE ${targetWpId}`;
+        this.gateRecoveryTimer = 3.2;
+      } else if (crossing.nearMiss) {
+        this.gateRecoveryCue = `MISSED APERTURE — ALIGN & RE-ENTER GATE ${targetWpId}`;
+        this.gateRecoveryTimer = 2.8;
+      }
+    } else if (sweptDist <= gateRadius + 68) {
+      crossed = true;
+    }
+
+    if (crossed) {
+      this.replay.recordEvent('checkpoint', this.simTime, `WP ${targetWpId}`);
       this.audio.playGateChime(this.activeGateIndex);
       this.cameraRig.addTrauma(0.18);
       this.input.rumble(110, 0.3, 0.15);
@@ -2184,6 +2318,7 @@ export class NabhoyoddhaEngine {
         cursorSec: this.replay.cursorSec,
         durationSec: this.replay.durationSec,
         speed: this.replay.playbackSpeed,
+        events: this.replay.active ? this.replay.getEvents() : undefined,
       },
       jetX: this.flight.position.x,
       jetZ: this.flight.position.z,
@@ -2194,6 +2329,7 @@ export class NabhoyoddhaEngine {
       healthPct: Math.round(this.flight.crashed ? 0 : this.healthPct),
       fuelPct: Math.round(this.fuelPct),
       lifecycle: this.lifecycle.update(0, this.flight.position, this.flight.getTelemetry()).hudInfo,
+      gateRecoveryCue: this.gateRecoveryCue,
       settings: {
         ...this.settings,
         audio: { ...this.settings.audio },
@@ -2201,9 +2337,108 @@ export class NabhoyoddhaEngine {
     });
   }
 
+  private beginOriginFrame(terrainY = 0, aglM = 500): void {
+    if (this.inOriginRenderFrame) return;
+    this.worldOrigin.beginRenderFrame(this.worldOriginGroup, this.camera, this.atmosphere.skyDome);
+    const ox = this.worldOrigin.offset.x;
+    const oz = this.worldOrigin.offset.z;
+    _gateVec.set(this.flight.position.x - ox, this.flight.position.y, this.flight.position.z - oz);
+    this.shadowManager.update(
+      _gateVec,
+      this.sunDir,
+      this.sunLight.intensity + this.shadowManager.farLight.intensity || 2.4,
+      this.sunColor,
+      terrainY,
+      aglM,
+    );
+    this.inOriginRenderFrame = true;
+  }
+
+  private endOriginFrame(): void {
+    if (!this.inOriginRenderFrame) return;
+    this.worldOrigin.endRenderFrame(this.camera);
+    this.inOriginRenderFrame = false;
+  }
+
+  private updateOceanPlanarReflection(): void {
+    const usePlanar =
+      !this.isMobileDevice &&
+      !this.basicPreview &&
+      this.settings.reflectionQuality === 'high' &&
+      this.settings.waterQuality === 'spectrum' &&
+      this.camera.position.y > 4 &&
+      this.camera.position.y < 6500;
+    if (!usePlanar) {
+      this.ocean.setPlanarReflection(null, null);
+      return;
+    }
+
+    const w = Math.max(128, Math.floor(this.canvas.clientWidth * 0.35));
+    const h = Math.max(96, Math.floor(this.canvas.clientHeight * 0.35));
+    if (!this.reflTarget || this.reflTarget.width !== w || this.reflTarget.height !== h) {
+      this.reflTarget?.dispose();
+      this.reflTarget = new THREE.WebGLRenderTarget(w, h, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        depthBuffer: true,
+      });
+    }
+
+    this.reflCamera.fov = this.camera.fov;
+    this.reflCamera.aspect = this.camera.aspect;
+    this.reflCamera.near = this.camera.near;
+    this.reflCamera.far = this.camera.far;
+    this.reflCamera.updateProjectionMatrix();
+
+    _gateVec.set(0, 0, -1).applyQuaternion(this.camera.quaternion);
+    this.reflCamera.position.set(this.camera.position.x, -this.camera.position.y, this.camera.position.z);
+    _autopilotTarget.set(
+      this.camera.position.x + _gateVec.x * 500,
+      -(this.camera.position.y + _gateVec.y * 500),
+      this.camera.position.z + _gateVec.z * 500,
+    );
+    this.reflCamera.up.set(0, 1, 0);
+    this.reflCamera.lookAt(_autopilotTarget);
+    this.reflCamera.updateMatrixWorld();
+
+    const prevOceanVis = this.ocean.mesh.visible;
+    const prevLinesVis = this.speedLines.group.visible;
+    const prevSkyPos = this.atmosphere.skyDome.position.clone();
+    this.ocean.mesh.visible = false;
+    this.speedLines.group.visible = false;
+    this.atmosphere.skyDome.position.copy(this.reflCamera.position);
+
+    const prevTarget = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.reflTarget);
+    this.renderer.clear();
+    this.renderer.render(this.scene, this.reflCamera);
+    this.renderer.setRenderTarget(prevTarget);
+
+    this.atmosphere.skyDome.position.copy(prevSkyPos);
+    this.ocean.mesh.visible = prevOceanVis;
+    this.speedLines.group.visible = prevLinesVis;
+
+    this.reflCamera.matrixWorldInverse.copy(this.reflCamera.matrixWorld).invert();
+    this.reflMatrix.multiplyMatrices(
+      this.reflCamera.projectionMatrix,
+      this.reflCamera.matrixWorldInverse,
+    );
+    this.ocean.setPlanarReflection(this.reflTarget.texture, this.reflMatrix);
+  }
+
   private render(): void {
     this.renderer.info.reset();
-    this.post.render(this.scene, this.camera);
+    const needTempOrigin = !this.inOriginRenderFrame;
+    if (needTempOrigin) {
+      const ty = sampleTerrainHeight(this.flight.position.x, this.flight.position.z, true);
+      this.beginOriginFrame(ty, Math.max(0, this.flight.position.y - Math.max(0, ty)));
+    }
+    try {
+      this.updateOceanPlanarReflection();
+      this.post.render(this.scene, this.camera);
+    } finally {
+      this.endOriginFrame();
+    }
   }
 
   handleResize(): void {
@@ -2536,6 +2771,10 @@ export class NabhoyoddhaEngine {
       null,
       this.weather,
       this.weatherSystem.current.windIntensity,
+      this.flight.position,
+      this.lifecycle.state === 'ENGINE_IDLE' ||
+        this.lifecycle.state === 'TAXIING' ||
+        this.lifecycle.state === 'TAXI_TO_HANGAR',
     );
 
     this.particles.update(
@@ -2673,6 +2912,8 @@ export class NabhoyoddhaEngine {
     this.landingSmoke.dispose();
     this.flares.dispose();
     this.atmosphere.dispose();
+    this.shadowManager.dispose();
+    this.reflTarget?.dispose();
     this.jet.dispose();
     this.leadWingman?.dispose();
     this.wingWingman?.dispose();

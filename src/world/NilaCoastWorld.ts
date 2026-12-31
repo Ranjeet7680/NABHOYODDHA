@@ -3,7 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WAYPOINT_BY_ID, WORLD_SIZE_M } from '../data/worldData';
 import { createSeededRandom } from '../utils/random';
 import { ChunkTerrainStreamer } from './ChunkTerrainStreamer';
-import { distanceToRiver, sampleTerrainHeight } from './TerrainHeight';
+import {
+  distanceToMajorRoads,
+  distanceToRiver,
+  distanceToRunways,
+  sampleTerrainHeight,
+} from './TerrainHeight';
 
 function sampleGridHeight(pos: Float32Array, segs: number, x: number, z: number): number {
   const cols = segs + 1;
@@ -215,19 +220,22 @@ export class NilaCoastWorld {
     this.terrainMat.onBeforeCompile = (shader) => {
       shader.uniforms.uWetness = { value: 0.0 };
       shader.uniforms.uDetail = { value: 1.0 };
+      shader.uniforms.uWorldOrigin = { value: new THREE.Vector3(0, 0, 0) };
+      shader.uniforms.uCloudShadowWind = { value: new THREE.Vector2(0, 0) };
+      shader.uniforms.uCloudShadowStrength = { value: 0.0 };
       this.terrainMat.userData.shader = shader;
 
       shader.vertexShader =
-        'varying vec3 vWorldTerrainPos;\nvarying vec3 vWorldTerrainNorm;\n' +
+        'uniform vec3 uWorldOrigin;\nvarying vec3 vWorldTerrainPos;\nvarying vec3 vWorldTerrainNorm;\n' +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-           vWorldTerrainPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+           vWorldTerrainPos = (modelMatrix * vec4(transformed, 1.0)).xyz + uWorldOrigin;
            vWorldTerrainNorm = normalize(mat3(modelMatrix) * objectNormal);`,
         );
 
       shader.fragmentShader =
-        `uniform float uWetness;\nuniform float uDetail;\nvarying vec3 vWorldTerrainPos;\nvarying vec3 vWorldTerrainNorm;
+        `uniform float uWetness;\nuniform float uDetail;\nuniform vec2 uCloudShadowWind;\nuniform float uCloudShadowStrength;\nvarying vec3 vWorldTerrainPos;\nvarying vec3 vWorldTerrainNorm;
          float tHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
          float tNoise(vec2 p){
            vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f);
@@ -267,14 +275,20 @@ export class NilaCoastWorld {
            vec3 snowAlbedo = vec3(0.84, 0.89, 0.95) * (0.86 + 0.14 * microGrain);
            detailAlbedo = mix(detailAlbedo, snowAlbedo, snowMask * 0.92);
 
+           // Cloud shadow field synchronized with VolumetricClouds weather cells (WO-05)
+           float c1 = tNoise((vWorldTerrainPos.xz - uCloudShadowWind) * 0.00018);
+           float c2 = tNoise((vWorldTerrainPos.xz - uCloudShadowWind * 0.7) * 0.00043);
+           float cloudCov = smoothstep(0.54, 0.80, c1 * 0.65 + c2 * 0.35);
+           detailAlbedo *= mix(1.0, 0.44, cloudCov * uCloudShadowStrength);
+
            diffuseColor.rgb = mix(diffuseColor.rgb, detailAlbedo, uDetail);`,
         ).replace(
-          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>`,
           `#include <roughnessmap_fragment>
            roughnessFactor = mix(roughnessFactor, 0.16, uWetness * (1.0 - smoothstep(20.0, 350.0, vWorldTerrainPos.y)));`,
         );
     };
-    this.terrainMat.customProgramCacheKey = () => 'nila-terrain-v2';
+    this.terrainMat.customProgramCacheKey = () => 'nila-terrain-v3';
 
     this.terrainMesh = new THREE.Mesh(geo, this.terrainMat);
     this.terrainMesh.receiveShadow = true;
@@ -493,9 +507,11 @@ export class NilaCoastWorld {
     let rockPlaced = 0;
 
     const isBlockedZone = (x: number, z: number): boolean => {
-      if (Math.hypot(x - 11200, z - 35680) < 2550) return true; // Vayu Field airport
+      if (distanceToRunways(x, z) < 260) return true; // Vayu Field / Surya Airbase / Garuda runways
+      if (Math.hypot(x - 11200, z - 35680) < 2550) return true; // Vayu Field airport perimeter
       if (Math.hypot(x - 28400, z - 29120) < 2600) return true; // Maya City core
       if (Math.abs(x - 19680) < 2100 && Math.abs(z - 35680) < 420) return true; // Setu approach roads
+      if (distanceToMajorRoads(x, z) < 32) return true; // Highway shoulder SDF exclusion
       if (distanceToRiver(x, z) < 360) return true;
       return false;
     };
@@ -667,8 +683,27 @@ export class NilaCoastWorld {
     }
   }
 
-  updateStreaming(jetX: number, jetZ: number, drawDistanceM = 42_000): void {
-    this.chunkStreamer.update(jetX, jetZ, drawDistanceM);
+  setFloatingOriginOffset(ox: number, oz: number): void {
+    if (this.terrainMat.userData.shader) {
+      this.terrainMat.userData.shader.uniforms.uWorldOrigin.value.set(ox, 0, oz);
+    }
+  }
+
+  setCloudShadowParams(windX: number, windZ: number, strength: number): void {
+    if (this.terrainMat.userData.shader) {
+      this.terrainMat.userData.shader.uniforms.uCloudShadowWind.value.set(windX, windZ);
+      this.terrainMat.userData.shader.uniforms.uCloudShadowStrength.value = strength;
+    }
+  }
+
+  updateStreaming(
+    jetX: number,
+    jetZ: number,
+    drawDistanceM = 42_000,
+    velX = 0,
+    velZ = 0,
+  ): void {
+    this.chunkStreamer.update(jetX, jetZ, drawDistanceM, velX, velZ);
   }
 
   dispose(): void {

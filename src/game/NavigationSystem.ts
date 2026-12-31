@@ -135,11 +135,16 @@ export class NavigationSystem {
       const len = Math.max(0.001, Math.hypot(sx, sy));
       const nx = sx / len;
       const ny = sy / len;
-      xPct = 50 + nx * 43;
-      yPct = 50 - ny * 41;
+      xPct = 50 + nx * 41;
+      yPct = 50 - ny * 40;
     }
-    xPct = THREE.MathUtils.clamp(xPct, 6, 94);
-    yPct = THREE.MathUtils.clamp(yPct, 8, 90);
+    xPct = THREE.MathUtils.clamp(xPct, 10, 82);
+    yPct = THREE.MathUtils.clamp(yPct, 10, 86);
+    // Keep marker clear of left SpeedTape and right AltitudeTape vertical zones
+    if (yPct >= 22 && yPct <= 64) {
+      if (xPct < 19) xPct = 19;
+      else if (xPct > 76) xPct = 76;
+    }
 
     return {
       activeWaypointId: wp.id,

@@ -11,12 +11,15 @@ interface CloudCluster {
 }
 
 /**
- * Multi-layer cumulus + high-altitude cirrus cloud system with volumetric erosion,
- * silver-lining Mie sunlight penetration, and smooth aircraft entry immersion.
+ * Multi-layer volumetric cumulus + Worley-Perlin ray-marched cloud slab + high-altitude cirrus deck (WO-05).
+ * Features silver-lining Henyey-Greenstein Mie scattering, synchronized terrain cloud-shadow wind phase,
+ * and floating-origin coordinate invariance.
  */
 export class VolumetricClouds {
   readonly group = new THREE.Group();
   private readonly instanced: THREE.InstancedMesh;
+  private readonly raySlabMesh: THREE.Mesh;
+  private readonly raySlabMat: THREE.ShaderMaterial;
   private readonly cirrusLayer: THREE.Mesh;
   private readonly cirrusMat: THREE.ShaderMaterial;
   private readonly material: THREE.ShaderMaterial;
@@ -26,6 +29,8 @@ export class VolumetricClouds {
 
   cloudImmersion = 0;
   sunOcclusion = 0;
+  windOffsetX = 0;
+  windOffsetZ = 0;
 
   constructor() {
     const rng = createSeededRandom(42);
@@ -42,8 +47,10 @@ export class VolumetricClouds {
         uAmbientColor: { value: new THREE.Color(0x526a87) },
         uOpacity: { value: 0.8 },
         uVolumetric: { value: 1.0 },
+        uWorldOrigin: { value: new THREE.Vector2(0, 0) },
       },
       vertexShader: `
+        uniform vec2 uWorldOrigin;
         varying vec3 vNormalWorld;
         varying vec3 vViewDir;
         varying vec3 vLocalPos;
@@ -57,7 +64,7 @@ export class VolumetricClouds {
             vec4 worldPos = modelMatrix * vec4(position, 1.0);
             mat3 nMat = mat3(modelMatrix);
           #endif
-          vWorldPos = worldPos.xyz;
+          vWorldPos = worldPos.xyz + vec3(uWorldOrigin.x, 0.0, uWorldOrigin.y);
           vec3 n = nMat * normal;
           vNormalWorld = n / max(length(n), 0.0001);
           vec3 vd = cameraPosition - worldPos.xyz;
@@ -121,11 +128,11 @@ export class VolumetricClouds {
           vec3 litColor = mix(coolBase, brightTop, sunLight * 0.55 + heightGrad * 0.45);
           litColor += uSunColor * silverLining;
 
-          float dist = length(cameraPosition - vWorldPos);
+          float dist = length(vWorldPos - cameraPosition);
           float distFade = 1.0 - smoothstep(19000.0, 42000.0, dist);
-          float nearFade = smoothstep(65.0, 260.0, dist);
+          float nearFade = smoothstep(65.0, 260.0, length(cameraPosition - vWorldPos));
 
-          float alpha = clamp(density * uOpacity * distFade * (0.28 + 0.72 * nearFade), 0.0, 0.82);
+          float alpha = clamp(density * uOpacity * distFade * (0.28 + 0.72 * nearFade), 0.0, 0.78);
           if (alpha < 0.015) discard;
           gl_FragColor = vec4(litColor, alpha);
         }
@@ -138,8 +145,6 @@ export class VolumetricClouds {
     for (let i = 0; i < count; i += 1) {
       const x = rng() * WORLD_SIZE_M;
       const z = rng() * WORLD_SIZE_M;
-      // Four atmospheric cloud layers:
-      // Ground/mountain fog 150-350m, Low cumulus 650-2000m, Mid deck 2100-5600m, High ice 6000-9600m
       const band = i % 7;
       let y = 2100 + rng() * 3400;
       let sx = 780 + rng() * 1500;
@@ -178,6 +183,87 @@ export class VolumetricClouds {
     }
     this.instanced.instanceMatrix.needsUpdate = true;
 
+    // Ray-marched Worley-Perlin continuous volumetric slab (2200m deck) for Ultra/HD seamless cloud tops (WO-05)
+    const rayGeo = new THREE.PlaneGeometry(WORLD_SIZE_M * 1.9, WORLD_SIZE_M * 1.9);
+    rayGeo.rotateX(Math.PI / 2);
+    this.raySlabMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: { value: 0 },
+        uWindOffset: { value: new THREE.Vector2(0, 0) },
+        uWorldOrigin: { value: new THREE.Vector2(0, 0) },
+        uSunDir: { value: new THREE.Vector3(0.5, 0.4, -0.4).normalize() },
+        uSunColor: { value: new THREE.Color(0xfff1d0) },
+        uAmbientColor: { value: new THREE.Color(0x526a87) },
+        uDensity: { value: 0.45 },
+      },
+      vertexShader: `
+        uniform vec2 uWorldOrigin;
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz + vec3(uWorldOrigin.x, 0.0, uWorldOrigin.y);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec2 uWindOffset;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform vec3 uAmbientColor;
+        uniform float uDensity;
+        varying vec3 vWorldPos;
+
+        float cHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float cNoise(vec2 p) {
+          vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(cHash(i), cHash(i + vec2(1.0, 0.0)), u.x),
+                     mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), u.x), u.y);
+        }
+        float worleyBillow(vec2 p) {
+          vec2 i = floor(p); vec2 f = fract(p);
+          float md = 1.0;
+          for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+              vec2 nb = vec2(float(x), float(y));
+              vec2 pt = vec2(cHash(i + nb), cHash(i + nb + vec2(13.7, 7.1)));
+              md = min(md, length(nb + pt - f));
+            }
+          }
+          return clamp(1.0 - md, 0.0, 1.0);
+        }
+
+        void main() {
+          vec2 p = vWorldPos.xz - uWindOffset;
+          float base = cNoise(p * 0.00018) * 0.62 + cNoise(p * 0.00043) * 0.38;
+          float cell = worleyBillow(p * 0.00085 + vec2(uTime * 0.008));
+          float coverage = smoothstep(0.50 - uDensity * 0.14, 0.84, base * 0.72 + cell * 0.34);
+          if (coverage < 0.02) discard;
+
+          // Multi-step self-shadow sample along sun vector
+          vec2 sunStep = uSunDir.xz * 420.0;
+          float shadowSamp = cNoise((p + sunStep) * 0.00018) * 0.65 + cNoise((p + sunStep) * 0.00043) * 0.35;
+          float transmittance = exp(-max(0.0, shadowSamp - 0.45) * 3.2);
+          float powder = 1.0 - exp(-coverage * 2.2);
+
+          vec3 sunD = normalize(uSunDir + vec3(0.0, 0.001, 0.0));
+          float hg = pow(max(0.0001, clamp(dot(normalize(vWorldPos - cameraPosition), sunD), 0.0, 1.0)), 6.0) * 0.7;
+          vec3 col = mix(uAmbientColor * 0.72, uSunColor * 1.05, clamp(transmittance * powder + hg, 0.0, 1.0));
+
+          float dist = length(vWorldPos.xz - (cameraPosition.xz + uWindOffset * 0.0));
+          float horizonFade = 1.0 - smoothstep(22000.0, 48000.0, length(vWorldPos - cameraPosition));
+          float alpha = clamp(coverage * 0.62 * uDensity * horizonFade, 0.0, 0.68);
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+    this.raySlabMesh = new THREE.Mesh(rayGeo, this.raySlabMat);
+    this.raySlabMesh.position.set(WORLD_SIZE_M / 2, 2650, WORLD_SIZE_M / 2);
+
     // High-altitude wispy cirrus sheet
     const cirrusGeo = new THREE.PlaneGeometry(WORLD_SIZE_M * 1.6, WORLD_SIZE_M * 1.6);
     cirrusGeo.rotateX(Math.PI / 2);
@@ -188,12 +274,14 @@ export class VolumetricClouds {
       uniforms: {
         uTime: { value: 0 },
         uSunColor: { value: new THREE.Color(0xfff1d0) },
+        uWorldOrigin: { value: new THREE.Vector2(0, 0) },
       },
       vertexShader: `
+        uniform vec2 uWorldOrigin;
         varying vec2 vWorldUv;
         void main() {
           vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldUv = wp.xz * 0.00018;
+          vWorldUv = (wp.xz + uWorldOrigin) * 0.00018;
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
@@ -235,7 +323,13 @@ export class VolumetricClouds {
     this.flatDeck = new THREE.Mesh(flatGeo, flatMat);
     this.flatDeck.position.set(WORLD_SIZE_M / 2, 2200, WORLD_SIZE_M / 2);
 
-    this.group.add(this.instanced, this.cirrusLayer, this.flatDeck);
+    this.group.add(this.instanced, this.raySlabMesh, this.cirrusLayer, this.flatDeck);
+  }
+
+  setFloatingOriginOffset(ox: number, oz: number): void {
+    this.material.uniforms.uWorldOrigin.value.set(ox, oz);
+    this.raySlabMat.uniforms.uWorldOrigin.value.set(ox, oz);
+    this.cirrusMat.uniforms.uWorldOrigin.value.set(ox, oz);
   }
 
   update(
@@ -248,7 +342,11 @@ export class VolumetricClouds {
     volumetricEnabled: boolean,
     densityMultiplier: number,
     windMultiplier = 1.0,
+    raySlabEnabled = false,
   ): void {
+    this.windOffsetX += 14.0 * windMultiplier * delta;
+    this.windOffsetZ += 7.5 * windMultiplier * delta;
+
     this.material.uniforms.uTime.value = elapsed;
     this.material.uniforms.uSunDir.value.copy(sunDir);
     this.material.uniforms.uSunColor.value.copy(sunColor);
@@ -256,10 +354,18 @@ export class VolumetricClouds {
     this.material.uniforms.uVolumetric.value = volumetricEnabled ? 1.0 : 0.0;
     this.material.uniforms.uOpacity.value = THREE.MathUtils.clamp(0.72 * densityMultiplier, 0.25, 0.95);
 
+    this.raySlabMat.uniforms.uTime.value = elapsed;
+    this.raySlabMat.uniforms.uWindOffset.value.set(this.windOffsetX, this.windOffsetZ);
+    this.raySlabMat.uniforms.uSunDir.value.copy(sunDir);
+    this.raySlabMat.uniforms.uSunColor.value.copy(sunColor);
+    this.raySlabMat.uniforms.uAmbientColor.value.copy(ambientColor);
+    this.raySlabMat.uniforms.uDensity.value = THREE.MathUtils.clamp(densityMultiplier, 0.2, 1.35);
+
     this.cirrusMat.uniforms.uTime.value = elapsed;
     this.cirrusMat.uniforms.uSunColor.value.copy(sunColor);
 
     this.instanced.visible = volumetricEnabled;
+    this.raySlabMesh.visible = volumetricEnabled && raySlabEnabled;
     this.cirrusLayer.visible = volumetricEnabled;
     this.flatDeck.visible = !volumetricEnabled;
 
@@ -297,6 +403,8 @@ export class VolumetricClouds {
   dispose(): void {
     this.instanced.geometry.dispose();
     this.material.dispose();
+    this.raySlabMesh.geometry.dispose();
+    this.raySlabMat.dispose();
     this.cirrusLayer.geometry.dispose();
     this.cirrusMat.dispose();
     this.flatDeck.geometry.dispose();

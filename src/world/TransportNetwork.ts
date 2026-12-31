@@ -17,6 +17,7 @@ interface MovingAgent {
  */
 export class TransportNetwork {
   readonly group = new THREE.Group();
+  readonly activeShips: { x: number; z: number; yaw: number; speed: number }[] = [];
   private readonly roadMesh: THREE.InstancedMesh;
   private readonly vehicleMesh: THREE.InstancedMesh;
   private readonly shipMesh: THREE.InstancedMesh;
@@ -189,6 +190,7 @@ export class TransportNetwork {
 
     let vIdx = 0;
     let sIdx = 0;
+    this.activeShips.length = 0;
     for (const agent of this.agents) {
       agent.progress = (agent.progress + agent.speed * dt) % 1;
       const pos = this.samplePolyline(agent.points, agent.progress);
@@ -199,6 +201,9 @@ export class TransportNetwork {
         this.dummy.updateMatrix();
         this.shipMesh.setMatrixAt(sIdx, this.dummy.matrix);
         this.shipMesh.setColorAt(sIdx, agent.color);
+        if (this.activeShips.length < 8) {
+          this.activeShips.push({ x: pos.x, z: pos.z, yaw: pos.yaw, speed: agent.speed });
+        }
         sIdx += 1;
       } else {
         const y = Math.max(3, sampleTerrainHeight(pos.x, pos.z, true)) + 4.5;

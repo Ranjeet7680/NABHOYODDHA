@@ -26,6 +26,8 @@ const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
 const _flyByLift = new THREE.Vector3(0, 16, 0);
 const _axisZ = new THREE.Vector3(0, 0, 1);
 const _axisX = new THREE.Vector3(1, 0, 0);
+const _sweepOrigin = new THREE.Vector3();
+const _sweepDir = new THREE.Vector3();
 
 export interface CameraUpdateOptions {
   chaseDistance: number;
@@ -49,6 +51,7 @@ export interface CameraUpdateOptions {
   afterburnerLevel: number;
   angularVel: THREE.Vector3;
   jetVelocity: THREE.Vector3;
+  obstacleQuery?: (origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number) => number | null;
 }
 
 export class CameraController {
@@ -80,6 +83,8 @@ export class CameraController {
   freeLookYaw = 0;
   freeLookPitch = 0;
   freeLookActive = false;
+  private freeLookHoldTimer = 0;
+  private boomScale = 1.0;
 
   // Cinematic auto director timer
   private autoTimer = 0;
@@ -139,6 +144,7 @@ export class CameraController {
     } else {
       this.freeLookYaw = THREE.MathUtils.clamp(this.freeLookYaw - dx * 0.0065, -2.2, 2.2);
       this.freeLookPitch = THREE.MathUtils.clamp(this.freeLookPitch + dy * 0.0055, -0.75, 0.95);
+      this.freeLookHoldTimer = 1.4;
     }
   }
 
@@ -240,7 +246,11 @@ export class CameraController {
     const boostPullback = options.afterburnerLevel * 2.8;
     const speedRatio = THREE.MathUtils.clamp((options.speedKmh - 420) / 1380, 0, 1);
 
-    if (!this.freeLookActive) {
+    if (this.freeLookActive) {
+      this.freeLookHoldTimer = 1.4;
+    } else if (this.freeLookHoldTimer > 0) {
+      this.freeLookHoldTimer = Math.max(0, this.freeLookHoldTimer - delta);
+    } else {
       const recenter = 1 - Math.exp(-delta * 5.2);
       this.freeLookYaw = THREE.MathUtils.lerp(this.freeLookYaw, 0, recenter);
       this.freeLookPitch = THREE.MathUtils.lerp(this.freeLookPitch, 0, recenter);
@@ -278,6 +288,28 @@ export class CameraController {
           .addScaledVector(_right, turnLead);
       }
 
+      // Obstacle clearance sweep from jet anchor toward desired chase pose (WO-01)
+      _sweepOrigin.copy(jetPos).addScaledVector(_up, 1.2);
+      _sweepDir.subVectors(_pos, _sweepOrigin);
+      const desiredBoomLen = _sweepDir.length();
+      let targetBoomScale = 1.0;
+      if (desiredBoomLen > 0.5 && options.obstacleQuery) {
+        _sweepDir.divideScalar(desiredBoomLen);
+        const hitDist = options.obstacleQuery(_sweepOrigin, _sweepDir, desiredBoomLen);
+        if (hitDist !== null && hitDist < desiredBoomLen) {
+          targetBoomScale = THREE.MathUtils.clamp((hitDist - 0.7) / desiredBoomLen, 0.28, 1.0);
+        }
+      }
+      const boomRate = targetBoomScale < this.boomScale ? 34 : 4.5;
+      this.boomScale = THREE.MathUtils.lerp(
+        this.boomScale,
+        targetBoomScale,
+        1 - Math.exp(-delta * boomRate),
+      );
+      if (this.boomScale < 0.995) {
+        _pos.lerpVectors(_sweepOrigin, _pos, this.boomScale);
+      }
+
       // Terrain collision avoidance
       const minGround = Math.max(0, sampleTerrainHeight(_pos.x, _pos.z, true)) + 4.8;
       if (_pos.y < minGround) _pos.y = minGround;
@@ -309,6 +341,15 @@ export class CameraController {
     } else if (effectiveMode === 'cockpit') {
       jet.group.updateWorldMatrix(true, false);
       jet.cockpitMount.getWorldPosition(this.camera.position);
+      if (!options.reducedMotion) {
+        const gShift = THREE.MathUtils.clamp((options.gLoad - 1) * 0.012, -0.045, 0.045);
+        const latShift = THREE.MathUtils.clamp(-options.angularVel.y * 0.03, -0.035, 0.035);
+        const fwdShift = THREE.MathUtils.clamp(-options.accelMs2 * 0.0022, -0.04, 0.04);
+        this.camera.position
+          .addScaledVector(_up, -gShift)
+          .addScaledVector(_right, latShift)
+          .addScaledVector(_forward, fwdShift);
+      }
       _target
         .copy(this.camera.position)
         .addScaledVector(_forward, Math.cos(this.freeLookYaw) * 140)
@@ -374,6 +415,18 @@ export class CameraController {
       const cy = Math.sin(this.orbitPitch) * this.orbitDistance;
       const cz = Math.cos(this.orbitPitch) * Math.cos(this.orbitYaw) * this.orbitDistance;
       _pos.set(jetPos.x + cx, jetPos.y + cy, jetPos.z + cz);
+      if (options.obstacleQuery) {
+        _sweepOrigin.copy(jetPos).addScaledVector(_up, 1.2);
+        _sweepDir.subVectors(_pos, _sweepOrigin);
+        const maxD = _sweepDir.length();
+        if (maxD > 0.5) {
+          _sweepDir.divideScalar(maxD);
+          const hitDist = options.obstacleQuery(_sweepOrigin, _sweepDir, maxD);
+          if (hitDist !== null && hitDist < maxD) {
+            _pos.copy(_sweepOrigin).addScaledVector(_sweepDir, Math.max(4.5, hitDist - 0.7));
+          }
+        }
+      }
       const minGround = Math.max(0, sampleTerrainHeight(_pos.x, _pos.z, true)) + 4.5;
       if (_pos.y < minGround) _pos.y = minGround;
       this.camera.position.copy(_pos);

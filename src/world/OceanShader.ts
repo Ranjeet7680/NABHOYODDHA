@@ -1,9 +1,20 @@
 import * as THREE from 'three';
 import { WORLD_SIZE_M } from '../data/worldData';
 
+const MAX_SHIP_WAKES = 8;
+
+/**
+ * Physically inspired animated Ocean shader (WO-06) with 4-wave Gerstner swell,
+ * depth-aware turquoise/cobalt/navy coloration, half-res coastline planar reflections,
+ * synchronized cloud shadows, Kelvin V-ship wakes, and rain-impact surface ripples.
+ */
 export class OceanSimulation {
   readonly mesh: THREE.Mesh;
   readonly material: THREE.ShaderMaterial;
+  private readonly wakeUniforms: THREE.Vector4[] = Array.from(
+    { length: MAX_SHIP_WAKES },
+    () => new THREE.Vector4(0, 0, 0, 0),
+  );
 
   constructor(heightTex: THREE.DataTexture) {
     const geometry = new THREE.PlaneGeometry(WORLD_SIZE_M * 2.6, WORLD_SIZE_M * 2.6, 144, 144);
@@ -23,14 +34,24 @@ export class OceanSimulation {
         uWaveSpectrum: { value: 1.0 },
         uReflectionStrength: { value: 0.9 },
         uWindIntensity: { value: 0.3 },
+        uRainAmount: { value: 0.0 },
         uHeightMap: { value: heightTex },
         uWorldSize: { value: WORLD_SIZE_M },
+        uWorldOrigin: { value: new THREE.Vector2(0, 0) },
+        uCloudShadowWind: { value: new THREE.Vector2(0, 0) },
+        uCloudShadowStrength: { value: 0.0 },
+        uShipWakes: { value: this.wakeUniforms },
+        uReflMap: { value: null },
+        uHasReflMap: { value: 0.0 },
+        uReflMatrix: { value: new THREE.Matrix4() },
       },
       vertexShader: `
         uniform float uTime;
         uniform float uWaveSpectrum;
         uniform float uWindIntensity;
+        uniform vec2 uWorldOrigin;
         varying vec3 vWorldPos;
+        varying vec3 vRenderPos;
         varying vec2 vWorldUv;
         varying float vWaveHeight;
 
@@ -43,15 +64,17 @@ export class OceanSimulation {
 
         void main() {
           vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vec2 absXZ = worldPosition.xz + uWorldOrigin;
           float ampScale = (0.75 + uWindIntensity * 0.85) * uWaveSpectrum;
-          vec3 g1 = gerstner(worldPosition.xz, normalize(vec2(0.85, 0.52)), 0.19 * ampScale, 340.0, 26.0, uTime);
-          vec3 g2 = gerstner(worldPosition.xz, normalize(vec2(-0.42, 0.91)), 0.15 * ampScale, 200.0, 20.0, uTime);
-          vec3 g3 = gerstner(worldPosition.xz, normalize(vec2(0.65, -0.76)), 0.11 * ampScale, 118.0, 15.0, uTime);
-          vec3 g4 = gerstner(worldPosition.xz, normalize(vec2(-0.78, -0.62)), 0.08 * ampScale, 72.0, 11.0, uTime);
+          vec3 g1 = gerstner(absXZ, normalize(vec2(0.85, 0.52)), 0.19 * ampScale, 340.0, 26.0, uTime);
+          vec3 g2 = gerstner(absXZ, normalize(vec2(-0.42, 0.91)), 0.15 * ampScale, 200.0, 20.0, uTime);
+          vec3 g3 = gerstner(absXZ, normalize(vec2(0.65, -0.76)), 0.11 * ampScale, 118.0, 15.0, uTime);
+          vec3 g4 = gerstner(absXZ, normalize(vec2(-0.78, -0.62)), 0.08 * ampScale, 72.0, 11.0, uTime);
           vec3 disp = g1 + g2 + g3 + g4;
           worldPosition.xyz += disp;
-          vWorldPos = worldPosition.xyz;
-          vWorldUv = worldPosition.xz / 48000.0;
+          vRenderPos = worldPosition.xyz;
+          vWorldPos = vec3(absXZ.x + disp.x, worldPosition.y, absXZ.y + disp.z);
+          vWorldUv = absXZ / 48000.0;
           vWaveHeight = disp.y;
           gl_Position = projectionMatrix * viewMatrix * worldPosition;
         }
@@ -69,9 +92,17 @@ export class OceanSimulation {
         uniform float uWaveSpectrum;
         uniform float uReflectionStrength;
         uniform float uWindIntensity;
+        uniform float uRainAmount;
+        uniform vec2 uCloudShadowWind;
+        uniform float uCloudShadowStrength;
         uniform sampler2D uHeightMap;
+        uniform vec4 uShipWakes[${MAX_SHIP_WAKES}];
+        uniform sampler2D uReflMap;
+        uniform float uHasReflMap;
+        uniform mat4 uReflMatrix;
 
         varying vec3 vWorldPos;
+        varying vec3 vRenderPos;
         varying vec2 vWorldUv;
         varying float vWaveHeight;
 
@@ -87,21 +118,28 @@ export class OceanSimulation {
           );
         }
 
-        // Band-limited dual-layer wave height so far ocean fades smoothly without horizon stripes
         float waveSurface(vec2 pos, float t, float detailWeight) {
           float wBroad = noise(pos * 0.0085 + vec2(t * 0.14, t * 0.09)) * 0.95;
           float wMed = noise(pos * 0.024 - vec2(t * 0.28, -t * 0.22)) * 0.62;
           float wFine = (noise(pos * 0.072 + vec2(t * 0.52, -t * 0.44)) * 0.45
                        + noise(pos * 0.155 - vec2(t * 0.78, t * 0.62)) * 0.24) * detailWeight;
-          return (wBroad + wMed + wFine) * (0.75 + uWindIntensity * 0.65) * uWaveSpectrum;
+          float rainRipple = 0.0;
+          if (uRainAmount > 0.05 && detailWeight > 0.05) {
+            vec2 cell = pos * 0.36;
+            vec2 ci = floor(cell);
+            vec2 cf = fract(cell) - 0.5;
+            float phase = fract(uTime * 1.9 + hash(ci));
+            float ring = smoothstep(0.09, 0.0, abs(length(cf) - phase * 0.45)) * (1.0 - phase);
+            rainRipple = ring * uRainAmount * 0.42 * detailWeight;
+          }
+          return (wBroad + wMed + wFine) * (0.75 + uWindIntensity * 0.65) * uWaveSpectrum + rainRipple;
         }
 
         void main() {
-          vec3 viewVec = cameraPosition - vWorldPos;
+          vec3 viewVec = cameraPosition - vRenderPos;
           float dist = length(viewVec);
           vec3 V = viewVec / max(dist, 0.001);
 
-          // Anti-alias wave normals smoothly as distance increases toward horizon
           float nearRippleFade = 1.0 - smoothstep(1400.0, 9500.0, dist);
           float broadFade = 1.0 - smoothstep(6000.0, 26000.0, dist);
           float eps = mix(8.0, 2.6, nearRippleFade);
@@ -125,28 +163,69 @@ export class OceanSimulation {
           vec3 turquoiseShallow = mix(uCoastalColor, uShallowColor, reefSandMix * 0.65 + reefCaustics * 0.18 * reefSandMix);
           vec3 waterBase = mix(coastalTint, turquoiseShallow, shallowMix * (0.48 + 0.52 * uWaveSpectrum));
 
+          // Synchronized cloud shadow coverage over open ocean (WO-05)
+          float cs1 = noise((vWorldPos.xz - uCloudShadowWind) * 0.00018);
+          float cs2 = noise((vWorldPos.xz - uCloudShadowWind * 0.7) * 0.00043);
+          float cloudCov = smoothstep(0.54, 0.80, cs1 * 0.65 + cs2 * 0.35);
+          float sunOcclusion = mix(1.0, 0.42, cloudCov * uCloudShadowStrength);
+          waterBase *= mix(1.0, 0.62, cloudCov * uCloudShadowStrength);
+
           float NdotV = max(0.001, dot(N, V));
-          float fresnel = 0.04 + 0.94 * pow(max(0.0001, 1.0 - NdotV), 4.6);
+          float fresnel = 0.02 + 0.96 * pow(max(0.0001, 1.0 - NdotV), 4.6);
           vec3 R = reflect(-V, N);
           float skyPitch = clamp(R.y, 0.0, 1.0);
           vec3 envReflect = mix(uSkyHorizon, uSkyZenith, pow(max(0.0001, skyPitch), 0.65));
 
+          if (uHasReflMap > 0.5 && broadFade > 0.02) {
+            vec4 reflClip = uReflMatrix * vec4(vRenderPos, 1.0);
+            if (reflClip.w > 0.1) {
+              vec2 rUv = (reflClip.xy / reflClip.w) * 0.5 + 0.5;
+              rUv += N.xz * vec2(0.055, 0.085);
+              if (rUv.x >= 0.01 && rUv.x <= 0.99 && rUv.y >= 0.01 && rUv.y <= 0.99) {
+                vec3 planar = texture2D(uReflMap, rUv).rgb;
+                envReflect = mix(envReflect, planar, 0.62 * broadFade);
+              }
+            }
+          }
+
           vec3 sunD = normalize(uSunDir + vec3(0.0, 0.0001, 0.0));
           vec3 H = normalize(V + sunD);
           float specPow = mix(48.0, 220.0, nearRippleFade);
-          float spec = pow(max(0.0001, dot(N, H)), specPow) * (0.45 + 0.95 * uReflectionStrength) * (0.4 + 0.6 * nearRippleFade);
+          float spec = pow(max(0.0001, dot(N, H)), specPow) * (0.45 + 0.95 * uReflectionStrength) * (0.4 + 0.6 * nearRippleFade) * sunOcclusion;
           vec3 specular = uSunColor * spec;
 
-          // Organic shoreline surf + whitecaps attenuated by distance so far bays never stipple
+          // Shoreline breaking surf + Kelvin ship V-wakes (WO-06)
           float foamBand = (1.0 - smoothstep(0.5, 13.0, depth)) * step(-16.0, terrainY) * nearRippleFade;
           float foamNoise = noise(vWorldPos.xz * 0.048 + vec2(uTime * 0.32, -uTime * 0.24)) * 0.65
                           + noise(vWorldPos.xz * 0.11 - vec2(uTime * 0.38, uTime * 0.28)) * 0.35;
           float crestFoam = smoothstep(1.45, 2.5, hC) * nearRippleFade * (0.14 + uWindIntensity * 0.3);
-          float foam = clamp((foamBand * smoothstep(0.36, 0.80, foamNoise) + crestFoam) * uWaveSpectrum, 0.0, 0.82);
+
+          float shipFoam = 0.0;
+          if (nearRippleFade > 0.04 && uWaveSpectrum > 0.5) {
+            for (int i = 0; i < ${MAX_SHIP_WAKES}; i++) {
+              vec4 w = uShipWakes[i];
+              if (w.w < 0.5) continue;
+              vec2 rel = vWorldPos.xz - w.xy;
+              if (dot(rel, rel) > 520000.0) continue;
+              vec2 fwd = vec2(sin(w.z), cos(w.z));
+              vec2 rgt = vec2(cos(w.z), -sin(w.z));
+              float behind = -dot(rel, fwd);
+              float lat = dot(rel, rgt);
+              if (behind > 12.0 && behind < 580.0) {
+                float wakeHalfW = 9.0 + behind * 0.24;
+                float edgeDist = abs(abs(lat) - wakeHalfW * 0.85);
+                float wakeRim = smoothstep(16.0, 0.0, edgeDist) * (1.0 - smoothstep(220.0, 580.0, behind));
+                float wash = smoothstep(11.0, 0.0, abs(lat)) * (1.0 - smoothstep(60.0, 320.0, behind)) * 0.7;
+                shipFoam = max(shipFoam, (wakeRim * 0.75 + wash) * (0.55 + 0.45 * foamNoise));
+              }
+            }
+          }
+
+          float foam = clamp((foamBand * smoothstep(0.36, 0.80, foamNoise) + crestFoam + shipFoam) * uWaveSpectrum, 0.0, 0.86);
 
           vec3 col = mix(waterBase, envReflect, fresnel * (0.42 + 0.48 * uReflectionStrength));
           col += specular * broadFade;
-          col = mix(col, vec3(0.92, 0.97, 1.0) * (0.45 + 0.55 * max(0.25, sunD.y + 0.3)), foam * 0.72);
+          col = mix(col, vec3(0.92, 0.97, 1.0) * (0.45 + 0.55 * max(0.25, sunD.y + 0.3)), foam * 0.76);
 
           float fogFactor = smoothstep(16000.0, 62000.0, dist);
           col = mix(col, uSkyHorizon, fogFactor);
@@ -161,6 +240,29 @@ export class OceanSimulation {
     this.mesh.receiveShadow = false;
   }
 
+  setFloatingOriginOffset(ox: number, oz: number): void {
+    this.material.uniforms.uWorldOrigin.value.set(ox, oz);
+  }
+
+  setPlanarReflection(tex: THREE.Texture | null, reflMatrix: THREE.Matrix4 | null): void {
+    this.material.uniforms.uReflMap.value = tex;
+    this.material.uniforms.uHasReflMap.value = tex && reflMatrix ? 1.0 : 0.0;
+    if (reflMatrix) {
+      this.material.uniforms.uReflMatrix.value.copy(reflMatrix);
+    }
+  }
+
+  setShipWakes(ships: readonly { x: number; z: number; yaw: number; speed: number }[]): void {
+    for (let i = 0; i < MAX_SHIP_WAKES; i += 1) {
+      const s = ships[i];
+      if (s) {
+        this.wakeUniforms[i].set(s.x, s.z, s.yaw, 1.0);
+      } else {
+        this.wakeUniforms[i].set(0, 0, 0, 0.0);
+      }
+    }
+  }
+
   update(
     elapsed: number,
     sunDir: THREE.Vector3,
@@ -170,6 +272,10 @@ export class OceanSimulation {
     waveSpectrumEnabled: boolean,
     ssrEnabled: boolean,
     windIntensity = 0.3,
+    rainAmount = 0.0,
+    cloudShadowWindX = 0.0,
+    cloudShadowWindZ = 0.0,
+    cloudShadowStrength = 0.0,
   ): void {
     this.material.uniforms.uTime.value = elapsed;
     this.material.uniforms.uSunDir.value.copy(sunDir);
@@ -179,6 +285,9 @@ export class OceanSimulation {
     this.material.uniforms.uWaveSpectrum.value = waveSpectrumEnabled ? 1.0 : 0.0;
     this.material.uniforms.uReflectionStrength.value = ssrEnabled ? 1.0 : 0.35;
     this.material.uniforms.uWindIntensity.value = windIntensity;
+    this.material.uniforms.uRainAmount.value = rainAmount;
+    this.material.uniforms.uCloudShadowWind.value.set(cloudShadowWindX, cloudShadowWindZ);
+    this.material.uniforms.uCloudShadowStrength.value = cloudShadowStrength;
   }
 
   dispose(): void {

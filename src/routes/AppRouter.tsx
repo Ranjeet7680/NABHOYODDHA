@@ -70,6 +70,64 @@ const RouteAdSync: React.FC = () => {
   return null;
 };
 
+const ROUTE_META: Record<string, { title: string; desc: string }> = {
+  '/': {
+    title: 'NABHOYODDHA (नभोयोद्धा) — 3D Fighter Jet Simulator | SKYROOT Gaming',
+    desc: 'Play NABHOYODDHA, a free 3D WebGL 2 arcade fighter jet and aerial combat simulator across Nila Coast, Maya City, and Kaalgarh Island.',
+  },
+  '/play': {
+    title: 'Free Flight & Aerial Missions — NABHOYODDHA',
+    desc: 'Launch directly into 3D supersonic flight over Nila Coast, Vayu Field, Setu Bridge, and Maya City in WebGL 2.',
+  },
+  '/story/agni-prahar': {
+    title: 'Operation Agni Prahar (Mission 02) — NABHOYODDHA',
+    desc: 'Play Operation Agni Prahar against Black Vortex forces on Kaalgarh Island with interactive boss objectives and radio dialogue.',
+  },
+  '/missions': {
+    title: 'Missions & Circuits — NABHOYODDHA',
+    desc: 'Choose Free Flight, Canyon Run, Time Trial, Stunt Display, Formation Flight, and Graphics Evolution circuits.',
+  },
+  '/aircraft': {
+    title: 'World Aircraft Collection — NABHOYODDHA',
+    desc: 'Inspect and select original twin-engine stealth, multirole, and experimental fighter jets in 3D.',
+  },
+  '/world-map': {
+    title: 'Nila Coast 96x96 km Tactical Map — NABHOYODDHA',
+    desc: 'Explore 45 waypoints across Maya City, Surya Airbase, Kaalgarh Island, Hima Peaks, and Nila Sea.',
+  },
+  '/tdm': {
+    title: 'Akasha Yuddha 4v4 Aerial Combat — NABHOYODDHA',
+    desc: 'Team-based 4v4 tactical aerial combat arena modes with AI wingmen and destructible fortress targets.',
+  },
+  '/settings': {
+    title: 'Graphics, Controls & Sensor Settings — NABHOYODDHA',
+    desc: 'Configure quality presets, visual filters, keyboard/mouse/gamepad bindings, HUD layout, and mobile gyro sensors.',
+  },
+  '/about': {
+    title: 'About SKYROOT Gaming Technology & NEXORA Team — NABHOYODDHA',
+    desc: 'Learn about NABHOYODDHA, engineered with React 19, Three.js WebGL 2, GLSL shaders, Firebase, and Capacitor Android.',
+  },
+  '/help': {
+    title: 'Flight Manual & Controls Guide — NABHOYODDHA',
+    desc: 'Complete flight controls, HUD symbology, weather presets, and mobile/PC setup reference for NABHOYODDHA.',
+  },
+};
+
+const RouteSeoSync: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const meta = ROUTE_META[pathname] ?? ROUTE_META['/'];
+    document.title = meta.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', meta.desc);
+    const canonEl = document.querySelector('link[rel="canonical"]');
+    if (canonEl) {
+      canonEl.setAttribute('href', `https://nabhoyoddha.vercel.app${pathname === '/' ? '/' : pathname}`);
+    }
+  }, [pathname]);
+  return null;
+};
+
 export const AppRouter: React.FC = () => {
   const { settings } = useGameStore();
   const rootClasses = [
@@ -84,6 +142,7 @@ export const AppRouter: React.FC = () => {
     <div className={rootClasses}>
       <BrowserRouter>
         <RouteAdSync />
+        <RouteSeoSync />
         <NotificationToast />
         <GuestImportModal />
         <Suspense fallback={<RouteFallback />}>

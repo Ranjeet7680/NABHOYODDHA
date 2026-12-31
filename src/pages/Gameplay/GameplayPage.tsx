@@ -27,6 +27,11 @@ import {
 } from '../../data/worldData';
 import { NabhoyoddhaEngine, type EngineUiSnapshot } from '../../game/NabhoyoddhaEngine';
 import { preloadInterstitialAd } from '../../services/adsService';
+import {
+  acquireScreenWakeLock,
+  releaseScreenWakeLock,
+  requestLandscapeFullscreen,
+} from '../../services/permissionsService';
 import { useGameStore } from '../../store/useGameStore';
 import { FlightDeckLoader } from '../../components/ui/FlightDeckLoader';
 import { FlightHud } from '../../ui/FlightHud';
@@ -65,26 +70,29 @@ export const GameplayPage: React.FC = () => {
   });
 
   useEffect(() => {
+    void acquireScreenWakeLock();
     const onOrientCheck = () => {
       if (window.innerWidth > window.innerHeight) {
         setShowRotatePrompt(false);
       }
+      if (!document.hidden) {
+        void acquireScreenWakeLock();
+      }
     };
     window.addEventListener('resize', onOrientCheck);
-    return () => window.removeEventListener('resize', onOrientCheck);
+    document.addEventListener('visibilitychange', onOrientCheck);
+    return () => {
+      window.removeEventListener('resize', onOrientCheck);
+      document.removeEventListener('visibilitychange', onOrientCheck);
+      void releaseScreenWakeLock();
+    };
   }, []);
 
   const requestHorizontalMode = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen?.();
-      }
-      const orientation = screen.orientation as ScreenOrientation & {
-        lock?: (o: 'landscape') => Promise<void>;
-      };
-      await orientation?.lock?.('landscape');
+    const ok = await requestLandscapeFullscreen();
+    if (ok) {
       setShowRotatePrompt(false);
-    } catch {
+    } else {
       pushNotification({
         title: 'Rotate Phone Horizontally',
         message: 'Turn your phone sideways (landscape) for the best flight controls.',
@@ -528,16 +536,16 @@ export const GameplayPage: React.FC = () => {
               </div>
             )}
 
-            {/* 30-Second Replay Controls Bar */}
+            {/* 120-Second Flight Replay Controls Bar */}
             {snap.replay.active && (
               <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 flex w-[92vw] max-w-xl flex-col gap-2 rounded-2xl border border-[#55E6FF]/45 bg-[#071321]/90 p-3 text-xs backdrop-blur-md">
                 <div className="flex items-center justify-between">
                   <span className="font-hud font-bold tracking-wider text-[#55E6FF]">
-                    30s FLIGHT REPLAY ({snap.replay.cursorSec.toFixed(1)}s /{' '}
+                    FLIGHT REPLAY ({snap.replay.cursorSec.toFixed(1)}s /{' '}
                     {snap.replay.durationSec.toFixed(1)}s)
                   </span>
                   <div className="flex items-center gap-1.5">
-                    {[0.25, 0.5, 1].map((spd) => (
+                    {[0.25, 0.5, 1, 2].map((spd) => (
                       <button
                         key={spd}
                         type="button"

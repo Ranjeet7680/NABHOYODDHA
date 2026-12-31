@@ -491,9 +491,18 @@ export class FlightModel {
     const sinkRate = -this.verticalSpeedMs;
 
     if (onRunwayCorridor && this.gearDeployed && this.position.y <= gearPadY + 0.35) {
-      if (!this.onGround && this.verticalSpeedMs < -3 && (Math.abs(bankAngle) > 0.42 || sinkRate > 22)) {
-        this.landingGrade = sinkRate > 22 ? 'Hard Landing Impact' : 'Wingstrike on Runway';
+      if (!this.onGround && this.verticalSpeedMs < -3 && (Math.abs(bankAngle) > 0.48 || sinkRate > 26)) {
+        this.landingGrade = sinkRate > 26 ? 'Hard Landing Impact' : 'Wingstrike on Runway';
         this.crashed = true;
+      } else if (!this.onGround && sinkRate > 14 && this.runwayBounceCooldown <= 0) {
+        // Recoverable hard-landing bounce with oleo absorption (WO-08)
+        this.position.y = gearPadY + 0.4;
+        this.verticalSpeedMs = Math.min(8.5, sinkRate * 0.36);
+        this.speedMs = Math.max(45, this.speedMs * 0.88);
+        this.wheelCompression = { nose: 0.35, left: 0.95, right: 0.95 };
+        this.touchdownMainJustFired = true;
+        this.runwayBounceCooldown = 0.65;
+        this.landingGrade = 'Hard Bounce — Flare & Recover';
       } else {
         this.position.y = gearPadY;
         const pitchRad = this.getPitchRad();
