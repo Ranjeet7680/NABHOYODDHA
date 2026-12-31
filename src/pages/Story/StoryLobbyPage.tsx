@@ -326,8 +326,31 @@ export const StoryLobbyPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Chapter List */}
+            {/* Chapter List + Special Operation Mission 02: Operation Agni Prahar */}
             <div className="space-y-2.5 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FF8533]/60 bg-gradient-to-r from-[#FF8533]/18 via-[#071321]/90 to-[#FF4141]/12 p-4">
+                <div className="space-y-1 flex-1 min-w-[220px]">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="rounded bg-[#FF4141]/25 px-2 py-0.5 font-mono font-bold text-[#FF8533]">
+                      SPECIAL OP · M02
+                    </span>
+                    <span className="font-heading text-base font-black text-white">
+                      OPERATION AGNI PRAHAR
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-300">
+                    Kaalgarh Island · Black Vortex Fortress · 3 Shield Crystals & Core Boss · +2500 XP
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/story/agni-prahar')}
+                  className="ny-btn-gold rounded-xl px-4 py-2.5 text-xs font-black"
+                >
+                  Launch Op
+                </button>
+              </div>
+
               {SEASON01_CHAPTERS.map((ch) => {
                 const done = save.completedChapters.includes(ch.id);
                 const unlocked = ChapterManager.isChapterUnlocked(ch.id, save.completedChapters);

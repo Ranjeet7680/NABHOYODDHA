@@ -10,6 +10,7 @@ import {
   Coins,
   Compass,
   FileText,
+  Film,
   Gem,
   Globe,
   GraduationCap,
@@ -210,6 +211,16 @@ export const HangarPage: React.FC = () => {
             <Globe className="h-3.5 w-3.5" />
             <span>{settings.general.language === 'en' ? 'EN' : 'हि'}</span>
           </button>
+
+          <Link
+            to="/trailer"
+            aria-label="Official Gameplay Trailer"
+            title="Watch Official Gameplay Trailer"
+            className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#FFB341]/45 bg-[#071321]/85 px-2.5 text-[11px] font-bold text-[#FFB341] hover:border-[#55E6FF] hover:text-white"
+          >
+            <Film className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">TRAILER</span>
+          </Link>
 
           <Link
             to="/settings"

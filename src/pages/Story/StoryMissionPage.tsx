@@ -216,7 +216,13 @@ export const StoryMissionPage: React.FC = () => {
 
           <TouchControls
             input={engineRef.current.input}
-            joystickSize={settings.controls.joystickSize}
+            cameraRig={engineRef.current.cameraRig}
+            throttlePct={snap.telemetry.throttlePct}
+            afterburnerActive={snap.telemetry.afterburnerActive}
+            gearDeployed={snap.telemetry.gearDeployed}
+            flareCooldown={snap.flareCooldown}
+            joystickSizePx={settings.controls.joystickSizePx}
+            joystickMode={settings.controls.joystickMode}
             opacity={settings.controls.touchOpacity}
             leftHanded={settings.controls.leftHanded}
             autopilot={snap.autopilot}
@@ -228,6 +234,8 @@ export const StoryMissionPage: React.FC = () => {
               e.setCameraMode(modes[(cur + 1) % modes.length]);
             }}
             onToggleAutopilot={() => engineRef.current?.toggleAutopilot()}
+            onToggleGear={() => engineRef.current?.toggleGear()}
+            onDeployFlares={() => engineRef.current?.deployFlares()}
           />
         </>
       )}

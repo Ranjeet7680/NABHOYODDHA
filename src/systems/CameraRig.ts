@@ -73,8 +73,8 @@ export class CameraRig {
     },
   ): void {
     this.controller.update(delta, jet, jetPos, jetQuat, {
-      chaseDistance: options.chaseDistance ?? 24,
-      chaseHeight: options.chaseHeight ?? 5.2,
+      chaseDistance: options.chaseDistance ?? 16.8,
+      chaseHeight: options.chaseHeight ?? 3.4,
       smoothing: options.smoothing ?? 8.5,
       horizonStabilization: options.horizonStabilization ?? true,
       shakeEnabled: options.shakeEnabled,

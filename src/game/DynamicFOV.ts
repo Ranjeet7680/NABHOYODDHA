@@ -5,7 +5,7 @@ import * as THREE from 'three';
  * preserving the player's configured base FOV preference.
  */
 export class DynamicFOV {
-  currentFov = 58;
+  currentFov = 65;
   private boostImpulse = 0;
 
   reset(baseFov: number): void {
@@ -13,8 +13,8 @@ export class DynamicFOV {
     this.boostImpulse = 0;
   }
 
-  triggerBoostImpulse(amount = 2.2): void {
-    this.boostImpulse = Math.min(4.5, this.boostImpulse + amount);
+  triggerBoostImpulse(amount = 2.0): void {
+    this.boostImpulse = Math.min(3.5, this.boostImpulse + amount);
   }
 
   update(
@@ -23,41 +23,37 @@ export class DynamicFOV {
     speedKmh: number,
     afterburner: boolean,
     dynamicEnabled: boolean,
-    damping = 6.5,
+    damping = 7.5,
   ): number {
     if (!dynamicEnabled) {
       this.currentFov = THREE.MathUtils.lerp(this.currentFov, baseFov, 1 - Math.exp(-dt * 8));
       return this.currentFov;
     }
 
-    // Reference anchor at default baseFov = 58° -> offsets match Section 04 targets:
-    // Idle (~200): 55 (-3), Normal (500): 62 (+4), Fast (800): 68 (+10),
-    // High-speed (1000): 74 (+16), Afterburner (1350): 80 (+22), Max Boost (1800): 85 (+27)
+    // Default baseFov = 65° -> smooth speed scaling, with afterburner smoothly expanding up to ~80° over ~0.4s
     let targetOffset = 0;
     if (speedKmh < 350) {
-      const t = THREE.MathUtils.clamp((speedKmh - 200) / 150, 0, 1);
-      targetOffset = THREE.MathUtils.lerp(-3, 2, t);
-    } else if (speedKmh < 650) {
-      const t = (speedKmh - 350) / 300;
-      targetOffset = THREE.MathUtils.lerp(2, 6, t);
-    } else if (speedKmh < 950) {
-      const t = (speedKmh - 650) / 300;
-      targetOffset = THREE.MathUtils.lerp(6, 14, t);
-    } else if (speedKmh < 1350) {
-      const t = (speedKmh - 950) / 400;
-      targetOffset = THREE.MathUtils.lerp(14, 21, t);
+      const t = THREE.MathUtils.clamp((speedKmh - 180) / 170, 0, 1);
+      targetOffset = THREE.MathUtils.lerp(-2.5, 0.5, t);
+    } else if (speedKmh < 750) {
+      const t = (speedKmh - 350) / 400;
+      targetOffset = THREE.MathUtils.lerp(0.5, 4.5, t);
+    } else if (speedKmh < 1200) {
+      const t = (speedKmh - 750) / 450;
+      targetOffset = THREE.MathUtils.lerp(4.5, 9.5, t);
     } else {
-      const t = THREE.MathUtils.clamp((speedKmh - 1350) / 450, 0, 1);
-      targetOffset = THREE.MathUtils.lerp(21, 26, t);
+      const t = THREE.MathUtils.clamp((speedKmh - 1200) / 600, 0, 1);
+      targetOffset = THREE.MathUtils.lerp(9.5, 13.5, t);
     }
 
     if (afterburner) {
-      targetOffset += 2.2;
+      targetOffset = Math.max(targetOffset + 4.5, 15.0);
     }
 
-    this.boostImpulse *= Math.exp(-dt * 3.2);
-    const desiredFov = THREE.MathUtils.clamp(baseFov + targetOffset + this.boostImpulse, 44, 92);
-    const alpha = 1 - Math.exp(-dt * Math.max(2, damping));
+    this.boostImpulse *= Math.exp(-dt * 3.8);
+    const desiredFov = THREE.MathUtils.clamp(baseFov + targetOffset + this.boostImpulse, 48, 96);
+    // ~0.4s smooth transition (alpha ~ 1 - exp(-7.5 * 0.4) = 95%)
+    const alpha = 1 - Math.exp(-dt * Math.max(3, damping));
     this.currentFov = THREE.MathUtils.lerp(this.currentFov, desiredFov, alpha);
     return this.currentFov;
   }

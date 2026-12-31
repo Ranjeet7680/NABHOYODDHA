@@ -53,7 +53,7 @@ export interface CameraUpdateOptions {
 
 export class CameraController {
   mode: CameraModeId = 'chase';
-  baseFov = 58;
+  baseFov = 65;
 
   readonly fovController = new DynamicFOV();
   readonly shakeController = new CameraShake();
@@ -72,10 +72,14 @@ export class CameraController {
   private readonly flyByAnchor = new THREE.Vector3();
   private flyByInitialized = false;
 
-  // Free orbit angles
+  // Free orbit & chase free-look angles
   orbitYaw = 0.45;
   orbitPitch = 0.24;
-  orbitDistance = 34;
+  orbitDistance = 26;
+  chaseZoomOffset = 0;
+  freeLookYaw = 0;
+  freeLookPitch = 0;
+  freeLookActive = false;
 
   // Cinematic auto director timer
   private autoTimer = 0;
@@ -129,12 +133,21 @@ export class CameraController {
   }
 
   addOrbitDrag(dx: number, dy: number): void {
-    this.orbitYaw -= dx * 0.0065;
-    this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.0055, -0.7, 1.25);
+    if (this.mode === 'free-orbit') {
+      this.orbitYaw -= dx * 0.0065;
+      this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch + dy * 0.0055, -0.7, 1.25);
+    } else {
+      this.freeLookYaw = THREE.MathUtils.clamp(this.freeLookYaw - dx * 0.0065, -2.2, 2.2);
+      this.freeLookPitch = THREE.MathUtils.clamp(this.freeLookPitch + dy * 0.0055, -0.75, 0.95);
+    }
   }
 
   addOrbitZoom(deltaY: number): void {
-    this.orbitDistance = THREE.MathUtils.clamp(this.orbitDistance + deltaY * 0.035, 16, 110);
+    if (this.mode === 'free-orbit') {
+      this.orbitDistance = THREE.MathUtils.clamp(this.orbitDistance + deltaY * 0.035, 12, 110);
+    } else {
+      this.chaseZoomOffset = THREE.MathUtils.clamp(this.chaseZoomOffset + deltaY * 0.014, -5.5, 14.0);
+    }
   }
 
   addTrauma(amount: number): void {
@@ -160,9 +173,10 @@ export class CameraController {
   snapToJet(jet: AircraftCameraHost, jetPos: THREE.Vector3, jetQuat: THREE.Quaternion): void {
     _forward.set(0, 0, -1).applyQuaternion(jetQuat).normalize();
     _up.set(0, 1, 0).applyQuaternion(jetQuat).normalize();
-    this.smoothedPos.copy(jetPos).addScaledVector(_forward, -25).addScaledVector(_up, 5.4);
+    this.smoothedPos.copy(jetPos).addScaledVector(_forward, -16.8).addScaledVector(_up, 3.4);
     this.smoothedVel.set(0, 0, 0);
-    _target.copy(jetPos).addScaledVector(_forward, 52).addScaledVector(_up, 1.2);
+    // Look slightly above aircraft so jet sits comfortably in the lower-central third (~28% screen width)
+    _target.copy(jetPos).addScaledVector(_forward, 46).addScaledVector(_up, 2.4);
     _lookMat.lookAt(this.smoothedPos, _target, _worldUp);
     this.smoothedQuat.setFromRotationMatrix(_lookMat);
 
@@ -223,44 +237,61 @@ export class CameraController {
       _velDir.copy(_forward);
     }
 
-    const boostPullback = options.afterburnerLevel * 2.4;
+    const boostPullback = options.afterburnerLevel * 2.8;
     const speedRatio = THREE.MathUtils.clamp((options.speedKmh - 420) / 1380, 0, 1);
+
+    if (!this.freeLookActive) {
+      const recenter = 1 - Math.exp(-delta * 5.2);
+      this.freeLookYaw = THREE.MathUtils.lerp(this.freeLookYaw, 0, recenter);
+      this.freeLookPitch = THREE.MathUtils.lerp(this.freeLookPitch, 0, recenter);
+    }
 
     if (effectiveMode === 'chase' || effectiveMode === 'close-chase') {
       const isClose = effectiveMode === 'close-chase';
-      const dist = (isClose ? options.chaseDistance * 0.64 : options.chaseDistance) + boostPullback;
-      const height = isClose ? options.chaseHeight * 0.72 : options.chaseHeight;
+      const aspectBoost = this.camera.aspect < 1.35 ? 3.5 : 0;
+      const baseDist = THREE.MathUtils.clamp(options.chaseDistance + this.chaseZoomOffset + aspectBoost, 10.5, 34);
+      const dist = (isClose ? baseDist * 0.72 : baseDist) + boostPullback;
+      const height = isClose ? options.chaseHeight * 0.78 : options.chaseHeight;
 
       // Pitch anticipation: dive shows more ground below; climb reveals sky & clouds above
-      const pitchComp = _forward.y; // -1 dive .. +1 climb
-      const diveHeightBias = pitchComp < 0 ? -pitchComp * 2.8 : -pitchComp * 1.4;
+      const pitchComp = _forward.y;
+      const diveHeightBias = pitchComp < 0 ? -pitchComp * 2.0 : -pitchComp * 1.1;
 
-      // Turning anticipation: camera lags & peeks slightly into turn direction
-      const turnLead = THREE.MathUtils.clamp(-options.angularVel.z * 2.6, -3.8, 3.8);
-      const yawLead = THREE.MathUtils.clamp(-options.angularVel.y * 5.0, -4.0, 4.0);
+      // Turning anticipation: camera lags & peeks slightly into turn direction without hiding jet
+      const turnLead = THREE.MathUtils.clamp(-options.angularVel.z * 1.65, -2.6, 2.6);
+      const yawLead = THREE.MathUtils.clamp(-options.angularVel.y * 3.4, -2.8, 2.8);
 
-      // Velocity prediction vector
-      _pos
-        .copy(jetPos)
-        .addScaledVector(_velDir, -dist)
-        .addScaledVector(_up, height + diveHeightBias)
-        .addScaledVector(_right, turnLead);
+      if (Math.abs(this.freeLookYaw) > 0.005 || Math.abs(this.freeLookPitch) > 0.005) {
+        const flDist = dist;
+        const flYaw = this.freeLookYaw;
+        const flPitch = this.freeLookPitch;
+        _pos
+          .copy(jetPos)
+          .addScaledVector(_forward, -Math.cos(flPitch) * Math.cos(flYaw) * flDist)
+          .addScaledVector(_right, Math.cos(flPitch) * Math.sin(flYaw) * flDist)
+          .addScaledVector(_up, height + Math.sin(flPitch) * flDist * 0.75);
+      } else {
+        _pos
+          .copy(jetPos)
+          .addScaledVector(_velDir, -dist)
+          .addScaledVector(_up, height + diveHeightBias)
+          .addScaledVector(_right, turnLead);
+      }
 
       // Terrain collision avoidance
-      const minGround = Math.max(0, sampleTerrainHeight(_pos.x, _pos.z, true)) + 5.2;
+      const minGround = Math.max(0, sampleTerrainHeight(_pos.x, _pos.z, true)) + 4.8;
       if (_pos.y < minGround) _pos.y = minGround;
 
-      // Spring-damped follow velocity (scales with speed so jet stays hero-framed at Mach 1.5)
-      const springK = (isClose ? 12.5 : options.smoothing) * (1 + speedRatio * 0.65);
+      const springK = (isClose ? 14.0 : options.smoothing) * (1 + speedRatio * 0.65);
       const posAlpha = 1 - Math.exp(-delta * springK);
       this.smoothedPos.lerp(_pos, posAlpha);
 
-      // Target ahead along flight velocity + climb/dive lead
+      // Target positioned slightly above aircraft nose so jet sits in lower-central screen third
       _target
         .copy(jetPos)
-        .addScaledVector(_velDir, 62 + speedRatio * 24)
-        .addScaledVector(_up, 1.3 - pitchComp * 3.5)
-        .addScaledVector(_right, yawLead * 0.65);
+        .addScaledVector(_velDir, Math.abs(this.freeLookYaw) > 0.12 ? 8 : 44 + speedRatio * 18)
+        .addScaledVector(_up, Math.abs(this.freeLookYaw) > 0.12 ? 1.2 : 2.35 - pitchComp * 2.2)
+        .addScaledVector(_right, yawLead * 0.55);
 
       // Partial horizon-stabilized up vector (keeps horizon readable while conveying bank)
       const bankFollowWeight = options.horizonStabilization ? 0.24 : 0.72;
@@ -270,7 +301,7 @@ export class CameraController {
       _lookMat.lookAt(this.smoothedPos, _target, _blendedUp);
       _desiredQuat.setFromRotationMatrix(_lookMat);
 
-      const rotAlpha = 1 - Math.exp(-delta * (isClose ? 11.0 : 8.2));
+      const rotAlpha = 1 - Math.exp(-delta * (isClose ? 12.0 : 9.2));
       this.smoothedQuat.slerp(_desiredQuat, rotAlpha);
 
       this.camera.position.copy(this.smoothedPos);
@@ -278,7 +309,11 @@ export class CameraController {
     } else if (effectiveMode === 'cockpit') {
       jet.group.updateWorldMatrix(true, false);
       jet.cockpitMount.getWorldPosition(this.camera.position);
-      _target.copy(this.camera.position).addScaledVector(_forward, 140);
+      _target
+        .copy(this.camera.position)
+        .addScaledVector(_forward, Math.cos(this.freeLookYaw) * 140)
+        .addScaledVector(_right, Math.sin(this.freeLookYaw) * 140)
+        .addScaledVector(_up, Math.sin(this.freeLookPitch) * 110);
       _lookMat.lookAt(this.camera.position, _target, _up);
       this.camera.quaternion.setFromRotationMatrix(_lookMat);
     } else if (effectiveMode === 'side-tracking') {

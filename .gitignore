@@ -8,3 +8,4 @@ artifacts/
 .env.*.local
 .vercel
 .env*
+.firebase/

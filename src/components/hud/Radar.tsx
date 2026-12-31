@@ -10,6 +10,7 @@ interface RadarProps {
   activeGateIndex: number;
   routeColor: string;
   distanceKm: number;
+  compactSize?: number;
 }
 
 export const Radar: React.FC<RadarProps> = ({
@@ -21,10 +22,11 @@ export const Radar: React.FC<RadarProps> = ({
   activeGateIndex,
   routeColor,
   distanceKm,
+  compactSize,
 }) => {
   const [zoomed, setZoomed] = useState(false);
   const isCompact = typeof window !== 'undefined' && window.innerWidth < 640;
-  const size = isCompact ? 104 : 132;
+  const size = compactSize ?? (isCompact ? 92 : 112);
 
   const scale = zoomed ? 2.2 : 1.0;
   const cxOffset = zoomed ? -(jetX / WORLD_SIZE_M) * size * scale + size / 2 : 0;

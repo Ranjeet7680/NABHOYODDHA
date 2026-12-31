@@ -69,7 +69,7 @@ test('full cross-platform flow: Splash -> Login -> Guest Hangar -> Map/Aircraft/
 
   // Verify World Map, Aircraft, Settings, Achievements routes work without horizontal overflow
   await page.goto('/world-map');
-  await expect(page.getByText(/The Nila Coast World Map/i)).toBeVisible();
+  await expect(page.getByText(/NILA COAST WORLD MAP/i)).toBeVisible();
   const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
   expect(hasOverflow).toBe(false);
 

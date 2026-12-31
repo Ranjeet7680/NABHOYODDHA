@@ -29,9 +29,9 @@ export class VolumetricClouds {
 
   constructor() {
     const rng = createSeededRandom(42);
-    const count = 276;
+    const count = 320;
 
-    const geo = new THREE.IcosahedronGeometry(1, 1);
+    const geo = new THREE.IcosahedronGeometry(1, 2);
     this.material = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -101,14 +101,14 @@ export class VolumetricClouds {
           vec3 N = vNormalWorld;
           vec3 V = vViewDir;
           float rim = abs(dot(N, V));
-          float edgeSoft = pow(max(0.0001, rim), mix(1.05, 2.55, uVolumetric));
+          float edgeSoft = pow(max(0.0001, rim), mix(1.4, 3.1, uVolumetric));
 
-          float n1 = noise(vLocalPos * 2.1 + vec3(uTime * 0.025, 0.0, uTime * 0.014));
-          float n2 = noise(vLocalPos * 4.8 - vec3(uTime * 0.042, 0.0, uTime * 0.018));
-          float n3 = noise(vLocalPos * 9.0 + vec3(0.0, uTime * 0.018, 0.0));
-          float wisp = n1 * 0.54 + n2 * 0.30 + n3 * 0.16;
-          float eroded = smoothstep(0.28, 0.86, wisp * 0.76 + rim * 0.50);
-          float density = edgeSoft * mix(0.62, eroded, uVolumetric);
+          float n1 = noise(vLocalPos * 2.3 + vec3(uTime * 0.025, 0.0, uTime * 0.014));
+          float n2 = noise(vLocalPos * 5.2 - vec3(uTime * 0.042, 0.0, uTime * 0.018));
+          float n3 = noise(vLocalPos * 10.4 + vec3(0.0, uTime * 0.018, 0.0));
+          float wisp = n1 * 0.52 + n2 * 0.32 + n3 * 0.16;
+          float eroded = smoothstep(0.24, 0.88, wisp * 0.78 + rim * 0.54);
+          float density = edgeSoft * mix(0.58, eroded, uVolumetric);
 
           vec3 sunD = uSunDir / max(length(uSunDir), 0.0001);
           float sunAlign = clamp(dot(-V, sunD), 0.0, 1.0);
@@ -123,10 +123,10 @@ export class VolumetricClouds {
 
           float dist = length(cameraPosition - vWorldPos);
           float distFade = 1.0 - smoothstep(19000.0, 42000.0, dist);
-          float nearFade = smoothstep(45.0, 210.0, dist);
+          float nearFade = smoothstep(65.0, 260.0, dist);
 
-          float alpha = clamp(density * uOpacity * distFade * (0.35 + 0.65 * nearFade), 0.0, 0.82);
-          if (alpha < 0.02) discard;
+          float alpha = clamp(density * uOpacity * distFade * (0.28 + 0.72 * nearFade), 0.0, 0.82);
+          if (alpha < 0.015) discard;
           gl_FragColor = vec4(litColor, alpha);
         }
       `,
@@ -138,19 +138,24 @@ export class VolumetricClouds {
     for (let i = 0; i < count; i += 1) {
       const x = rng() * WORLD_SIZE_M;
       const z = rng() * WORLD_SIZE_M;
-      // Three atmospheric cloud layers (per R06 & R07):
-      // Low towers 800-2000m, Mid deck 2000-5600m, High clouds 6000-9600m
-      const band = i % 6;
+      // Four atmospheric cloud layers:
+      // Ground/mountain fog 150-350m, Low cumulus 650-2000m, Mid deck 2100-5600m, High ice 6000-9600m
+      const band = i % 7;
       let y = 2100 + rng() * 3400;
       let sx = 780 + rng() * 1500;
       let sy = 220 + rng() * 380;
       let sz = 680 + rng() * 1400;
       if (band === 0) {
-        y = 820 + rng() * 1150;
+        y = 180 + rng() * 170;
+        sx = 460 + rng() * 720;
+        sy = 75 + rng() * 110;
+        sz = 460 + rng() * 720;
+      } else if (band === 1) {
+        y = 750 + rng() * 1200;
         sx = 520 + rng() * 920;
         sy = 160 + rng() * 240;
         sz = 520 + rng() * 880;
-      } else if (band === 5) {
+      } else if (band === 6) {
         y = 6000 + rng() * 3500;
         sx = 1200 + rng() * 2100;
         sy = 180 + rng() * 260;

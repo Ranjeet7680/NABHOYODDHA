@@ -16,8 +16,10 @@ export class OceanSimulation {
         uSunColor: { value: new THREE.Color(0xfff0cc) },
         uSkyHorizon: { value: new THREE.Color(0x8ec5e8) },
         uSkyZenith: { value: new THREE.Color(0x1f568d) },
-        uDeepColor: { value: new THREE.Color(0x05243b) },
-        uShallowColor: { value: new THREE.Color(0x147e8e) },
+        uDeepColor: { value: new THREE.Color(0x063653) },
+        uMediumColor: { value: new THREE.Color(0x086b91) },
+        uCoastalColor: { value: new THREE.Color(0x149fae) },
+        uShallowColor: { value: new THREE.Color(0x38d5cf) },
         uWaveSpectrum: { value: 1.0 },
         uReflectionStrength: { value: 0.9 },
         uWindIntensity: { value: 0.3 },
@@ -61,6 +63,8 @@ export class OceanSimulation {
         uniform vec3 uSkyHorizon;
         uniform vec3 uSkyZenith;
         uniform vec3 uDeepColor;
+        uniform vec3 uMediumColor;
+        uniform vec3 uCoastalColor;
         uniform vec3 uShallowColor;
         uniform float uWaveSpectrum;
         uniform float uReflectionStrength;
@@ -113,11 +117,13 @@ export class OceanSimulation {
 
           float colorPatch = noise(vWorldPos.xz * 0.0012);
           float reefCaustics = noise(vWorldPos.xz * 0.032 + vec2(uTime * 0.16, -uTime * 0.12));
-          float shallowMix = 1.0 - smoothstep(1.0, 42.0, depth);
-          float reefSandMix = 1.0 - smoothstep(0.0, 11.0, depth);
-          vec3 deepTint = mix(uDeepColor, uDeepColor * 1.18 + vec3(0.0, 0.03, 0.05), colorPatch);
-          vec3 turquoiseShallow = mix(uShallowColor, vec3(0.16, 0.72, 0.74), reefSandMix * 0.65 + reefCaustics * 0.16 * reefSandMix);
-          vec3 waterBase = mix(deepTint, turquoiseShallow, shallowMix * (0.5 + 0.5 * uWaveSpectrum));
+          float shallowMix = 1.0 - smoothstep(1.0, 26.0, depth);
+          float coastalMix = 1.0 - smoothstep(8.0, 48.0, depth);
+          float reefSandMix = 1.0 - smoothstep(0.0, 9.0, depth);
+          vec3 deepTint = mix(uDeepColor, uMediumColor, colorPatch * 0.55 + (1.0 - smoothstep(32.0, 75.0, depth)) * 0.45);
+          vec3 coastalTint = mix(deepTint, uCoastalColor, coastalMix * 0.78);
+          vec3 turquoiseShallow = mix(uCoastalColor, uShallowColor, reefSandMix * 0.65 + reefCaustics * 0.18 * reefSandMix);
+          vec3 waterBase = mix(coastalTint, turquoiseShallow, shallowMix * (0.48 + 0.52 * uWaveSpectrum));
 
           float NdotV = max(0.001, dot(N, V));
           float fresnel = 0.04 + 0.94 * pow(max(0.0001, 1.0 - NdotV), 4.6);

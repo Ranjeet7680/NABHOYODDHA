@@ -53,6 +53,13 @@ export type WeatherId =
 
 export type QualityPresetId =
   | 'automatic'
+  | 'battery-saver'
+  | 'smooth'
+  | 'balanced'
+  | 'hd'
+  | 'hdr'
+  | 'ultra-hd'
+  | 'extreme'
   | 'low'
   | 'medium'
   | 'high'
@@ -231,6 +238,17 @@ export const WAYPOINTS: WaypointDef[] = [
   { id: '34', num: 34, name: 'Arena 02: Vajra Nagari', sanskritName: 'वज्र नगरी युद्धम्', hindiName: 'वज्र नगरी एरिना', category: 'tdm-arena', biome: 'vajra-nagari', grid: 'E0', xKm: 52.40, zKm: 6.40, x: 52400, z: 6400, gateAgl: 350, gateRadius: 240, feature: 'TDM 4v4 · Unoccupied urban simulation skyscrapers', weatherPreset: 'clear', availableMissions: ['TDM 4v4: Vajra Nagari'] },
   { id: '35', num: 35, name: 'Arena 03: Megha Yuddha', sanskritName: 'मेघ युद्धम्', hindiName: 'मेघ युद्ध एरिना', category: 'tdm-arena', biome: 'hima-pradesh', grid: 'D0', xKm: 36.80, zKm: -17.50, x: 36800, z: -17500, gateAgl: 380, gateRadius: 240, feature: 'TDM 4v4 · Mountain valleys & volumetric clouds', weatherPreset: 'broken-clouds', availableMissions: ['TDM 4v4: Megha Yuddha'] },
   { id: '36', num: 36, name: 'Arena 04: Agni Dweep', sanskritName: 'अग्नि द्वीपः', hindiName: 'अग्नि द्वीप एरिना', category: 'tdm-arena', biome: 'tara-dweep', grid: 'G6', xKm: 62.50, zKm: 55.00, x: 62500, z: 55000, gateAgl: 340, gateRadius: 240, feature: 'TDM 4v4 · Volcanic island caldera & basalt spires', weatherPreset: 'storm', availableMissions: ['TDM 4v4: Agni Dweep'] },
+
+  // Strategic Indian-Inspired Open-World Sectors (37 - 45)
+  { id: '37', num: 37, name: 'Surya Airbase', sanskritName: 'सूर्य वायुसेवा', hindiName: 'सूर्य एयरबेस', category: 'airbase', biome: 'nila-coast', grid: 'B5', xKm: 10.40, zKm: 34.40, x: 10400, z: 34400, gateAgl: 260, gateRadius: 210, feature: 'Expanded military command airbase, twin runways, hangars & radar tower', weatherPreset: 'clear', availableMissions: ['Operation Agni Prahar', 'Free Flight'] },
+  { id: '38', num: 38, name: 'Kaalgarh Island', sanskritName: 'कालगढ़ द्वीपः', hindiName: 'कालगढ़ द्वीप', category: 'mission', biome: 'tara-dweep', grid: 'G6', xKm: 61.20, zKm: 51.80, x: 61200, z: 51800, gateAgl: 320, gateRadius: 260, feature: 'Volcanic Black Vortex fortress with energy shield crystals & central reactor core', weatherPreset: 'thunderstorm', availableMissions: ['Operation Agni Prahar'] },
+  { id: '39', num: 39, name: 'Garuda Island', sanskritName: 'गरुड़ द्वीपः', hindiName: 'गरुड़ द्वीप', category: 'airport', biome: 'tara-dweep', grid: 'F7', xKm: 41.20, zKm: 56.40, x: 41200, z: 56400, gateAgl: 240, gateRadius: 195, feature: 'Tropical jungle island with hidden coral airstrip', weatherPreset: 'partly-cloudy', availableMissions: ['Island Recon'] },
+  { id: '40', num: 40, name: 'Agni Desert', sanskritName: 'अग्नि मरुः', hindiName: 'अग्नि मरुस्थल', category: 'mission', biome: 'maru-bhoomi', grid: 'A0', xKm: -17.20, zKm: 21.80, x: -17200, z: 21800, gateAgl: 260, gateRadius: 195, feature: 'Sweeping sand dunes, sandstone outcrops & desert oasis settlements', weatherPreset: 'clear', availableMissions: ['Desert Strike'] },
+  { id: '41', num: 41, name: 'Nagar Valley', sanskritName: 'नगर उपत्यका', hindiName: 'नगर घाटी', category: 'waterfall', biome: 'aranya-pradesh', grid: 'C2', xKm: 23.60, zKm: 14.20, x: 23600, z: 14200, gateAgl: 270, gateRadius: 190, feature: 'Emerald valley, winding mountain roads & twin cascades', weatherPreset: 'mountain-mist', availableMissions: ['Valley Patrol'] },
+  { id: '42', num: 42, name: 'Vayu Dam', sanskritName: 'वायु सेतुबन्धः', hindiName: 'वायु बांध', category: 'bridge', biome: 'hima-pradesh', grid: 'C1', xKm: 20.80, zKm: 7.40, x: 20800, z: 7400, gateAgl: 290, gateRadius: 195, feature: 'Massive hydroelectric arch dam & alpine turquoise reservoir', weatherPreset: 'clear', availableMissions: ['Dam Inspection'] },
+  { id: '43', num: 43, name: 'Shakti Industrial Zone', sanskritName: 'शक्ति औद्योगिक क्षेत्रम्', hindiName: 'शक्ति उद्योग क्षेत्र', category: 'city', biome: 'vajra-nagari', grid: 'A4', xKm: -2.60, zKm: 31.20, x: -2600, z: 31200, gateAgl: 280, gateRadius: 195, feature: 'Thermal cooling towers, factories, solar arrays & cargo rail yards', weatherPreset: 'overcast', availableMissions: ['Industrial Patrol'] },
+  { id: '44', num: 44, name: 'Chandra Bay', sanskritName: 'चन्द्र खाड़ी', hindiName: 'चन्द्र बे', category: 'city', biome: 'nila-coast', grid: 'E4', xKm: 33.40, zKm: 31.80, x: 33400, z: 31800, gateAgl: 250, gateRadius: 190, feature: 'Luxury beachfront skyline, promenade & coastal expressway', weatherPreset: 'clear', availableMissions: ['Coastal Escort'] },
+  { id: '45', num: 45, name: 'Akasha Peak', sanskritName: 'आकाश शिखरम्', hindiName: 'आकाश शिखर', category: 'mountain', biome: 'hima-pradesh', grid: 'B0', xKm: 14.80, zKm: -9.80, x: 14800, z: -9800, gateAgl: 380, gateRadius: 215, feature: 'High-altitude astronomical & radar observation station above cloud deck', weatherPreset: 'broken-clouds', availableMissions: ['Operation Vajra Storm'] },
 ];
 
 export const WORLD_ROADS: RoadSegmentDef[] = [

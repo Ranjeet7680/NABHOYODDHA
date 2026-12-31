@@ -19,6 +19,8 @@ interface EnginePanelProps {
   knifeEdgeActive?: boolean;
   onGround?: boolean;
   landingGrade?: string | null;
+  healthPct?: number;
+  fuelPct?: number;
 }
 
 export const EnginePanel: React.FC<EnginePanelProps> = ({
@@ -35,70 +37,69 @@ export const EnginePanel: React.FC<EnginePanelProps> = ({
   totalGates,
   showFps,
   gearDeployed = false,
-  flapsDeployed = false,
-  landingLights = false,
-  knifeEdgeActive = false,
   onGround = false,
   landingGrade = null,
+  healthPct = 100,
+  fuelPct = 100,
 }) => {
   return (
     <div
-      className="rounded-xl border border-[#55E6FF]/28 px-3 py-2 font-hud text-xs tabular-nums backdrop-blur-md"
-      style={{ backgroundColor: 'rgba(5, 15, 28, 0.68)' }}
+      className="rounded-lg border border-[#42E8FF]/28 px-2.5 py-1.5 font-hud text-[11px] tabular-nums backdrop-blur-[3px]"
+      style={{ backgroundColor: 'rgba(8, 19, 31, 0.42)' }}
     >
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-center gap-3">
         <span>
           THR{' '}
-          <strong className={afterburnerActive ? 'text-[#FFB341]' : 'text-[#F5F8FF]'}>
+          <strong className={afterburnerActive ? 'text-[#FF8533]' : 'text-[#F1F6FA]'}>
             {afterburnerActive ? `AB ${enginePowerPct}%` : `${throttlePct}%`}
           </strong>
         </span>
         <span>
           G{' '}
-          <strong className={Math.abs(gLoad) >= 5.5 ? 'text-[#FFB341]' : 'text-[#55E6FF]'}>
+          <strong className={Math.abs(gLoad) >= 5.5 ? 'text-[#FFB83D]' : 'text-[#42E8FF]'}>
             {gLoad >= 0 ? `+${gLoad.toFixed(1)}` : gLoad.toFixed(1)}
           </strong>
         </span>
-        {airbrakeActive && <span className="font-bold text-[#FF4848]">BRK</span>}
-        {showFps && <span className="hidden sm:inline text-[#F5F8FF]/55">{fps} FPS</span>}
+        <span>
+          HP <strong className={healthPct < 35 ? 'text-[#FF4141]' : 'text-[#42F5A1]'}>{healthPct}%</strong>
+        </span>
+        <span>
+          FUEL <strong className={fuelPct < 20 ? 'text-[#FF8533]' : 'text-[#42E8FF]'}>{fuelPct}%</strong>
+        </span>
+        {airbrakeActive && <span className="font-bold text-[#FF4141]">BRK</span>}
+        {showFps && <span className="hidden sm:inline text-[#F1F6FA]/55">{fps} FPS</span>}
       </div>
 
-      {/* Throttle + Boost Energy bars */}
-      <div className="mt-1.5 flex items-center gap-2">
-        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-800/90">
+      <div className="mt-1 flex items-center gap-2">
+        <div className="h-1 w-20 overflow-hidden rounded-full bg-slate-800/80">
           <div
             className="h-full transition-all duration-75"
             style={{
               width: `${afterburnerActive ? 100 : throttlePct}%`,
-              backgroundColor: afterburnerActive ? '#FFB341' : '#55E6FF',
+              backgroundColor: afterburnerActive ? '#FF8533' : '#42E8FF',
             }}
           />
         </div>
-        <div className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-800/90" title="Afterburner Energy">
+        <div className="h-1 w-12 overflow-hidden rounded-full bg-slate-800/80" title="Afterburner Energy">
           <div
             className="h-full transition-all duration-75"
             style={{
               width: `${Math.round(boostEnergy * 100)}%`,
-              backgroundColor: boostCooldown ? '#FF4848' : '#43E99A',
+              backgroundColor: boostCooldown ? '#FF4141' : '#42F5A1',
             }}
           />
         </div>
-      </div>
-
-      <div className="mt-1 flex items-center justify-between text-[11px] text-[#F5F8FF]/75">
-        <span>Gate {Math.min(activeGateIndex + 1, totalGates)}/{totalGates}</span>
-        <span className={flightAssist ? 'text-[#43E99A]' : 'text-[#FFB341]'}>
-          {flightAssist ? 'ASSIST ON' : 'MANUAL'}
+        <span className={gearDeployed ? 'text-[#42F5A1] font-bold text-[10px]' : 'text-[#F1F6FA]/45 text-[10px]'}>
+          GEAR(G) {gearDeployed ? 'DN' : 'UP'}
         </span>
-      </div>
-      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-        <span className={gearDeployed ? 'text-[#43E99A]' : 'text-[#F5F8FF]/40'}>GEAR(K)</span>
-        <span className={flapsDeployed ? 'text-[#55E6FF]' : 'text-[#F5F8FF]/40'}>FLAP(J)</span>
-        <span className={landingLights ? 'text-[#FFB341]' : 'text-[#F5F8FF]/40'}>LGHT(L)</span>
-        <span className="text-[#FFB341]/90">FLR(F)</span>
-        {knifeEdgeActive && <span className="rounded bg-[#55E6FF]/20 px-1 text-[#55E6FF]">KNIFE EDGE</span>}
-        {onGround && <span className="text-[#43E99A]">ON RWY</span>}
-        {landingGrade && <span className="text-[#FFB341]">· {landingGrade}</span>}
+        <span className="text-[10px] text-[#F1F6FA]/65">
+          {String(Math.min(activeGateIndex + 1, totalGates)).padStart(2, '0')}/{String(totalGates).padStart(2, '0')}
+        </span>
+        <span className={`text-[10px] font-bold ${flightAssist ? 'text-[#42F5A1]' : 'text-[#FFB83D]'}`}>
+          {flightAssist ? 'ASSIST' : 'MAN'}
+        </span>
+        {onGround && <span className="text-[10px] text-[#42F5A1] font-bold">RWY</span>}
+        {landingGrade && <span className="text-[10px] text-[#FFB83D]">· {landingGrade}</span>}
       </div>
     </div>
   );

@@ -32,29 +32,27 @@ export const Compass: React.FC<CompassProps> = ({
       deg,
       label: CARDINALS[deg] ?? String(deg).padStart(3, '0'),
       isCardinal: deg in CARDINALS,
-      xPx: wrapDiff(deg) * 2.8,
+      xPx: wrapDiff(deg) * 2.5,
     };
   });
 
   const bugDiff = wrapDiff(targetBearingDeg);
-  const bugXPx = Math.max(-116, Math.min(116, bugDiff * 2.8));
+  const bugXPx = Math.max(-105, Math.min(105, bugDiff * 2.5));
 
   return (
     <div
-      className="flex flex-col items-center rounded-xl border border-[#55E6FF]/30 px-3 py-1 backdrop-blur-md"
-      style={{ backgroundColor: 'rgba(5, 15, 28, 0.68)' }}
+      className="flex flex-col items-center rounded-lg border border-[#42E8FF]/28 px-2.5 py-0.5 backdrop-blur-[3px]"
+      style={{ backgroundColor: 'rgba(8, 19, 31, 0.36)' }}
     >
-      <div className="relative h-6 w-60 overflow-hidden font-hud tabular-nums">
-        {/* Center lubber triangle */}
-        <div className="absolute left-1/2 top-0 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent border-t-[#FFB341]" />
+      <div className="relative h-5 w-52 overflow-hidden font-hud tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+        <div className="absolute left-1/2 top-0 -translate-x-1/2 border-x-[4px] border-t-[5px] border-x-transparent border-t-[#FFB83D]" />
 
-        {/* Waypoint bearing bug */}
         <div
           className="absolute bottom-0 -translate-x-1/2 flex flex-col items-center"
           style={{ left: `calc(50% + ${bugXPx}px)` }}
           title={`Target ${targetWaypointId} Bearing ${String(targetBearingDeg).padStart(3, '0')}°`}
         >
-          <div className="h-2 w-2 rotate-45 border border-[#FFB341] bg-[#FFB341]/40" />
+          <div className="h-1.5 w-1.5 rotate-45 border border-[#FFB83D] bg-[#FFB83D]/55" />
         </div>
 
         {ticks.map((t) => (
@@ -63,14 +61,10 @@ export const Compass: React.FC<CompassProps> = ({
             className="absolute top-0.5 -translate-x-1/2 flex flex-col items-center"
             style={{ left: `calc(50% + ${t.xPx}px)` }}
           >
-            <div
-              className={`w-[1px] ${
-                t.isCardinal ? 'h-2 bg-[#55E6FF]' : 'h-1.5 bg-[#F5F8FF]/45'
-              }`}
-            />
+            <div className={`w-[1px] ${t.isCardinal ? 'h-1.5 bg-[#42E8FF]' : 'h-1 bg-[#F1F6FA]/45'}`} />
             <span
-              className={`text-[11px] leading-none mt-0.5 ${
-                t.isCardinal ? 'font-bold text-[#55E6FF]' : 'text-[#F5F8FF]/75'
+              className={`text-[10px] leading-none mt-0.5 ${
+                t.isCardinal ? 'font-bold text-[#42E8FF]' : 'text-[#F1F6FA]/75'
               }`}
             >
               {t.label}
@@ -79,10 +73,10 @@ export const Compass: React.FC<CompassProps> = ({
         ))}
       </div>
 
-      <div className="flex items-center gap-2.5 text-xs font-hud font-bold tracking-widest tabular-nums">
-        <span className="text-[#FFB341]">{String(headingDeg).padStart(3, '0')}°</span>
-        <span className="text-[10px] text-[#55E6FF]/80">
-          TGT {targetWaypointId} · {String(targetBearingDeg).padStart(3, '0')}°
+      <div className="flex items-center gap-2 text-[10px] font-hud font-bold tracking-widest tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+        <span className="text-[#FFB83D]">{String(headingDeg).padStart(3, '0')}°</span>
+        <span className="text-[#42E8FF]/85">
+          BRG {targetWaypointId} · {String(targetBearingDeg).padStart(3, '0')}°
         </span>
       </div>
     </div>

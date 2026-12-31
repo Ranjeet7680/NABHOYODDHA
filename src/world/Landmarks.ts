@@ -47,6 +47,7 @@ export class Landmarks {
   private readonly dummy = new THREE.Object3D();
 
   private readonly atcRadar: THREE.Mesh;
+  private readonly atcTowerCab: THREE.Mesh;
   private readonly windsock: THREE.Mesh;
   private readonly approachLights: THREE.Mesh[] = [];
   private readonly approachMat: THREE.MeshStandardMaterial;
@@ -68,6 +69,7 @@ export class Landmarks {
   constructor() {
     const airport = this.buildVayuField();
     this.atcRadar = airport.radar;
+    this.atcTowerCab = airport.towerCab;
     this.windsock = airport.windsock;
     this.approachLights = airport.approachLights;
     this.approachMat = airport.approachMat;
@@ -120,6 +122,7 @@ export class Landmarks {
 
   private buildVayuField(): {
     radar: THREE.Mesh;
+    towerCab: THREE.Mesh;
     windsock: THREE.Mesh;
     approachLights: THREE.Mesh[];
     approachMat: THREE.MeshStandardMaterial;
@@ -291,7 +294,16 @@ export class Landmarks {
     towerBase.position.set(420, 28, 285);
     const towerCab = new THREE.Mesh(
       this.addGeo(new THREE.CylinderGeometry(16, 11, 14, 12)),
-      this.addMat(new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.12, metalness: 0.35, envMapIntensity: 1.2 })),
+      this.addMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x1e3a5f,
+          emissive: 0x38bdf8,
+          emissiveIntensity: 0.72,
+          roughness: 0.12,
+          metalness: 0.35,
+          envMapIntensity: 1.2,
+        }),
+      ),
     );
     towerCab.position.set(420, 61, 285);
     const towerRoof = new THREE.Mesh(this.addGeo(new THREE.CylinderGeometry(17, 17, 3, 12)), roofMat);
@@ -332,7 +344,12 @@ export class Landmarks {
     base.add(fence);
 
     this.group.add(base);
-    return { radar, windsock, approachLights, approachMat };
+    return { radar, towerCab, windsock, approachLights, approachMat };
+  }
+
+  getVayuAtcTowerWorldPos(out: THREE.Vector3): THREE.Vector3 {
+    this.atcTowerCab.updateWorldMatrix(true, false);
+    return this.atcTowerCab.getWorldPosition(out);
   }
 
   private buildSetuBridge(): { traffic: THREE.InstancedMesh } {

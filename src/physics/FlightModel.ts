@@ -13,6 +13,7 @@ import { sampleTerrainHeight } from '../world/TerrainHeight';
 
 export interface FlightControlInput {
   throttleDelta: number; // -1..1
+  throttleTarget?: number | null; // persistent 0..1 target from touch slider
   bankInput: number; // -1 (left) .. +1 (right)
   pitchInput: number; // -1 (nose down) .. +1 (nose up)
   yawInput: number; // -1 (left) .. +1 (right)
@@ -20,6 +21,24 @@ export interface FlightControlInput {
   airbrake?: boolean;
   wheelBrake?: boolean;
 }
+
+export type FlightLifecycleState =
+  | 'PARKED'
+  | 'STARTING'
+  | 'ENGINE_IDLE'
+  | 'TAXIING'
+  | 'RUNWAY_READY'
+  | 'TAKEOFF_ROLL'
+  | 'ROTATION'
+  | 'AIRBORNE'
+  | 'CLIMBING'
+  | 'CRUISING'
+  | 'APPROACH'
+  | 'LANDING'
+  | 'TOUCHDOWN'
+  | 'BRAKING'
+  | 'TAXI_TO_HANGAR'
+  | 'SHUTDOWN';
 
 export interface FlightSettings {
   invertPitch: boolean;
@@ -266,10 +285,16 @@ export class FlightModel {
 
     // 1. Throttle + Airbrake + Wheel Brake + Afterburner System
     this.airbrakeActive = Boolean(input.airbrake) && !input.afterburner;
-    const throttleStep = this.airbrakeActive ? -0.55 : input.throttleDelta * 0.48;
-    this.throttle = THREE.MathUtils.clamp(this.throttle + throttleStep * dt, this.onGround ? 0.0 : 0.08, 1.0);
+    const minThr = this.onGround ? 0.0 : 0.08;
+    if (input.throttleTarget !== null && input.throttleTarget !== undefined && !this.airbrakeActive) {
+      const targetThr = THREE.MathUtils.clamp(input.throttleTarget, minThr, 1.0);
+      this.throttle = THREE.MathUtils.lerp(this.throttle, targetThr, 1 - Math.exp(-5.5 * dt));
+    } else {
+      const throttleStep = this.airbrakeActive ? -0.55 : input.throttleDelta * 0.48;
+      this.throttle = THREE.MathUtils.clamp(this.throttle + throttleStep * dt, minThr, 1.0);
+    }
     if (input.afterburner) {
-      this.throttle = Math.max(this.throttle, 0.92);
+      this.throttle = Math.max(this.throttle, 0.94);
     }
 
     const speedOfSound = getLocalSpeedOfSoundMs(this.position.y);

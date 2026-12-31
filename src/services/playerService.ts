@@ -51,7 +51,7 @@ export function createDefaultGuestBundle(): PlayerDataBundle {
       emailVerified: false,
       providerId: 'guest',
       avatarId: 'garuda',
-      rank: 'Cadet',
+      rank: 'SHISHYA',
       level: 1,
       xp: 0,
       totalFlights: 0,
@@ -104,13 +104,27 @@ export function mergeSettings(base: FullSettings, incoming?: Partial<FullSetting
   if (!incoming) return base;
   return {
     general: { ...base.general, ...incoming.general },
-    graphics: { ...base.graphics, ...incoming.graphics },
+    graphics: {
+      ...base.graphics,
+      ...incoming.graphics,
+      textureResolutions: {
+        ...base.graphics.textureResolutions,
+        ...incoming.graphics?.textureResolutions,
+      },
+      colorCorrection: {
+        ...base.graphics.colorCorrection,
+        ...incoming.graphics?.colorCorrection,
+      },
+      customVisualPresets: incoming.graphics?.customVisualPresets ?? base.graphics.customVisualPresets,
+    },
     audio: { ...base.audio, ...incoming.audio },
     gameplay: { ...base.gameplay, ...incoming.gameplay },
     controls: {
       ...base.controls,
       ...incoming.controls,
       bindings: { ...base.controls.bindings, ...incoming.controls?.bindings },
+      hudPositions: { ...base.controls.hudPositions, ...incoming.controls?.hudPositions },
+      customHudLayouts: incoming.controls?.customHudLayouts ?? base.controls.customHudLayouts,
     },
     camera: { ...base.camera, ...incoming.camera },
     hud: { ...base.hud, ...incoming.hud },
@@ -184,7 +198,7 @@ export async function loadOrCreateCloudProfile(params: {
       emailVerified: params.emailVerified,
       providerId: params.providerId,
       avatarId: params.avatarId || 'garuda',
-      rank: 'Cadet',
+      rank: 'SHISHYA',
       level: 1,
       xp: 0,
       totalFlights: 0,
@@ -378,7 +392,7 @@ export async function resetOnlyNabhoyoddhaCloudData(uid: string): Promise<void> 
       root,
       {
         uid,
-        rank: 'Cadet',
+        rank: 'SHISHYA',
         level: 1,
         xp: 0,
         totalFlights: 0,

@@ -32,12 +32,48 @@ export class ParticleEffects {
   private spawnTimer = 0;
 
   constructor() {
-    const geo = new THREE.SphereGeometry(1, 6, 6);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
+    const geo = new THREE.SphereGeometry(1, 14, 10);
+    const mat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.28,
       depthWrite: false,
+      vertexShader: `
+        varying vec3 vNorm;
+        varying vec3 vView;
+        varying vec3 vColor;
+        varying float vCamDist;
+        void main() {
+          #ifdef USE_INSTANCING
+            vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+            mat3 nMat = mat3(modelMatrix * instanceMatrix);
+          #else
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            mat3 nMat = mat3(modelMatrix);
+          #endif
+          vNorm = normalize(nMat * normal);
+          vec3 vd = cameraPosition - wp.xyz;
+          vCamDist = length(vd);
+          vView = normalize(vd);
+          #ifdef USE_INSTANCING_COLOR
+            vColor = instanceColor;
+          #else
+            vColor = vec3(0.85, 0.90, 0.95);
+          #endif
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vNorm;
+        varying vec3 vView;
+        varying vec3 vColor;
+        varying float vCamDist;
+        void main() {
+          float ndv = clamp(dot(normalize(vNorm), normalize(vView)), 0.0, 1.0);
+          float nearFade = smoothstep(3.5, 11.5, vCamDist);
+          float alpha = pow(ndv, 3.0) * 0.22 * nearFade;
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(vColor, alpha);
+        }
+      `,
     });
     this.instanced = new THREE.InstancedMesh(geo, mat, this.maxParticles);
     this.instanced.frustumCulled = false;
@@ -136,8 +172,8 @@ export class ParticleEffects {
           this.emit(
             _emitPos,
             _emitVel,
-            isHighAlt ? 1.45 : afterburner ? 0.52 : 0.72,
-            afterburner ? 0.68 : isHighAlt ? 0.95 : 0.48,
+            isHighAlt ? 1.35 : afterburner ? 0.34 : 0.48,
+            afterburner ? 0.32 : isHighAlt ? 0.65 : 0.24,
             afterburner ? 0xfdba74 : isHighAlt ? 0xf1f5f9 : 0xcbd5e1,
           );
         }

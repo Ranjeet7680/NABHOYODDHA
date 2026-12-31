@@ -220,6 +220,9 @@ export class ProceduralAircraft {
   private readonly rightRudder: THREE.Mesh;
   private readonly airbrakeFlap: THREE.Mesh;
   private readonly nozzleRings: THREE.Mesh[] = [];
+  private readonly turbineRotors: THREE.Group[] = [];
+  private readonly throttleLever: THREE.Mesh;
+  private readonly controlStick: THREE.Mesh;
   private readonly canopyPivot = new THREE.Group();
   private readonly detailGroup = new THREE.Group();
 
@@ -230,6 +233,10 @@ export class ProceduralAircraft {
   private currentAirbrake = 0;
   private canopyOpenTarget = 0;
   private customConfigActive = false;
+  private cockpitPower = 1;
+  private cockpitAlertAmber = false;
+  private navLightsEnabled = true;
+  private turbineAngle = 0;
 
   constructor(aircraftId = 'vayu-mk1', isWingman = false) {
     this.spec = AIRCRAFT_BY_ID[aircraftId] ?? WORLD_AIRCRAFT[0];
@@ -426,12 +433,25 @@ export class ProceduralAircraft {
 
     const pilotHelmet = new THREE.Mesh(addGeo(new THREE.SphereGeometry(0.16, 10, 10)), this.darkMetalMat);
     pilotHelmet.position.set(0, ckY + 0.16, ckZ + 0.3);
-    const mfdPanel = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.5, 0.2, 0.14)), this.mfdMat);
-    mfdPanel.position.set(0, ckY - 0.04, ckZ - 0.7);
+    const seatBack = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.42, 0.76, 0.14)), this.darkMetalMat);
+    seatBack.position.set(0, ckY - 0.04, ckZ + 0.45);
+    seatBack.rotation.x = -0.15;
+    const mfdPanel = new THREE.Mesh(addGeo(new THREE.BoxGeometry(0.56, 0.22, 0.14)), this.mfdMat);
+    mfdPanel.position.set(0, ckY - 0.04, ckZ - 0.72);
+    const radarScreen = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(0.16, 0.14)), this.mfdMat);
+    radarScreen.position.set(0.16, ckY + 0.02, ckZ - 0.64);
     const hudGlass = new THREE.Mesh(addGeo(new THREE.PlaneGeometry(0.32, 0.24)), this.hudGlassMat);
     hudGlass.position.set(0, ckY + 0.16, ckZ - 0.75);
     hudGlass.rotation.x = -0.45;
-    this.detailGroup.add(pilotHelmet, mfdPanel, hudGlass);
+    const leverGeo = addGeo(new THREE.BoxGeometry(0.055, 0.16, 0.055));
+    leverGeo.translate(0, 0.08, 0);
+    this.throttleLever = new THREE.Mesh(leverGeo, this.mfdMat);
+    this.throttleLever.position.set(-0.28, ckY - 0.12, ckZ - 0.22);
+    const stickGeo = addGeo(new THREE.CylinderGeometry(0.022, 0.03, 0.22, 8));
+    stickGeo.translate(0, 0.11, 0);
+    this.controlStick = new THREE.Mesh(stickGeo, this.darkMetalMat);
+    this.controlStick.position.set(0, ckY - 0.22, ckZ - 0.36);
+    this.detailGroup.add(pilotHelmet, seatBack, mfdPanel, radarScreen, hudGlass, this.throttleLever, this.controlStick);
 
     // 3. Wing Planform per Airframe Archetype
     if (!isFlyingWing) {
@@ -528,6 +548,9 @@ export class ProceduralAircraft {
 
     const nacGeo = addGeo(new THREE.CylinderGeometry(isHeavyCivil ? 0.58 : 0.5, isHeavyCivil ? 0.52 : 0.45, isHeavyCivil ? 2.8 : 6.4, 16));
     nacGeo.rotateX(Math.PI / 2);
+    const bladeGeo = addGeo(new THREE.BoxGeometry(isHeavyCivil ? 0.88 : 0.66, 0.045, 0.12));
+    const hubGeo = addGeo(new THREE.CylinderGeometry(0.08, 0.12, 0.24, 10));
+    hubGeo.rotateX(Math.PI / 2);
     for (const [nx, ny, nz] of nacOffsets) {
       const pod = new THREE.Mesh(nacGeo, this.trimMat);
       pod.position.set(nx, ny, isHeavyCivil ? nz : nz - 3.6);
@@ -537,6 +560,17 @@ export class ProceduralAircraft {
       ring.position.set(nx, ny, nz + (isHeavyCivil ? 1.45 : 0.6));
       this.group.add(ring);
       this.nozzleRings.push(ring);
+
+      const rotor = new THREE.Group();
+      rotor.position.set(nx, ny, nz + (isHeavyCivil ? 1.38 : 0.46));
+      rotor.add(new THREE.Mesh(hubGeo, this.nozzleMat));
+      for (let b = 0; b < 5; b += 1) {
+        const blade = new THREE.Mesh(bladeGeo, this.darkMetalMat);
+        blade.rotation.z = (b * Math.PI) / 5;
+        rotor.add(blade);
+      }
+      this.group.add(rotor);
+      this.turbineRotors.push(rotor);
     }
 
     // 5. Control Surfaces & Tail Stabilizers
@@ -703,6 +737,25 @@ export class ProceduralAircraft {
     this.canopyOpenTarget = open ? 0.56 : 0.0;
   }
 
+  /**
+   * Trailer/cinematic override for cockpit systems, alert lighting, and nav lights.
+   */
+  setCinematicSystems(cockpitPower: number, alertAmber: boolean, navLightsEnabled: boolean): void {
+    this.cockpitPower = THREE.MathUtils.clamp(cockpitPower, 0, 1);
+    this.cockpitAlertAmber = alertAmber;
+    this.navLightsEnabled = navLightsEnabled;
+  }
+
+  getNozzleWorldPos(out: THREE.Vector3): THREE.Vector3 {
+    const first = this.nozzleRings[0];
+    if (first) return first.getWorldPosition(out);
+    return out.set(0, -0.14, 7.0).applyMatrix4(this.group.matrixWorld);
+  }
+
+  getCockpitWorldPos(out: THREE.Vector3): THREE.Vector3 {
+    return this.cockpitMount.getWorldPosition(out);
+  }
+
   updateVisuals(
     elapsed: number,
     throttle: number,
@@ -739,10 +792,26 @@ export class ProceduralAircraft {
     const nozzleScale = 0.86 + throttle * 0.14 + abLevel * 0.24;
     for (const r of this.nozzleRings) r.scale.set(nozzleScale, nozzleScale, 1);
     this.nozzleMat.emissive.setHex(abLevel > 0.25 ? 0xff9a3c : 0x38bdf8);
-    this.nozzleMat.emissiveIntensity = 0.35 + throttle * 0.5 + abLevel * 1.4;
+    this.nozzleMat.emissiveIntensity = (0.15 + throttle * 0.7 + abLevel * 1.4) * Math.max(0.15, this.cockpitPower);
+
+    // Turbine fan spin & cockpit instrument / throttle lever animation
+    this.turbineAngle = elapsed * (8 + throttle * 26 + abLevel * 18);
+    for (let i = 0; i < this.turbineRotors.length; i += 1) {
+      this.turbineRotors[i].rotation.z = this.turbineAngle * (i % 2 === 0 ? 1 : -1);
+    }
+    this.throttleLever.rotation.x = THREE.MathUtils.lerp(-0.45, 0.55, THREE.MathUtils.clamp(throttle + abLevel * 0.25, 0, 1));
+    this.controlStick.rotation.x = THREE.MathUtils.lerp(this.controlStick.rotation.x, pitchInput * 0.28, 0.22);
+    this.controlStick.rotation.z = THREE.MathUtils.lerp(this.controlStick.rotation.z, -rollInput * 0.32, 0.22);
+    this.mfdMat.emissive.setHex(this.cockpitAlertAmber ? 0xff7b29 : 0x55e6ff);
+    this.mfdMat.emissiveIntensity = this.cockpitPower * (this.cockpitAlertAmber ? 2.4 : 1.7);
+    this.hudGlassMat.color.setHex(this.cockpitAlertAmber ? 0xffb341 : 0x55e6ff);
+    this.hudGlassMat.opacity = 0.42 * this.cockpitPower;
+    this.navRedMat.emissiveIntensity = this.navLightsEnabled ? 2.4 : 0.0;
+    this.navGreenMat.emissiveIntensity = this.navLightsEnabled ? 2.4 : 0.0;
 
     const strobePhase = elapsed % 1.4;
-    this.strobeMat.emissiveIntensity = strobePhase < 0.09 || (strobePhase > 0.18 && strobePhase < 0.25) ? 3.2 : 0.0;
+    this.strobeMat.emissiveIntensity =
+      this.navLightsEnabled && (strobePhase < 0.09 || (strobePhase > 0.18 && strobePhase < 0.25)) ? 3.2 : 0.0;
 
     this.exhaust.update(
       elapsed,

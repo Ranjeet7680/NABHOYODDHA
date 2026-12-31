@@ -56,12 +56,13 @@ test('NABHOYODDHA v2.0: high-speed physics, Setu Bridge nav sync, cameras, G tog
     await page.waitForTimeout(120);
   }
 
-  // 4. Toggle Basic vs Ultra with G and preserve position
+  // 4. Toggle Basic vs Ultra with U (G is Landing Gear) and preserve position
   const posBeforeG = await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__?.player.position.x ?? 0);
-  await page.keyboard.press('KeyG');
-  await expect(page.getByText(/BASIC \(G\)/i)).toBeVisible();
+  await page.keyboard.press('KeyU');
+  await expect(page.getByText(/BASIC \(U\)/i)).toBeVisible();
   const posAfterG = await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__?.player.position.x ?? 0);
   expect(posAfterG).toBeGreaterThanOrEqual(posBeforeG);
+  await page.keyboard.press('KeyU');
   await page.keyboard.press('KeyG');
 
   // 5. Verify Settings persistence across refresh

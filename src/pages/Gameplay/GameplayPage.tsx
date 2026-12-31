@@ -112,12 +112,21 @@ export const GameplayPage: React.FC = () => {
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVisibility);
 
-    // Free orbit & Photo Mode pointer drag + wheel zoom
+    // Free orbit, Right-Mouse Free Look, Optional Mouse Steering, Photo Mode & Wheel Zoom
     let dragging = false;
+    let rightFreeLook = false;
     let lastX = 0;
     let lastY = 0;
+    const onContextMenu = (e: MouseEvent) => e.preventDefault();
     const onDown = (e: PointerEvent) => {
       if (!engine) return;
+      if (e.button === 2) {
+        rightFreeLook = true;
+        engine.input.freeLookActive = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        return;
+      }
       if (engine.cameraRig.mode !== 'free-orbit' && !engine.cameraRig.controller.photoOverride.active) {
         return;
       }
@@ -126,7 +135,23 @@ export const GameplayPage: React.FC = () => {
       lastY = e.clientY;
     };
     const onMove = (e: PointerEvent) => {
-      if (!dragging || !engine) return;
+      if (!engine) return;
+      if (rightFreeLook) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        engine.cameraRig.addOrbitDrag(dx, dy);
+        return;
+      }
+      if (engine.input.mouseSteeringEnabled && !dragging && e.pointerType === 'mouse') {
+        const rect = canvas.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+        const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+        engine.input.mouseBank = Math.max(-1, Math.min(1, nx));
+        engine.input.mousePitch = Math.max(-1, Math.min(1, ny));
+      }
+      if (!dragging) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -139,16 +164,21 @@ export const GameplayPage: React.FC = () => {
     };
     const onUp = () => {
       dragging = false;
+      if (rightFreeLook && engine) {
+        rightFreeLook = false;
+        engine.input.freeLookActive = false;
+      }
     };
     const onWheel = (e: WheelEvent) => {
       if (!engine) return;
       if (engine.cameraRig.controller.photoOverride.active) {
         engine.movePhotoCamera(-e.deltaY * 0.05, 0, 0);
-      } else if (engine.cameraRig.mode === 'free-orbit') {
+      } else {
         engine.cameraRig.addOrbitZoom(e.deltaY);
       }
     };
 
+    canvas.addEventListener('contextmenu', onContextMenu);
     canvas.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
@@ -264,6 +294,7 @@ export const GameplayPage: React.FC = () => {
       window.clearTimeout(initTimer);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('contextmenu', onContextMenu);
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -362,8 +393,14 @@ export const GameplayPage: React.FC = () => {
             <FlightHud
               snap={snap}
               muted={settings.audio.muted}
+              hudSettings={settings.hud}
               onCycleCamera={cycleCamera}
               onToggleHud={() => engine.toggleHud()}
+              onCycleHudMode={() => {
+                const order = ['full', 'minimal', 'off'] as const;
+                const next = order[(order.indexOf(settings.hud.mode) + 1) % order.length];
+                updateSettings({ hud: { ...settings.hud, mode: next } });
+              }}
               onToggleAutopilot={() => engine.toggleAutopilot()}
               onToggleBasicUltra={() => engine.toggleBasicUltra()}
               onReset={() => engine.resetCurrentMode()}
@@ -396,13 +433,34 @@ export const GameplayPage: React.FC = () => {
             {!snap.paused && !snap.hudHidden && !snap.photoMode.active && !snap.replay.active && (
               <TouchControls
                 input={engine.input}
+                cameraRig={engine.cameraRig}
+                throttlePct={snap.telemetry.throttlePct}
+                afterburnerActive={snap.telemetry.afterburnerActive}
+                gearDeployed={snap.telemetry.gearDeployed}
+                flareCooldown={snap.flareCooldown}
+                autopilot={snap.autopilot}
                 onCycleCamera={cycleCamera}
                 onToggleAutopilot={() => engine.toggleAutopilot()}
+                onToggleGear={() => engine.toggleGear()}
                 onDeployFlares={() => engine.deployFlares()}
-                autopilot={snap.autopilot}
-                joystickSize={settings.controls.joystickSize}
+                onOpenMap={() => navigate('/world-map')}
+                onPause={() => engine.setPaused(true)}
+                joystickSizePx={settings.controls.joystickSizePx}
+                joystickMode={settings.controls.joystickMode}
                 opacity={settings.controls.touchOpacity}
                 leftHanded={settings.controls.leftHanded}
+                hudPositions={settings.controls.hudPositions}
+                miniMapProps={{
+                  mapDataUrl: snap.miniMapDataUrl,
+                  jetX: snap.jetX,
+                  jetZ: snap.jetZ,
+                  headingDeg: snap.telemetry.headingDeg,
+                  activeWaypoints: snap.activeWaypoints,
+                  activeGateIndex: snap.activeGateIndex,
+                  routeColor: snap.routeColor,
+                  distanceKm: snap.navigation.horizontalDistanceKm,
+                  showMiniMap: settings.hud.miniMap,
+                }}
               />
             )}
 

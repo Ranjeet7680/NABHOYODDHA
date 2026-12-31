@@ -4,6 +4,7 @@ import type { KeyBindings } from '../types/game';
 
 export type ActionCommand =
   | 'cycle-camera'
+  | 'cinematic-camera'
   | 'toggle-hud'
   | 'toggle-autopilot'
   | 'reset-aircraft'
@@ -15,7 +16,13 @@ export type ActionCommand =
   | 'toggle-gear'
   | 'toggle-flaps'
   | 'toggle-landing-lights'
-  | 'deploy-flares';
+  | 'deploy-flares'
+  | 'start-engine'
+  | 'auto-landing'
+  | 'shutdown-engine';
+
+export type GyroMode = 'off' | 'always' | 'flight' | 'cockpit' | 'hybrid' | 'freelook';
+export type ControlCurve = 'linear' | 'smooth' | 'progressive' | 'custom';
 
 export class InputController {
   private readonly keys = new Set<string>();
@@ -27,19 +34,50 @@ export class InputController {
   touchBank = 0;
   touchPitch = 0;
   touchYaw = 0;
-  touchThrottle = 0; // -1..1
+  touchThrottle = 0; // -1..1 delta fallback
+  touchThrottleTarget: number | null = null; // persistent 0..1 slider target
   touchBoost = false;
   touchAirbrake = false;
   touchSensitivity = 1.0;
+  touchDeadZone = 0.08;
+  pitchSensitivity = 0.65;
+  rollSensitivity = 0.75;
+  yawSensitivity = 0.45;
+  controlCurve: ControlCurve = 'smooth';
 
-  // Optional tilt steering (landscape neutral)
+  // Optional mouse steering & right-mouse free look
+  mouseSteeringEnabled = false;
+  mouseSensitivity = 1.0;
+  mouseBank = 0;
+  mousePitch = 0;
+  freeLookActive = false;
+  freeLookYaw = 0;
+  freeLookPitch = 0;
+
+  // Optional tilt / gyroscope steering (landscape neutral)
   tiltEnabled = false;
+  gyroMode: GyroMode = 'off';
+  gyroPitchSens = 0.55;
+  gyroRollSens = 0.65;
+  gyroDeadZoneDeg = 2;
+  gyroMaxTiltDeg = 35;
+  gyroSmoothing = 0.35;
+  gyroInvertPitch = false;
+  gyroInvertRoll = false;
   private tiltZeroBeta = 0;
   private tiltZeroGamma = 0;
+  private tiltZeroAlpha = 0;
   private tiltRawBeta = 0;
   private tiltRawGamma = 0;
+  private tiltRawAlpha = 0;
   private tiltBank = 0;
   private tiltPitch = 0;
+  private tiltYaw = 0;
+  private lastSensorEventAt = 0;
+
+  // Lifecycle flag (when parked, E can trigger engine start instead of yaw)
+  isAircraftParked = false;
+  isCockpitView = false;
 
   deadZone = 0.08;
   gamepadSensitivity = 1.0;
@@ -59,8 +97,14 @@ export class InputController {
     if (!e.repeat) {
       const b = this.bindings;
       const flareKey = b.flares ?? 'KeyF';
+      const cinKey = b.cinematicCamera ?? 'KeyV';
       const fullscreenKey = b.fullscreen === 'KeyF' ? 'F11' : b.fullscreen;
-      if (e.code === b.cycleCamera) this.onCommand('cycle-camera');
+      if (this.isAircraftParked && e.code === (b.startEngine ?? 'KeyE')) {
+        this.onCommand('start-engine');
+      } else if (this.isAircraftParked && e.code === (b.shutdownEngine ?? 'KeyX')) {
+        this.onCommand('shutdown-engine');
+      } else if (e.code === b.cycleCamera) this.onCommand('cycle-camera');
+      else if (e.code === cinKey) this.onCommand('cinematic-camera');
       else if (e.code === b.toggleHud) this.onCommand('toggle-hud');
       else if (e.code === b.autopilot) this.onCommand('toggle-autopilot');
       else if (e.code === b.reset) this.onCommand('reset-aircraft');
@@ -72,7 +116,13 @@ export class InputController {
       else if (e.code === b.worldMap) this.onCommand('open-map');
       else if (e.code === b.landingGear) this.onCommand('toggle-gear');
       else if (e.code === b.flaps) this.onCommand('toggle-flaps');
-      else if (e.code === b.landingLights) this.onCommand('toggle-landing-lights');
+      else if (e.code === (b.autoLanding ?? b.landingLights)) {
+        if (!this.isAircraftParked && e.code === (b.autoLanding ?? 'KeyL')) {
+          this.onCommand('auto-landing');
+        } else {
+          this.onCommand('toggle-landing-lights');
+        }
+      }
     }
     this.keys.add(e.code);
   };
@@ -89,18 +139,53 @@ export class InputController {
     this.touchThrottle = 0;
     this.touchBoost = false;
     this.touchAirbrake = false;
+    this.mouseBank = 0;
+    this.mousePitch = 0;
+    this.freeLookActive = false;
   };
 
   private readonly handleOrientation = (e: DeviceOrientationEvent) => {
     if (e.beta === null || e.gamma === null) return;
+    this.lastSensorEventAt = performance.now();
     this.tiltRawBeta = e.beta;
     this.tiltRawGamma = e.gamma;
-    if (!this.tiltEnabled) return;
+    this.tiltRawAlpha = e.alpha ?? 0;
+
+    const modeActive =
+      this.tiltEnabled &&
+      this.gyroMode !== 'off' &&
+      (this.gyroMode !== 'cockpit' || this.isCockpitView);
+    if (!modeActive) {
+      this.tiltBank = 0;
+      this.tiltPitch = 0;
+      this.tiltYaw = 0;
+      return;
+    }
+
     const landscapeFlip = window.screen?.orientation?.angle === 270 ? -1 : 1;
-    const dBank = ((e.beta - this.tiltZeroBeta) / 35) * landscapeFlip;
-    const dPitch = ((e.gamma - this.tiltZeroGamma) / 30) * landscapeFlip;
-    this.tiltBank = Math.max(-1, Math.min(1, Math.abs(dBank) < this.deadZone ? 0 : dBank));
-    this.tiltPitch = Math.max(-1, Math.min(1, Math.abs(dPitch) < this.deadZone ? 0 : dPitch));
+    const maxTilt = Math.max(15, this.gyroMaxTiltDeg);
+    const dzDeg = Math.max(0, this.gyroDeadZoneDeg);
+
+    let dBeta = (e.beta - this.tiltZeroBeta) * landscapeFlip;
+    let dGamma = (e.gamma - this.tiltZeroGamma) * landscapeFlip;
+    if (Math.abs(dBeta) < dzDeg) dBeta = 0;
+    else dBeta = Math.sign(dBeta) * (Math.abs(dBeta) - dzDeg);
+    if (Math.abs(dGamma) < dzDeg) dGamma = 0;
+    else dGamma = Math.sign(dGamma) * (Math.abs(dGamma) - dzDeg);
+
+    const rawBank = Math.max(-1, Math.min(1, dBeta / maxTilt)) * (this.gyroInvertRoll ? -1 : 1) * (this.gyroRollSens / 0.65);
+    const rawPitch = Math.max(-1, Math.min(1, dGamma / maxTilt)) * (this.gyroInvertPitch ? -1 : 1) * (this.gyroPitchSens / 0.55);
+
+    const smooth = Math.max(0.05, Math.min(0.95, 1 - this.gyroSmoothing * 0.78));
+    if (this.gyroMode === 'freelook') {
+      this.freeLookYaw = rawBank * 1.4;
+      this.freeLookPitch = rawPitch * 0.9;
+      this.tiltBank = 0;
+      this.tiltPitch = 0;
+    } else {
+      this.tiltBank = this.tiltBank + (rawBank - this.tiltBank) * smooth;
+      this.tiltPitch = this.tiltPitch + (rawPitch - this.tiltPitch) * smooth;
+    }
   };
 
   constructor(onCommand: (cmd: ActionCommand) => void) {
@@ -114,6 +199,10 @@ export class InputController {
   recalibrateTilt(): void {
     this.tiltZeroBeta = this.tiltRawBeta;
     this.tiltZeroGamma = this.tiltRawGamma;
+    this.tiltZeroAlpha = this.tiltRawAlpha;
+    this.tiltBank = 0;
+    this.tiltPitch = 0;
+    this.tiltYaw = 0;
   }
 
   setTiltEnabled(enabled: boolean): void {
@@ -122,7 +211,31 @@ export class InputController {
     else {
       this.tiltBank = 0;
       this.tiltPitch = 0;
+      this.tiltYaw = 0;
     }
+  }
+
+  getSensorTelemetry() {
+    return {
+      active: this.lastSensorEventAt > 0 && performance.now() - this.lastSensorEventAt < 3000,
+      pitchDeg: Number((this.tiltRawGamma - this.tiltZeroGamma).toFixed(1)),
+      rollDeg: Number((this.tiltRawBeta - this.tiltZeroBeta).toFixed(1)),
+      yawDeg: Number((this.tiltRawAlpha - this.tiltZeroAlpha).toFixed(1)),
+      filteredBank: this.tiltBank,
+      filteredPitch: this.tiltPitch,
+    };
+  }
+
+  private applyCurve(value: number, deadZone: number): number {
+    const abs = Math.abs(value);
+    if (abs <= deadZone) return 0;
+    const norm = (abs - deadZone) / Math.max(0.01, 1 - deadZone);
+    const sign = Math.sign(value);
+    if (this.controlCurve === 'linear') return sign * norm;
+    if (this.controlCurve === 'progressive') return sign * Math.pow(norm, 1.85);
+    if (this.controlCurve === 'custom') return sign * (norm * 0.55 + Math.pow(norm, 2.0) * 0.45);
+    // 'smooth' S-curve
+    return sign * (norm * 0.65 + norm * norm * 0.35);
   }
 
   readFlightInput(dt: number): FlightControlInput {
@@ -141,7 +254,7 @@ export class InputController {
 
     let yawInput = 0;
     if (this.keys.has(b.yawLeft)) yawInput -= 1;
-    if (this.keys.has(b.yawRight)) yawInput += 1;
+    if (!this.isAircraftParked && this.keys.has(b.yawRight)) yawInput += 1;
 
     let afterburner =
       this.keys.has(b.boost) || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
@@ -155,13 +268,13 @@ export class InputController {
     const pads = navigator.getGamepads?.() ?? [];
     for (const pad of pads) {
       if (!pad) continue;
-      const ax0 = Math.abs(pad.axes[0] ?? 0) > this.deadZone ? pad.axes[0] : 0;
-      const ax1 = Math.abs(pad.axes[1] ?? 0) > this.deadZone ? pad.axes[1] : 0;
-      const rx = Math.abs(pad.axes[2] ?? 0) > this.deadZone ? pad.axes[2] : 0;
-      const ry = Math.abs(pad.axes[3] ?? 0) > this.deadZone ? pad.axes[3] : 0;
+      const ax0 = this.applyCurve(pad.axes[0] ?? 0, this.deadZone);
+      const ax1 = this.applyCurve(pad.axes[1] ?? 0, this.deadZone);
+      const rx = this.applyCurve(pad.axes[2] ?? 0, this.deadZone);
+      const ry = this.applyCurve(pad.axes[3] ?? 0, this.deadZone);
 
       bankInput += ax0 * this.gamepadSensitivity;
-      pitchInput -= ax1 * this.gamepadSensitivity;
+      pitchInput += ax1 * this.gamepadSensitivity;
       this.rightStickOrbit.x = rx * this.gamepadSensitivity;
       this.rightStickOrbit.y = ry * this.gamepadSensitivity;
 
@@ -200,18 +313,38 @@ export class InputController {
       break;
     }
 
-    bankInput += this.touchBank * this.touchSensitivity + this.tiltBank;
-    pitchInput += this.touchPitch * this.touchSensitivity + this.tiltPitch;
-    yawInput += this.touchYaw;
+    const curvedTouchBank = this.applyCurve(this.touchBank, this.touchDeadZone) * this.touchSensitivity;
+    const curvedTouchPitch = this.applyCurve(this.touchPitch, this.touchDeadZone) * this.touchSensitivity;
+
+    if (this.mouseSteeringEnabled && !this.freeLookActive) {
+      bankInput += this.applyCurve(this.mouseBank, 0.06) * this.mouseSensitivity;
+      pitchInput += this.applyCurve(this.mousePitch, 0.06) * this.mouseSensitivity;
+    }
+
+    bankInput += curvedTouchBank + this.tiltBank;
+    pitchInput += curvedTouchPitch + this.tiltPitch;
+    yawInput += this.touchYaw + this.tiltYaw;
     throttleDelta += this.touchThrottle;
     if (this.touchBoost) afterburner = true;
     if (this.touchAirbrake) airbrake = true;
 
+    const pitchScale = 0.55 + this.pitchSensitivity * 0.7;
+    const rollScale = 0.55 + this.rollSensitivity * 0.7;
+    const yawScale = 0.55 + this.yawSensitivity * 0.7;
+
+    // Keyboard throttle override releases persistent touch slider target
+    const effectiveThrottleTarget =
+      Math.abs(throttleDelta) > 0.05 ? null : this.touchThrottleTarget;
+    if (Math.abs(throttleDelta) > 0.05) {
+      this.touchThrottleTarget = null;
+    }
+
     return {
       throttleDelta: Math.max(-1, Math.min(1, throttleDelta)),
-      bankInput: Math.max(-1, Math.min(1, bankInput)),
-      pitchInput: Math.max(-1, Math.min(1, pitchInput)),
-      yawInput: Math.max(-1, Math.min(1, yawInput)),
+      throttleTarget: effectiveThrottleTarget,
+      bankInput: Math.max(-1, Math.min(1, bankInput * rollScale)),
+      pitchInput: Math.max(-1, Math.min(1, pitchInput * pitchScale)),
+      yawInput: Math.max(-1, Math.min(1, yawInput * yawScale)),
       afterburner,
       airbrake,
       wheelBrake,

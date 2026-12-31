@@ -23,6 +23,7 @@ const AircraftPage = lazy(() => import('../pages/Aircraft/AircraftPage').then((m
 const CustomizePage = lazy(() => import('../pages/Customize/CustomizePage').then((m) => ({ default: m.CustomizePage })));
 const StoryLobbyPage = lazy(() => import('../pages/Story/StoryLobbyPage').then((m) => ({ default: m.StoryLobbyPage })));
 const StoryMissionPage = lazy(() => import('../pages/Story/StoryMissionPage').then((m) => ({ default: m.StoryMissionPage })));
+const OperationAgniPraharPage = lazy(() => import('../pages/Story/OperationAgniPraharPage').then((m) => ({ default: m.OperationAgniPraharPage })));
 const AstrashalaPage = lazy(() => import('../pages/Astrashala/AstrashalaPage').then((m) => ({ default: m.AstrashalaPage })));
 const AkashaYuddhaPage = lazy(() => import('../pages/Combat/AkashaYuddhaPage').then((m) => ({ default: m.AkashaYuddhaPage })));
 const WorldMapPage = lazy(() => import('../pages/WorldMap/WorldMapPage').then((m) => ({ default: m.WorldMapPage })));
@@ -31,6 +32,7 @@ const ProfilePage = lazy(() => import('../pages/Profile/ProfilePage').then((m) =
 const AchievementsPage = lazy(() => import('../pages/Achievements/AchievementsPage').then((m) => ({ default: m.AchievementsPage })));
 const FlightLogPage = lazy(() => import('../pages/FlightLog/FlightLogPage').then((m) => ({ default: m.FlightLogPage })));
 const SettingsPage = lazy(() => import('../pages/Settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const TrailerPage = lazy(() => import('../pages/Trailer/TrailerPage').then((m) => ({ default: m.TrailerPage })));
 
 const RouteFallback: React.FC = () => <FlightDeckLoader />;
 
@@ -107,6 +109,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/aircraft" element={<RequirePilotSession allowQueryGuest><AircraftPage /></RequirePilotSession>} />
             <Route path="/customize" element={<RequirePilotSession allowQueryGuest><CustomizePage /></RequirePilotSession>} />
             <Route path="/story" element={<RequirePilotSession allowQueryGuest><StoryLobbyPage /></RequirePilotSession>} />
+            <Route path="/story/agni-prahar" element={<RequirePilotSession allowQueryGuest><OperationAgniPraharPage /></RequirePilotSession>} />
             <Route path="/story/play/:chapterId" element={<RequirePilotSession allowQueryGuest><StoryMissionPage /></RequirePilotSession>} />
             <Route path="/astrashala" element={<RequirePilotSession allowQueryGuest><AstrashalaPage /></RequirePilotSession>} />
             <Route path="/tdm" element={<RequirePilotSession allowQueryGuest><AkashaYuddhaPage /></RequirePilotSession>} />
@@ -121,6 +124,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/results/failed" element={<RequirePilotSession><FlightFailedPage /></RequirePilotSession>} />
 
             {/* Public Documentation & System Pages */}
+            <Route path="/trailer" element={<TrailerPage />} />
             <Route path="/help" element={<HelpPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
