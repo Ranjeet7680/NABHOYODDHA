@@ -57,13 +57,13 @@ export class ShadowManager {
 
     this.primaryLight.castShadow = true;
     const nearSize = eff === 'high' ? 2048 : eff === 'medium' ? 1024 : 512;
-    const halfSpan = eff === 'high' ? 180 : eff === 'medium' ? 380 : 620;
+    const halfSpan = eff === 'high' ? 320 : eff === 'medium' ? 280 : 420;
     this.primaryLight.shadow.camera.left = -halfSpan;
     this.primaryLight.shadow.camera.right = halfSpan;
     this.primaryLight.shadow.camera.top = halfSpan;
     this.primaryLight.shadow.camera.bottom = -halfSpan;
     this.primaryLight.shadow.camera.near = 20;
-    this.primaryLight.shadow.camera.far = 2800;
+    this.primaryLight.shadow.camera.far = 2600;
     this.primaryLight.shadow.bias = eff === 'high' ? -0.00025 : -0.00045;
     this.primaryLight.shadow.normalBias = eff === 'high' ? 0.04 : 0.1;
     this.primaryLight.shadow.camera.updateProjectionMatrix();
@@ -74,12 +74,9 @@ export class ShadowManager {
       this.primaryLight.shadow.map = null;
     }
 
-    // Second cascade for skyline / canyon shadows on desktop high/medium
-    this.farEnabled = !isMobile && eff === 'high';
-    this.farLight.castShadow = this.farEnabled;
-    if (this.farEnabled) {
-      this.farLight.shadow.camera.updateProjectionMatrix();
-    }
+    // Keep single texel-snapped directional shadow cascade to avoid duplicating draw calls & shadow triangles across passes.
+    this.farEnabled = false;
+    this.farLight.castShadow = false;
   }
 
   update(

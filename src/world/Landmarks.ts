@@ -60,6 +60,10 @@ export class Landmarks {
   private readonly beaconBeam: THREE.Mesh;
   private readonly stuntBoxGroup = new THREE.Group();
   private readonly formationRing: THREE.Mesh;
+  private readonly hotVolcanoCoreMat: THREE.MeshStandardMaterial;
+  private readonly hotRadarMeshes: THREE.Mesh[] = [];
+  private readonly hotSteamRings: THREE.Mesh[] = [];
+  private readonly rooftopStrobeMat: THREE.MeshStandardMaterial;
 
   // Gate crossing burst ring
   private readonly gateBurstMesh: THREE.Mesh;
@@ -93,6 +97,14 @@ export class Landmarks {
     this.beaconBeam = this.buildDeepBeacon();
     this.buildStuntZone();
     this.formationRing = this.buildFormationRing();
+
+    const rooftop = this.buildMayaRooftopSpires(city.spireAnchors);
+    this.rooftopStrobeMat = rooftop.strobeMat;
+
+    const hot = this.buildHotLocations();
+    this.hotVolcanoCoreMat = hot.volcanoCoreMat;
+    this.hotRadarMeshes.push(...hot.radars);
+    this.hotSteamRings.push(...hot.steamRings);
 
     const burstGeo = this.addGeo(new THREE.RingGeometry(110, 155, 42));
     this.gateBurstMat = this.addMat(
@@ -277,7 +289,7 @@ export class Landmarks {
       approachLights.push(al);
     }
 
-    // 4 Arched Hangars + Maintenance Depot
+    // 4 Arched Hangars + Maintenance Depot (instanced to minimize draw calls)
     const hangarBodyMat = this.addMat(
       new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.55, roughness: 0.42 }),
     );
@@ -285,18 +297,26 @@ export class Landmarks {
       new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.38 }),
     );
     const hangarGeo = this.addGeo(new THREE.BoxGeometry(125, 24, 78));
-    const hangarRoofGeo = this.addGeo(new THREE.CylinderGeometry(39, 39, 125, 12, 1, false, 0, Math.PI));
+    const hangarRoofGeo = this.addGeo(new THREE.CylinderGeometry(39, 39, 125, 10, 1, false, 0, Math.PI));
     hangarRoofGeo.rotateZ(Math.PI / 2);
 
+    const hangarBodies = new THREE.InstancedMesh(hangarGeo, hangarBodyMat, 4);
+    hangarBodies.castShadow = true;
+    hangarBodies.receiveShadow = true;
+    const hangarRoofs = new THREE.InstancedMesh(hangarRoofGeo, roofMat, 4);
     for (let i = 0; i < 4; i += 1) {
       const hx = -460 + i * 230;
-      const h = new THREE.Mesh(hangarGeo, hangarBodyMat);
-      h.position.set(hx, 12, 345);
-      h.castShadow = true;
-      const hr = new THREE.Mesh(hangarRoofGeo, roofMat);
-      hr.scale.set(1, 0.36, 1);
-      hr.position.set(hx, 24, 345);
-      base.add(h, hr);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.set(1, 1, 1);
+      this.dummy.position.set(hx, 12, 345);
+      this.dummy.updateMatrix();
+      hangarBodies.setMatrixAt(i, this.dummy.matrix);
+
+      this.dummy.position.set(hx, 24, 345);
+      this.dummy.scale.set(1, 0.36, 1);
+      this.dummy.updateMatrix();
+      hangarRoofs.setMatrixAt(i, this.dummy.matrix);
+
       const localP = new THREE.Vector3(hx, 0, 345).applyAxisAngle(new THREE.Vector3(0, 1, 0), base.rotation.y);
       this.colliderBoxes.push({
         cx: vayu.x + localP.x,
@@ -307,20 +327,28 @@ export class Landmarks {
         d: 135,
       });
     }
+    hangarBodies.instanceMatrix.needsUpdate = true;
+    hangarRoofs.instanceMatrix.needsUpdate = true;
+    base.add(hangarBodies, hangarRoofs);
 
     // Maintenance building + Fuel tanks
     const maint = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(95, 18, 52)), roofMat);
     maint.position.set(510, 9, 340);
     base.add(maint);
 
-    const tankGeo = this.addGeo(new THREE.CylinderGeometry(9, 9, 28, 12));
+    const tankGeo = this.addGeo(new THREE.CylinderGeometry(9, 9, 28, 10));
     tankGeo.rotateZ(Math.PI / 2);
     const tankMat = this.addMat(new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.4 }));
+    const tanks = new THREE.InstancedMesh(tankGeo, tankMat, 3);
     for (let t = 0; t < 3; t += 1) {
-      const tk = new THREE.Mesh(tankGeo, tankMat);
-      tk.position.set(610, 9, 315 + t * 24);
-      base.add(tk);
+      this.dummy.rotation.set(0, 0, 0);
+      this.dummy.scale.setScalar(1);
+      this.dummy.position.set(610, 9, 315 + t * 24);
+      this.dummy.updateMatrix();
+      tanks.setMatrixAt(t, this.dummy.matrix);
     }
+    tanks.instanceMatrix.needsUpdate = true;
+    base.add(tanks);
 
     // Parked static aircraft + service vehicles on apron
     const parkedJetMat = this.addMat(new THREE.MeshStandardMaterial({ color: 0x8b99ab, metalness: 0.6, roughness: 0.38 }));
@@ -450,35 +478,53 @@ export class Landmarks {
       this.bridgeGroup.add(lane);
     }
 
-    // Approach piers under deck
-    for (const px of [-1450, -1000, -560, 560, 1000, 1450]) {
+    // Approach piers under deck (instanced)
+    const pierX = [-1450, -1000, -560, 560, 1000, 1450];
+    const piers = new THREE.InstancedMesh(pierGeo, concreteMat, pierX.length * 2);
+    let pIdx = 0;
+    for (const px of pierX) {
       for (const zOff of [-72, 72]) {
-        const pier = new THREE.Mesh(pierGeo, concreteMat);
-        pier.position.set(px, 19, zOff);
-        this.bridgeGroup.add(pier);
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.setScalar(1);
+        this.dummy.position.set(px, 19, zOff);
+        this.dummy.updateMatrix();
+        piers.setMatrixAt(pIdx++, this.dummy.matrix);
       }
     }
+    piers.instanceMatrix.needsUpdate = true;
+    this.bridgeGroup.add(piers);
 
-    // Two monumental twin-pylon towers flanking center channel
+    // Two monumental twin-pylon towers flanking center channel (instanced)
+    const pylons = new THREE.InstancedMesh(towerPillarGeo, concreteMat, 6);
+    pylons.castShadow = true;
+    const crosses = new THREE.InstancedMesh(towerCrossGeo, concreteMat, 4);
+    const beacons = new THREE.InstancedMesh(this.addGeo(new THREE.SphereGeometry(6.5, 8, 8)), beaconMat, 4);
+    let pyIdx = 0;
+    let crIdx = 0;
+    let bcIdx = 0;
     for (const xTower of [-560, 560]) {
       for (const zPylon of [-96, 0, 96]) {
-        const pylon = new THREE.Mesh(towerPillarGeo, concreteMat);
-        pylon.position.set(xTower, 96, zPylon);
-        pylon.castShadow = true;
-        this.bridgeGroup.add(pylon);
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.setScalar(1);
+        this.dummy.position.set(xTower, 96, zPylon);
+        this.dummy.updateMatrix();
+        pylons.setMatrixAt(pyIdx++, this.dummy.matrix);
       }
       for (const crossY of [118, 172]) {
-        const cross = new THREE.Mesh(towerCrossGeo, concreteMat);
-        cross.position.set(xTower, crossY, 0);
-        this.bridgeGroup.add(cross);
+        this.dummy.position.set(xTower, crossY, 0);
+        this.dummy.updateMatrix();
+        crosses.setMatrixAt(crIdx++, this.dummy.matrix);
       }
-
       for (const zPylon of [-96, 96]) {
-        const beacon = new THREE.Mesh(this.addGeo(new THREE.SphereGeometry(6.5, 10, 10)), beaconMat);
-        beacon.position.set(xTower, 196, zPylon);
-        this.bridgeGroup.add(beacon);
+        this.dummy.position.set(xTower, 196, zPylon);
+        this.dummy.updateMatrix();
+        beacons.setMatrixAt(bcIdx++, this.dummy.matrix);
       }
     }
+    pylons.instanceMatrix.needsUpdate = true;
+    crosses.instanceMatrix.needsUpdate = true;
+    beacons.instanceMatrix.needsUpdate = true;
+    this.bridgeGroup.add(pylons, crosses, beacons);
 
     // True parabolic catenary suspension cables + vertical suspender cables
     const cableCurveAtX = (x: number): number => {
@@ -554,6 +600,7 @@ export class Landmarks {
     windowMat: THREE.MeshStandardMaterial;
     roadMat: THREE.MeshStandardMaterial;
     traffic: THREE.InstancedMesh;
+    spireAnchors: { x: number; topY: number; z: number }[];
   } {
     const maya = WAYPOINT_BY_ID['03'];
     const rng = createSeededRandom(303);
@@ -571,26 +618,63 @@ export class Landmarks {
         normalMap: cityRoadTex.normalMap,
         normalScale: new THREE.Vector2(0.35, 0.35),
         roughnessMap: cityRoadTex.roughnessMap,
-        color: 0x64748b,
-        roughness: 0.82,
-        metalness: 0.08,
-        envMapIntensity: 0.8,
+        color: 0x3b424c,
+        roughness: 0.85,
+        metalness: 0.05,
+        envMapIntensity: 0.45,
       }),
     );
-    const gridSlab = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(3300, 2.2, 2800)), roadMat);
-    gridSlab.position.set(maya.x, 26.8, maya.z);
-    gridSlab.receiveShadow = true;
-    this.cityGroup.add(gridSlab);
+    // Terrain-conforming Maya City avenues (replaces floating 3.3km rectangular box over ocean/hills)
+    const aveGeo = this.addGeo(new THREE.BoxGeometry(1, 1.4, 1));
+    const maxAveSegs = 220;
+    const aveMesh = new THREE.InstancedMesh(aveGeo, roadMat, maxAveSegs);
+    let aveIdx = 0;
+    for (let gx = -1200; gx <= 1200; gx += 400) {
+      for (let gz = -1000; gz < 1000; gz += 250) {
+        if (aveIdx >= maxAveSegs) break;
+        const wx = maya.x + gx;
+        const wz = maya.z + gz + 125;
+        const h = sampleTerrainHeight(wx, wz, true);
+        if (h < 3.5) continue;
+        this.dummy.position.set(wx, h + 0.4, wz);
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.set(22, 1, 255);
+        this.dummy.updateMatrix();
+        aveMesh.setMatrixAt(aveIdx++, this.dummy.matrix);
+      }
+    }
+    for (let gz = -1000; gz <= 1000; gz += 400) {
+      for (let gx = -1200; gx < 1200; gx += 250) {
+        if (aveIdx >= maxAveSegs) break;
+        const wx = maya.x + gx + 125;
+        const wz = maya.z + gz;
+        const h = sampleTerrainHeight(wx, wz, true);
+        if (h < 3.5) continue;
+        this.dummy.position.set(wx, h + 0.4, wz);
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.set(255, 1, 22);
+        this.dummy.updateMatrix();
+        aveMesh.setMatrixAt(aveIdx++, this.dummy.matrix);
+      }
+    }
+    aveMesh.count = aveIdx;
+    aveMesh.instanceMatrix.needsUpdate = true;
+    aveMesh.receiveShadow = true;
+    this.cityGroup.add(aveMesh);
 
-    // City Park greenbelt
+    // City Park greenbelt grounded onto terrain elevation
     const parkMat = this.addMat(new THREE.MeshStandardMaterial({ color: 0x2c5c34, roughness: 0.9 }));
-    const park = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(520, 2.6, 460)), parkMat);
-    park.position.set(maya.x - 420, 27.1, maya.z + 420);
+    const parkX = maya.x - 420;
+    const parkZ = maya.z + 420;
+    const parkH = Math.max(4, sampleTerrainHeight(parkX, parkZ, true));
+    const park = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(360, 2.2, 320)), parkMat);
+    park.position.set(parkX, parkH + 0.6, parkZ);
     this.cityGroup.add(park);
 
-    // Coastal Flyover overpass
-    const flyover = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(2400, 5, 42)), roadMat);
-    flyover.position.set(maya.x, 42, maya.z - 420);
+    // Coastal Flyover overpass anchored above avenue elevation
+    const flyoverH = Math.max(28, sampleTerrainHeight(maya.x, maya.z - 420, true) + 14);
+    const flyover = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(2000, 4.5, 36)), roadMat);
+    flyover.position.set(maya.x, flyoverH, maya.z - 420);
     this.cityGroup.add(flyover);
 
     // Industrial Harbor Piers + Container Cranes + Anchored Ships
@@ -655,6 +739,7 @@ export class Landmarks {
     const windows = new THREE.InstancedMesh(winGeo, windowMat, 1);
     windows.visible = false;
     const c = new THREE.Color();
+    const spireAnchors: { x: number; topY: number; z: number }[] = [];
 
     let count = 0;
     for (let gx = -7; gx <= 7; gx += 1) {
@@ -694,6 +779,9 @@ export class Landmarks {
         }
         buildings.setColorAt(count, c);
         this.colliderBoxes.push({ cx: wx, baseY: ground - 1, cz: wz, w, h, d });
+        if (h > 135 && spireAnchors.length < 24) {
+          spireAnchors.push({ x: wx, topY: ground - 1 + h, z: wz });
+        }
         count += 1;
       }
     }
@@ -729,7 +817,208 @@ export class Landmarks {
     traffic.frustumCulled = false;
 
     this.cityGroup.add(buildings, windows, traffic);
-    return { buildings, windows, windowMat, roadMat, traffic };
+    return { buildings, windows, windowMat, roadMat, traffic, spireAnchors };
+  }
+
+  private buildMayaRooftopSpires(anchors: { x: number; topY: number; z: number }[]): {
+    strobeMat: THREE.MeshStandardMaterial;
+  } {
+    const crownMat = this.addMat(
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.34 }),
+    );
+    const helipadMat = this.addMat(
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x38bdf8, emissiveIntensity: 0.28, roughness: 0.6 }),
+    );
+    const strobeMat = this.addMat(
+      new THREE.MeshStandardMaterial({ color: 0x111827, emissive: 0xff3b30, emissiveIntensity: 2.8 }),
+    );
+
+    const tierGeo = this.addGeo(new THREE.BoxGeometry(24, 16, 24));
+    const antennaGeo = this.addGeo(new THREE.CylinderGeometry(0.6, 1.4, 34, 6));
+    const beaconGeo = this.addGeo(new THREE.SphereGeometry(2.2, 6, 6));
+    const padGeo = this.addGeo(new THREE.CylinderGeometry(11, 11, 1.6, 12));
+
+    const padAnchors = anchors.filter((_, i) => i % 3 === 0);
+    const mastAnchors = anchors.filter((_, i) => i % 3 !== 0);
+
+    if (anchors.length > 0) {
+      const tiers = new THREE.InstancedMesh(tierGeo, crownMat, anchors.length);
+      for (let i = 0; i < anchors.length; i += 1) {
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.setScalar(1);
+        this.dummy.position.set(anchors[i].x, anchors[i].topY + 8, anchors[i].z);
+        this.dummy.updateMatrix();
+        tiers.setMatrixAt(i, this.dummy.matrix);
+      }
+      tiers.instanceMatrix.needsUpdate = true;
+      this.cityGroup.add(tiers);
+    }
+
+    if (padAnchors.length > 0) {
+      const pads = new THREE.InstancedMesh(padGeo, helipadMat, padAnchors.length);
+      for (let i = 0; i < padAnchors.length; i += 1) {
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.setScalar(1);
+        this.dummy.position.set(padAnchors[i].x, padAnchors[i].topY + 16.8, padAnchors[i].z);
+        this.dummy.updateMatrix();
+        pads.setMatrixAt(i, this.dummy.matrix);
+      }
+      pads.instanceMatrix.needsUpdate = true;
+      this.cityGroup.add(pads);
+    }
+
+    if (mastAnchors.length > 0) {
+      const masts = new THREE.InstancedMesh(antennaGeo, crownMat, mastAnchors.length);
+      const beacons = new THREE.InstancedMesh(beaconGeo, strobeMat, mastAnchors.length);
+      for (let i = 0; i < mastAnchors.length; i += 1) {
+        this.dummy.rotation.set(0, 0, 0);
+        this.dummy.scale.setScalar(1);
+        this.dummy.position.set(mastAnchors[i].x, mastAnchors[i].topY + 33, mastAnchors[i].z);
+        this.dummy.updateMatrix();
+        masts.setMatrixAt(i, this.dummy.matrix);
+
+        this.dummy.position.set(mastAnchors[i].x, mastAnchors[i].topY + 51, mastAnchors[i].z);
+        this.dummy.updateMatrix();
+        beacons.setMatrixAt(i, this.dummy.matrix);
+      }
+      masts.instanceMatrix.needsUpdate = true;
+      beacons.instanceMatrix.needsUpdate = true;
+      this.cityGroup.add(masts, beacons);
+    }
+
+    return { strobeMat };
+  }
+
+  private buildHotLocations(): {
+    volcanoCoreMat: THREE.MeshStandardMaterial;
+    radars: THREE.Mesh[];
+    steamRings: THREE.Mesh[];
+  } {
+    const radars: THREE.Mesh[] = [];
+    const steamRings: THREE.Mesh[] = [];
+
+    // 1. Kaalgarh Island Volcanic Caldera Rim & Black Vortex Pylons (WP 38)
+    const kaal = WAYPOINT_BY_ID['38'];
+    const kaalGroup = new THREE.Group();
+    const kBaseY = Math.max(24, sampleTerrainHeight(kaal.x, kaal.z, true));
+    kaalGroup.position.set(kaal.x, kBaseY - 14, kaal.z);
+
+    const obsidianMat = this.addMat(
+      new THREE.MeshStandardMaterial({ color: 0x18181f, roughness: 0.78, metalness: 0.25 }),
+    );
+    const volcanoCoreMat = this.addMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x7c2d12,
+        emissive: 0xff4500,
+        emissiveIntensity: 2.8,
+        roughness: 0.35,
+      }),
+    );
+    const craterRim = new THREE.Mesh(this.addGeo(new THREE.TorusGeometry(235, 28, 10, 24)), obsidianMat);
+    craterRim.rotation.x = Math.PI / 2;
+    craterRim.position.y = 148;
+    const lavaPool = new THREE.Mesh(this.addGeo(new THREE.CircleGeometry(212, 20)), volcanoCoreMat);
+    lavaPool.rotation.x = -Math.PI / 2;
+    lavaPool.position.y = 142;
+    kaalGroup.add(craterRim, lavaPool);
+
+    const pylonGeo = this.addGeo(new THREE.BoxGeometry(26, 170, 26));
+    const pylons = new THREE.InstancedMesh(pylonGeo, obsidianMat, 4);
+    const orbs = new THREE.InstancedMesh(this.addGeo(new THREE.SphereGeometry(14, 8, 8)), volcanoCoreMat, 4);
+    for (let p = 0; p < 4; p += 1) {
+      const ang = (p / 4) * Math.PI * 2 + Math.PI / 4;
+      this.dummy.rotation.set(0, ang, 0);
+      this.dummy.scale.setScalar(1);
+      this.dummy.position.set(Math.cos(ang) * 480, 92, Math.sin(ang) * 480);
+      this.dummy.updateMatrix();
+      pylons.setMatrixAt(p, this.dummy.matrix);
+
+      this.dummy.position.set(Math.cos(ang) * 480, 186, Math.sin(ang) * 480);
+      this.dummy.updateMatrix();
+      orbs.setMatrixAt(p, this.dummy.matrix);
+    }
+    pylons.instanceMatrix.needsUpdate = true;
+    orbs.instanceMatrix.needsUpdate = true;
+    kaalGroup.add(pylons, orbs);
+    this.group.add(kaalGroup);
+
+    // 2. INS Vikrant-Class Aircraft Carrier Strike Group in open sea off Tara Isles (WP 05)
+    const carrierGroup = new THREE.Group();
+    carrierGroup.position.set(48200, 0, 33800);
+    carrierGroup.rotation.y = 0.42;
+
+    const hullMat = this.addMat(new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.6 }));
+    const deckMat = this.addMat(new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.85 }));
+    const stripMat = this.addMat(
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.9 }),
+    );
+    const carrierHull = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(74, 22, 340)), hullMat);
+    carrierHull.position.y = 10;
+    const carrierDeck = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(88, 4, 328)), deckMat);
+    carrierDeck.position.y = 22.5;
+    const runwayStrip = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(3.2, 0.6, 290)), stripMat);
+    runwayStrip.position.set(-8, 24.8, 0);
+    runwayStrip.rotation.y = 0.14;
+    const island = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(16, 36, 54)), hullMat);
+    island.position.set(30, 40, -18);
+    const radarDome = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(14, 3, 4)), stripMat);
+    radarDome.position.set(30, 62, -18);
+    radars.push(radarDome);
+    carrierGroup.add(carrierHull, carrierDeck, runwayStrip, island, radarDome);
+    this.colliderBoxes.push({
+      cx: carrierGroup.position.x,
+      baseY: 0,
+      cz: carrierGroup.position.z,
+      w: 110,
+      h: 48,
+      d: 340,
+    });
+    this.group.add(carrierGroup);
+
+    // 3. Vayu Hydroelectric Arch Dam (WP 42)
+    const damWp = WAYPOINT_BY_ID['42'];
+    const damY = Math.max(40, sampleTerrainHeight(damWp.x, damWp.z, true));
+    const damGroup = new THREE.Group();
+    damGroup.position.set(damWp.x, damY - 25, damWp.z);
+    damGroup.rotation.y = -0.35;
+    const concreteMat = this.addMat(new THREE.MeshStandardMaterial({ color: 0x8b95a3, roughness: 0.82 }));
+    const damWall = new THREE.Mesh(this.addGeo(new THREE.BoxGeometry(460, 128, 38)), concreteMat);
+    damWall.position.y = 64;
+    damGroup.add(damWall);
+    const spill = new THREE.Mesh(this.addGeo(new THREE.PlaneGeometry(240, 118)), this.waterfallMat);
+    spill.position.set(0, 60, 21);
+    damGroup.add(spill);
+    this.group.add(damGroup);
+    this.colliderBoxes.push({ cx: damWp.x, baseY: damY - 25, cz: damWp.z, w: 460, h: 128, d: 60 });
+
+    // 4. Shakti Thermal Cooling Towers & Steam Plumes (WP 43 / Maya West corridor)
+    const shakti = WAYPOINT_BY_ID['43'];
+    const sGround = Math.max(12, sampleTerrainHeight(shakti.x, shakti.z, true));
+    const towerGeo = this.addGeo(new THREE.CylinderGeometry(34, 52, 124, 14, 1, true));
+    const steamMat = this.addMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xe2e8f0,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false,
+      }),
+    );
+    const steamGeo = this.addGeo(new THREE.SphereGeometry(28, 10, 8));
+    for (let t = 0; t < 3; t += 1) {
+      const tx = shakti.x + (t - 1) * 145;
+      const tz = shakti.z + (t % 2) * 85;
+      const cooling = new THREE.Mesh(towerGeo, concreteMat);
+      cooling.position.set(tx, sGround + 60, tz);
+      this.group.add(cooling);
+      const steam = new THREE.Mesh(steamGeo, steamMat);
+      steam.position.set(tx, sGround + 148, tz);
+      steam.userData.baseY = sGround + 132;
+      steam.userData.phase = t * 2.1;
+      steamRings.push(steam);
+      this.group.add(steam);
+    }
+
+    return { volcanoCoreMat, radars, steamRings };
   }
 
   private buildJalFalls(): THREE.ShaderMaterial {
@@ -748,11 +1037,14 @@ export class Landmarks {
           uniform float uTime;
           varying vec2 vUv;
           void main() {
-            float flow = fract(vUv.y * 4.5 + uTime * 1.8);
-            float streak = sin(vUv.x * 42.0) * 0.5 + 0.5;
-            float alpha = (0.45 + 0.45 * streak) * smoothstep(0.0, 0.2, vUv.x) * (1.0 - smoothstep(0.8, 1.0, vUv.x));
-            vec3 col = mix(vec3(0.55, 0.84, 0.96), vec3(0.95, 0.98, 1.0), flow * 0.65);
-            gl_FragColor = vec4(col, alpha * 0.82);
+            float flowA = fract(vUv.y * 5.2 + uTime * 2.15);
+            float flowB = fract(vUv.y * 9.5 + uTime * 3.4 + sin(vUv.x * 18.0) * 0.12);
+            float streak = sin(vUv.x * 46.0 + sin(vUv.y * 8.0 + uTime)) * 0.5 + 0.5;
+            float baseSplash = (1.0 - smoothstep(0.0, 0.28, vUv.y));
+            float foam = clamp(flowA * 0.45 + flowB * 0.35 + baseSplash * 0.72, 0.0, 1.0);
+            float alpha = (0.48 + 0.44 * streak + baseSplash * 0.35) * smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
+            vec3 col = mix(vec3(0.32, 0.74, 0.92), vec3(0.95, 0.99, 1.0), foam * 0.85);
+            gl_FragColor = vec4(col, clamp(alpha * 0.88, 0.0, 0.95));
           }
         `,
       }),
@@ -1054,6 +1346,21 @@ export class Landmarks {
     this.waterfallMat.uniforms.uTime.value = elapsed;
     this.beaconBeam.rotation.y = elapsed * 0.65;
     this.stuntBoxGroup.visible = stuntModeActive;
+
+    // Hot locations animation (volcanic magma glow, rooftop strobes, carrier radar, cooling tower steam)
+    this.hotVolcanoCoreMat.emissiveIntensity = 2.1 + Math.sin(elapsed * 2.4) * 0.75;
+    this.rooftopStrobeMat.emissiveIntensity =
+      Math.sin(elapsed * 4.5) > 0.35 ? (isNight ? 3.8 : 2.2) : 0.25;
+    for (const r of this.hotRadarMeshes) {
+      r.rotation.y = elapsed * 1.8;
+    }
+    for (const s of this.hotSteamRings) {
+      const baseY = Number(s.userData.baseY ?? 150);
+      const phase = Number(s.userData.phase ?? 0);
+      const cycle = ((elapsed * 0.35 + phase) % 1);
+      s.position.y = baseY + cycle * 95;
+      s.scale.setScalar(0.8 + cycle * 1.45);
+    }
 
     if (formationTargetPos && formationTargetQuat) {
       this.formationRing.visible = true;

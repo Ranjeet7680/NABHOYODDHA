@@ -26,8 +26,10 @@ import {
   type CombatModeId,
   type WeaponSlot,
 } from '../../game/combat/CombatCatalog';
+import { CombatMiniMap } from '../../components/hud/CombatMiniMap';
 import { CombatArenaEngine, type CombatHudSnapshot } from '../../game/combat/CombatArenaEngine';
 import { useGameStore } from '../../store/useGameStore';
+import type { SquadModeId } from '../../types/game';
 
 function fmtClock(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -41,8 +43,9 @@ export const AkashaYuddhaPage: React.FC = () => {
   const rawMode = (params.get('mode') || 'tdm') as CombatModeId;
   const modeId: CombatModeId = COMBAT_MODES[rawMode] ? rawMode : 'tdm';
   const modeDef = COMBAT_MODES[modeId];
+  const squadParam = (params.get('squad') || 'solo') as SquadModeId;
 
-  const { profile, pushNotification } = useGameStore();
+  const { profile, lobbyState, settings, pushNotification } = useGameStore();
   const [loadout] = useState(() => loadWeaponLoadout());
   const [phase, setPhase] = useState<'setup' | 'playing'>('setup');
   const [mapId, setMapId] = useState<ArenaMapId>('nila-coast');
@@ -56,10 +59,20 @@ export const AkashaYuddhaPage: React.FC = () => {
   const rewardedRef = useRef(false);
 
   useEffect(() => {
+    setVictoryScore(modeDef.defaultVictoryScore);
+  }, [modeId, modeDef.defaultVictoryScore]);
+
+  useEffect(() => {
     if (phase !== 'playing') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     rewardedRef.current = false;
+
+    const texTier = settings.graphics.textureResolutions?.aircraft === 'ultra'
+      ? '4k'
+      : settings.graphics.textureResolutions?.aircraft === 'high'
+        ? '2k'
+        : '1k';
 
     const eng = new CombatArenaEngine(
       canvas,
@@ -70,6 +83,9 @@ export const AkashaYuddhaPage: React.FC = () => {
         loadout,
         aircraftId: profile.selectedAircraft,
         playerCallsign: profile.callsign || 'VAYU-01',
+        squadMode: squadParam || lobbyState.squadMode,
+        textureTier: texTier,
+        settings,
         victoryScore,
         durationSec: modeDef.defaultDurationSec,
       },
@@ -78,7 +94,7 @@ export const AkashaYuddhaPage: React.FC = () => {
         if ((snap.matchState === 'VICTORY' || snap.matchState === 'DEFEAT') && !rewardedRef.current) {
           rewardedRef.current = true;
           pushNotification({
-            title: snap.matchState === 'VICTORY' ? 'विजयः · Victory!' : 'Match Complete',
+            title: snap.matchState === 'VICTORY' ? 'WINNER WINNER CHOLA BATORA DINNER!' : 'NEXT TIME BETTER LUCK',
             message: `${modeDef.name} ended ${snap.garudaScore} – ${snap.vajraScore}. MVP: ${snap.mvpName}`,
             type: snap.matchState === 'VICTORY' ? 'success' : 'info',
           });
@@ -91,7 +107,11 @@ export const AkashaYuddhaPage: React.FC = () => {
       eng.dispose();
       engineRef.current = null;
     };
-  }, [phase, matchKey, modeId, mapId, difficulty, victoryScore, loadout, profile.selectedAircraft, profile.callsign, modeDef.defaultDurationSec, modeDef.name, pushNotification]);
+  }, [phase, matchKey, modeId, mapId, difficulty, victoryScore, loadout, profile.selectedAircraft, profile.callsign, modeDef.defaultDurationSec, modeDef.name, pushNotification, squadParam, lobbyState.squadMode]);
+
+  useEffect(() => {
+    engineRef.current?.applySettings(settings);
+  }, [settings]);
 
   const restartMatch = () => {
     setHud(null);
@@ -283,35 +303,92 @@ export const AkashaYuddhaPage: React.FC = () => {
 
       {hud && (
         <>
-          {/* TOP CENTER: TDM SCOREBOARD & TIMER */}
-          <div className="pointer-events-none fixed left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-white/15 bg-[#050e1c]/82 px-4 py-2 backdrop-blur-md">
-            <div className="text-right">
-              <div className="text-[10px] font-bold tracking-wider text-[#55E6FF]">GARUDA</div>
-              <div className="font-mono text-2xl font-black leading-none text-[#55E6FF]">{hud.garudaScore}</div>
-            </div>
-            <div className="border-x border-white/15 px-3 text-center">
-              <div className="font-mono text-sm font-black text-white">{fmtClock(hud.remainingSec)}</div>
-              <div className="text-[9px] font-bold tracking-widest text-[#FFB341]">
-                {modeId === 'tdm' ? '4 VS 4' : modeDef.name.toUpperCase()}
+          {/* TOP CENTER: TDM / DOMINATION / BR SCOREBOARD & TIMER */}
+          <div className="pointer-events-none fixed left-1/2 top-3 z-20 flex flex-col items-center gap-1.5 -translate-x-1/2">
+            <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-[#050e1c]/84 px-4 py-1.5 backdrop-blur-md">
+              <div className="text-right">
+                <div className="text-[10px] font-bold tracking-wider text-[#55E6FF]">
+                  {modeId === 'battle-royale' ? 'KILLS' : 'GARUDA'}
+                </div>
+                <div className="font-mono text-xl sm:text-2xl font-black leading-none text-[#55E6FF]">{hud.garudaScore}</div>
+              </div>
+              <div className="border-x border-white/15 px-3 text-center">
+                <div className="font-mono text-sm font-black text-white">{fmtClock(hud.remainingSec)}</div>
+                <div className="text-[9px] font-bold tracking-widest text-[#FFB341]">
+                  {modeId === 'battle-royale'
+                    ? `${hud.aliveCount}/${hud.totalCombatants} ALIVE`
+                    : modeId === 'duel'
+                      ? `ROUND ${Math.min(5, hud.roundNumber)}/5`
+                      : modeDef.playersLabel.toUpperCase()}
+                </div>
+              </div>
+              <div className="text-left">
+                <div className="text-[10px] font-bold tracking-wider text-orange-400">
+                  {modeId === 'battle-royale' ? 'STORM' : 'VAJRA'}
+                </div>
+                <div className="font-mono text-xl sm:text-2xl font-black leading-none text-orange-400">
+                  {modeId === 'battle-royale' ? `${hud.stormRadiusM}m` : hud.vajraScore}
+                </div>
               </div>
             </div>
-            <div className="text-left">
-              <div className="text-[10px] font-bold tracking-wider text-orange-400">VAJRA</div>
-              <div className="font-mono text-2xl font-black leading-none text-orange-400">{hud.vajraScore}</div>
-            </div>
+
+            {/* Air Domination A / B / C Sky Zone Bar */}
+            {hud.zones.length > 0 && (
+              <div className="flex items-center gap-2 rounded-xl border border-white/15 bg-[#050e1c]/82 px-3 py-1 backdrop-blur-md">
+                {hud.zones.map((z) => (
+                  <div key={z.id} className="flex items-center gap-1.5 text-[10px] font-black">
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-md border ${
+                        z.owner === 'garuda'
+                          ? 'border-[#42E8FF] bg-[#42E8FF]/25 text-[#42E8FF]'
+                          : z.owner === 'vajra'
+                            ? 'border-orange-400 bg-orange-500/25 text-orange-300'
+                            : 'border-slate-500 bg-slate-800/70 text-slate-300'
+                      }`}
+                    >
+                      {z.id}
+                    </span>
+                    <span className="text-[9px] text-slate-300">{z.progressPct}%</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Killstreak, Incoming Missile & Mode Event Banners */}
+            {hud.missileIncoming && (
+              <div className="animate-pulse rounded-lg border border-red-500/80 bg-red-950/85 px-3 py-1 text-[10px] font-black tracking-[0.22em] text-red-300 uppercase">
+                ⚠ MISSILE LOCK · DEPLOY FLARES [F]
+              </div>
+            )}
+            {(hud.streakBanner || hud.modeBanner || hud.outsideStorm) && (
+              <div className="rounded-lg border border-[#FFB83D]/60 bg-[#08131F]/88 px-3 py-1 text-[11px] font-black tracking-[0.2em] text-[#FFE49A] uppercase">
+                {hud.outsideStorm ? '⚠ OUTSIDE SAFE ZONE — RETURN TO CIRCLE!' : hud.streakBanner ?? hud.modeBanner}
+              </div>
+            )}
           </div>
 
-          {/* TOP LEFT: Player & Arena Info */}
-          <div className="pointer-events-none fixed left-3 top-3 z-20 hidden sm:flex flex-col gap-1.5 rounded-xl border border-[#55E6FF]/30 bg-[#050e1c]/80 px-3 py-2 backdrop-blur-md text-xs">
-            <div className="flex items-center gap-2 font-black text-white">
-              <span className="text-[#55E6FF]">{profile.callsign}</span>
-              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-amber-300">{hud.fps} FPS</span>
-            </div>
-            <div className="text-[10px] text-slate-300">
-              Structures: <strong className="text-[#FFB341]">{hud.structuresAlive}/{hud.structuresTotal}</strong>
-            </div>
-            <div className="text-[10px] text-slate-400">
-              Target Score: {hud.victoryScore} pts · {BOT_DIFFICULTIES[hud.difficulty].name}
+          {/* TOP LEFT: Player & Arena Info + Tactical Radar Mini-Map */}
+          <div className="pointer-events-none fixed left-3 top-3 z-20 flex flex-col gap-2">
+            <CombatMiniMap
+              playerX={hud.playerX}
+              playerZ={hud.playerZ}
+              playerHeadingDeg={hud.playerHeadingDeg}
+              arenaRadiusM={hud.arenaRadiusM}
+              stormRadiusM={hud.stormRadiusM}
+              isBattleRoyale={modeId === 'battle-royale'}
+              zones={hud.zones}
+              blips={hud.radarBlips}
+            />
+            <div className="hidden sm:flex flex-col gap-0.5 rounded-xl border border-[#55E6FF]/30 bg-[#050e1c]/80 px-2.5 py-1.5 backdrop-blur-md text-[10px]">
+              <div className="flex items-center gap-2 font-black text-white">
+                <span className="text-[#55E6FF]">{profile.callsign}</span>
+                <span className="rounded bg-white/10 px-1 py-0.5 text-[9px] text-amber-300">{hud.fps} FPS</span>
+              </div>
+              {modeId === 'gun-game' ? (
+                <div className="text-[#FFB341]">Gun Tier: <strong>{hud.gunTier}/10</strong></div>
+              ) : (
+                <div className="text-slate-300">Objectives: <strong className="text-[#FFB341]">{hud.structuresAlive}/{hud.structuresTotal}</strong></div>
+              )}
             </div>
           </div>
 
@@ -351,37 +428,63 @@ export const AkashaYuddhaPage: React.FC = () => {
             </div>
           </div>
 
-          {/* PROJECTED ARCADE TARGET BRACKETS */}
+          {/* PROJECTED ARCADE TARGET BRACKETS (NON-OVERLAPPING) */}
           <div className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
             {hud.targets.map((t) => (
               <div
                 key={t.id}
                 style={{ left: `${t.xPct}%`, top: `${t.yPct}%` }}
-                className="absolute -translate-x-1/2 -translate-y-1/2"
+                className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-75"
               >
                 <div
-                  className={`flex flex-col items-center rounded border px-1.5 py-0.5 text-[9px] font-bold ${
+                  className={`flex flex-col items-center rounded-lg border px-2 py-0.5 text-[9px] font-bold backdrop-blur-sm ${
                     t.selected
-                      ? 'border-[#FFB341] bg-[#FFB341]/20 text-[#FFB341]'
-                      : 'border-orange-500/75 bg-black/55 text-orange-300'
+                      ? 'border-[#FFB83D] bg-[#08131F]/85 text-[#FFE49A] shadow-[0_0_12px_rgba(255,184,61,0.45)]'
+                      : 'border-[#FF8533]/70 bg-[#08131F]/70 text-orange-200'
                   }`}
                 >
-                  <span>{t.name} {t.distanceM}m</span>
-                  <div className="mt-0.5 h-1 w-12 overflow-hidden rounded-full bg-slate-800">
-                    <div className="h-full bg-orange-400" style={{ width: `${t.hpPct}%` }} />
+                  <div className="flex items-center gap-1 whitespace-nowrap">
+                    {t.selected && <span className="h-1.5 w-1.5 rounded-full bg-[#FFB83D] animate-ping" />}
+                    <span>{t.name}</span>
+                    <span className="font-mono text-[8px] text-slate-300">{t.distanceM}m</span>
+                  </div>
+                  <div className="mt-0.5 h-1 w-14 overflow-hidden rounded-full bg-slate-900">
+                    <div className={`h-full ${t.selected ? 'bg-[#FFB83D]' : 'bg-[#FF8533]'}`} style={{ width: `${t.hpPct}%` }} />
                   </div>
                 </div>
               </div>
             ))}
           </div>
 
-          {/* CENTER SVG FLIGHT RETICLE */}
+          {/* LEFT & RIGHT CENTER TRANSLUCENT AVIATION SPEED & ALTITUDE TAPES */}
+          <div className="pointer-events-none fixed left-3 top-[52%] z-10 hidden -translate-y-1/2 lg:flex flex-col items-start rounded-xl border border-[#42E8FF]/25 bg-[#08131F]/58 px-2.5 py-2 backdrop-blur-sm">
+            <span className="text-[8px] font-bold tracking-widest text-[#42E8FF]">IAS</span>
+            <span className="font-mono text-base font-black text-[#F1F6FA] leading-tight">{hud.playerSpeedKmh}</span>
+            <span className="text-[8px] font-mono text-slate-400">km/h · THR {hud.throttlePct}%</span>
+          </div>
+          <div className="pointer-events-none fixed right-3 top-1/2 z-10 hidden -translate-y-1/2 md:flex flex-col items-end rounded-xl border border-[#42E8FF]/25 bg-[#08131F]/58 px-2.5 py-2 backdrop-blur-sm">
+            <span className="text-[8px] font-bold tracking-widest text-[#42E8FF]">ALT</span>
+            <span className="font-mono text-base font-black text-[#F1F6FA] leading-tight">{hud.playerAltM}</span>
+            <span className="text-[8px] font-mono text-slate-400">m · HDG {String(hud.playerHeadingDeg).padStart(3, '0')}°</span>
+          </div>
+
+          {/* CENTER SVG FLIGHT RETICLE + COD HITMARKER + DIRECTIONAL DAMAGE ARC */}
           <div className="pointer-events-none fixed left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2">
-            <svg viewBox="0 0 100 100" className="h-20 w-20 opacity-90">
-              <g stroke={hud.hitMarkerAlpha > 0.1 ? '#FFB341' : '#66ffdc'} fill="none" strokeWidth="1.6">
+            <svg viewBox="0 0 120 120" className="h-28 w-28 opacity-95">
+              {hud.damageFlashAlpha > 0.05 && hud.lastDamageAngleDeg !== null && (
+                <g transform={`rotate(${hud.lastDamageAngleDeg} 60 60)`} opacity={hud.damageFlashAlpha}>
+                  <path d="M 42 12 A 48 48 0 0 1 78 12" fill="none" stroke="#FF4141" strokeWidth="4" strokeLinecap="round" />
+                </g>
+              )}
+              <g transform="translate(10,10)" stroke={hud.hitMarkerAlpha > 0.1 ? (hud.hitMarkerKill ? '#FF4141' : '#FFB83D') : '#42E8FF'} fill="none" strokeWidth="1.5">
                 <circle cx="50" cy="50" r="12" />
                 <path d="M10 40 V30 H30 M70 30 H90 V40 M10 60 V70 H30 M70 70 H90 V60 M35 50 H43 M57 50 H65 M50 35 V43 M50 57 V65" />
               </g>
+              {hud.hitMarkerAlpha > 0.08 && (
+                <g transform="translate(10,10)" stroke={hud.hitMarkerKill ? '#FF4141' : '#FFFFFF'} strokeWidth="2.4" opacity={hud.hitMarkerAlpha}>
+                  <path d="M36 36 L44 44 M64 36 L56 44 M36 64 L44 56 M64 64 L56 56" />
+                </g>
+              )}
             </svg>
           </div>
 
@@ -437,21 +540,38 @@ export const AkashaYuddhaPage: React.FC = () => {
             ]).map((item) => {
               const w = getWeaponById(loadout[item.slot]);
               const cd = hud.cooldowns[item.slot];
+              const maxCd = Math.max(0.1, hud.maxCooldowns[item.slot]);
               const ready = cd <= 0.01;
+              const pct = ready ? 1 : Math.max(0, 1 - cd / maxCd);
+              const circum = 2 * Math.PI * 20;
               return (
                 <button
                   key={item.slot}
                   type="button"
                   onClick={() => engineRef.current?.triggerAbility(item.slot)}
-                  className={`flex min-h-[54px] min-w-[60px] flex-col items-center justify-center rounded-xl border px-2 text-[9px] font-black backdrop-blur-md transition ${
+                  className={`relative flex min-h-[54px] min-w-[60px] flex-col items-center justify-center rounded-xl border px-2 text-[9px] font-black backdrop-blur-md transition ${
                     ready
-                      ? 'border-[#55E6FF]/65 bg-[#07182b]/90 text-white active:scale-95'
-                      : 'border-white/10 bg-slate-950/75 text-slate-500'
+                      ? 'border-[#42E8FF]/55 bg-[#08131F]/80 text-white active:scale-95'
+                      : 'border-white/10 bg-slate-950/75 text-slate-400'
                   }`}
                 >
+                  <svg viewBox="0 0 46 46" className="pointer-events-none absolute inset-0 h-full w-full opacity-55">
+                    <circle cx="23" cy="23" r="20" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2" />
+                    <circle
+                      cx="23"
+                      cy="23"
+                      r="20"
+                      fill="none"
+                      stroke={ready ? w.color : '#FFB83D'}
+                      strokeWidth="2"
+                      strokeDasharray={circum}
+                      strokeDashoffset={circum * (1 - pct)}
+                      transform="rotate(-90 23 23)"
+                    />
+                  </svg>
                   <div style={{ color: ready ? w.color : '#64748b' }}>{item.icon}</div>
                   <span className="mt-0.5 uppercase truncate max-w-[54px]">{w.name}</span>
-                  <span className="font-mono text-[8px] text-[#FFB341]">
+                  <span className="font-mono text-[8px] text-[#FFB83D]">
                     {ready ? item.keyLabel : `${cd.toFixed(1)}s`}
                   </span>
                 </button>
@@ -518,11 +638,14 @@ export const AkashaYuddhaPage: React.FC = () => {
 
           {/* VICTORY / DEFEAT / MVP SCOREBOARD */}
           {(hud.matchState === 'VICTORY' || hud.matchState === 'DEFEAT') && (
-            <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+            <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
               <div className="w-full max-w-2xl rounded-2xl border border-[#FFB341]/55 bg-[#061425]/96 p-6">
                 <div className="text-center">
-                  <div className={`font-heading text-3xl font-black tracking-widest ${hud.matchState === 'VICTORY' ? 'text-[#43E99A]' : 'text-rose-400'}`}>
-                    {hud.matchState === 'VICTORY' ? 'विजयः · VICTORY' : 'पराजयः · DEFEAT'}
+                  <div className={`font-heading text-xl sm:text-3xl font-black tracking-wider ${hud.matchState === 'VICTORY' ? 'text-[#FFB83D] drop-shadow-[0_0_20px_rgba(255,184,61,0.55)]' : 'text-rose-400'}`}>
+                    {hud.matchState === 'VICTORY' ? 'WINNER WINNER CHOLA BATORA DINNER!' : 'NEXT TIME BETTER LUCK'}
+                  </div>
+                  <div className="mt-1 text-xs font-bold tracking-[0.22em] text-slate-300 uppercase">
+                    {hud.matchState === 'VICTORY' ? 'विजयः · MISSION VICTORY' : 'पराजयः · DEFEAT'} · {modeDef.name}
                   </div>
                   <div className="mt-1 font-mono text-lg font-black text-white">
                     GARUDA {hud.garudaScore} — {hud.vajraScore} VAJRA

@@ -3,6 +3,7 @@ import {
   ArrowDownUp,
   Camera,
   Compass,
+  Crosshair,
   Eye,
   Flame,
   Map as MapIcon,
@@ -424,8 +425,31 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
           </button>
         </div>
 
-        {/* Row 2: Flare (with cooldown ring) · Airbrake · Afterburner */}
-        <div className="flex items-center gap-2">
+        {/* Row 2: Fire · Flare (with cooldown ring) · Airbrake · Afterburner */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              input.touchFire = true;
+              input.rumble(28, 0.25, 0.14);
+            }}
+            onPointerUp={() => {
+              input.touchFire = false;
+            }}
+            onPointerLeave={() => {
+              input.touchFire = false;
+            }}
+            onPointerCancel={() => {
+              input.touchFire = false;
+            }}
+            aria-label="Fire Weapons"
+            className="flex h-11 w-11 sm:h-12 sm:w-12 flex-col items-center justify-center rounded-full border-2 border-[#FF4141]/85 bg-[#FF4141]/25 font-hud text-[9px] font-black text-[#FFE4E6] shadow-[0_0_16px_rgba(255,65,65,0.35)] active:scale-95 active:bg-[#FF4141]/45 touch-none"
+          >
+            <Crosshair className="h-4 w-4 text-[#FF8533]" />
+            FIRE
+          </button>
+
           <button
             type="button"
             onPointerDown={(e) => {
@@ -434,7 +458,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               input.rumble(25, 0.2, 0.1);
             }}
             aria-label="Deploy Flare"
-            className="relative flex h-12 w-12 flex-col items-center justify-center rounded-full border border-[#FFB83D]/60 bg-[#08131F]/80 font-hud text-[9px] font-bold text-[#FFB83D] active:scale-95 touch-none"
+            className="relative flex h-11 w-11 sm:h-12 sm:w-12 flex-col items-center justify-center rounded-full border border-[#FFB83D]/60 bg-[#08131F]/80 font-hud text-[9px] font-bold text-[#FFB83D] active:scale-95 touch-none"
           >
             {flareCooldown > 0.01 && (
               <svg className="pointer-events-none absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 44 44">
@@ -471,7 +495,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               input.touchAirbrake = false;
             }}
             aria-label="Airbrake"
-            className="flex h-12 w-12 flex-col items-center justify-center rounded-full border border-[#FF4141]/70 bg-[#08131F]/80 font-hud text-[9px] font-bold text-[#FF4141] active:scale-95 active:bg-[#FF4141]/25 touch-none"
+            className="flex h-11 w-11 sm:h-12 sm:w-12 flex-col items-center justify-center rounded-full border border-[#FF4141]/70 bg-[#08131F]/80 font-hud text-[9px] font-bold text-[#FF4141] active:scale-95 active:bg-[#FF4141]/25 touch-none"
           >
             <OctagonAlert className="h-4 w-4" />
             BRAKE
@@ -494,7 +518,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               input.touchBoost = false;
             }}
             aria-label="Afterburner Boost"
-            className={`flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 font-hud text-[10px] font-extrabold transition-transform active:scale-95 touch-none ${
+            className={`flex h-12 w-12 sm:h-14 sm:w-14 flex-col items-center justify-center rounded-full border-2 font-hud text-[9px] sm:text-[10px] font-extrabold transition-transform active:scale-95 touch-none ${
               afterburnerActive || abZoneActive
                 ? 'border-[#FFB83D] bg-[#FFB83D]/30 text-[#FFB83D] shadow-[0_0_20px_rgba(255,184,61,0.5)]'
                 : 'border-[#42E8FF]/70 bg-[#08131F]/85 text-[#42E8FF]'

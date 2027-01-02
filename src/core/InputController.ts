@@ -19,7 +19,8 @@ export type ActionCommand =
   | 'deploy-flares'
   | 'start-engine'
   | 'auto-landing'
-  | 'shutdown-engine';
+  | 'shutdown-engine'
+  | 'fire-weapon';
 
 export type GyroMode = 'off' | 'always' | 'flight' | 'cockpit' | 'hybrid' | 'freelook';
 export type ControlCurve = 'linear' | 'smooth' | 'progressive' | 'custom';
@@ -38,6 +39,7 @@ export class InputController {
   touchThrottleTarget: number | null = null; // persistent 0..1 slider target
   touchBoost = false;
   touchAirbrake = false;
+  touchFire = false;
   touchSensitivity = 1.0;
   touchDeadZone = 0.08;
   pitchSensitivity = 0.65;
@@ -101,6 +103,8 @@ export class InputController {
       const fullscreenKey = b.fullscreen === 'KeyF' ? 'F11' : b.fullscreen;
       if (this.isAircraftParked && e.code === (b.startEngine ?? 'KeyE')) {
         this.onCommand('start-engine');
+      } else if (e.code === 'Enter' || (!this.isAircraftParked && e.code === (b.shutdownEngine ?? 'KeyX'))) {
+        this.onCommand('fire-weapon');
       } else if (this.isAircraftParked && e.code === (b.shutdownEngine ?? 'KeyX')) {
         this.onCommand('shutdown-engine');
       } else if (e.code === b.cycleCamera) this.onCommand('cycle-camera');
@@ -139,6 +143,7 @@ export class InputController {
     this.touchThrottle = 0;
     this.touchBoost = false;
     this.touchAirbrake = false;
+    this.touchFire = false;
     this.mouseBank = 0;
     this.mousePitch = 0;
     this.freeLookActive = false;

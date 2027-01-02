@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WAYPOINT_BY_ID, type CityStyleId } from '../data/worldData';
 import { createSeededRandom } from '../utils/random';
 import { getCityFacadePbrSet } from './PbrTextureLibrary';
@@ -148,17 +149,29 @@ export class ProceduralCities {
       emissiveIntensity: 0.04,
     });
 
-    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    boxGeo.translate(0, 0.5, 0);
+    // Stepped 3D architectural skyscraper (podium + main tower + setback crown + rooftop HVAC plinth)
+    const pPodium = new THREE.BoxGeometry(1.04, 0.22, 1.04);
+    pPodium.translate(0, 0.11, 0);
+    const pShaft = new THREE.BoxGeometry(0.86, 0.64, 0.86);
+    pShaft.translate(0, 0.54, 0);
+    const pCrown = new THREE.BoxGeometry(0.62, 0.14, 0.62);
+    pCrown.translate(0, 0.93, 0);
+    const pMast = new THREE.BoxGeometry(0.14, 0.10, 0.14);
+    pMast.translate(0.1, 1.03, -0.08);
+    const boxGeo = mergeGeometries([pPodium, pShaft, pCrown, pMast]) ?? new THREE.BoxGeometry(1, 1, 1);
+    pPodium.dispose();
+    pShaft.dispose();
+    pCrown.dispose();
+    pMast.dispose();
     this.boxMesh = new THREE.InstancedMesh(boxGeo, this.boxMat, Math.max(1, boxes.length));
-    this.boxMesh.castShadow = true;
+    this.boxMesh.castShadow = false;
     this.boxMesh.receiveShadow = true;
     this.boxMesh.frustumCulled = true;
 
     const domeGeo = new THREE.CylinderGeometry(0.45, 0.6, 1, 12);
     domeGeo.translate(0, 0.5, 0);
     this.domeMesh = new THREE.InstancedMesh(domeGeo, this.domeMat, Math.max(1, domes.length));
-    this.domeMesh.castShadow = true;
+    this.domeMesh.castShadow = false;
     this.domeMesh.receiveShadow = true;
     this.domeMesh.frustumCulled = true;
 

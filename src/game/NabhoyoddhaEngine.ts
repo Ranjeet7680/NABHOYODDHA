@@ -43,6 +43,7 @@ import { LandingSmoke } from './effects/LandingSmoke';
 import { FlareSystem } from './effects/FlareSystem';
 import { ExplosionVFX } from './effects/ExplosionVFX';
 import { SpeedLines } from './effects/SpeedLines';
+import { WorldTargetsManager, type LockedTargetHudInfo } from './WorldTargetsManager';
 import { WingVapor } from './effects/WingVapor';
 import { KaalgarhFortress } from '../world/KaalgarhFortress';
 import { WorldColliderIndex } from '../world/WorldColliders';
@@ -55,6 +56,7 @@ import { NavigationSystem, type NavigationState } from './NavigationSystem';
 import { PerformanceManager } from './PerformanceManager';
 import { ReplaySystem } from './ReplaySystem';
 import { WeatherSystem } from './WeatherSystem';
+import { setPbrTextureTier } from '../world/PbrTextureLibrary';
 import { WorldOriginController } from '../world/WorldOrigin';
 
 export interface UserSettings {
@@ -98,6 +100,11 @@ export interface UserSettings {
   waterQuality: 'basic' | 'spectrum';
   cloudQuality: 'flat' | 'volumetric';
   terrainDetail: 'basic' | 'ridged';
+  terrainQuality: 'low' | 'medium' | 'high' | 'ultra';
+  terrainDetailDistance: number;
+  groundTextureResolution: 512 | 1024 | 2048 | 4096;
+  anisotropicLevel: 1 | 2 | 4 | 8 | 16;
+  cloudShadows: boolean;
   shadowQuality: 'off' | 'low' | 'medium' | 'high';
   reflectionQuality: 'off' | 'low' | 'high';
   visualFilter: VisualFilterId;
@@ -185,6 +192,11 @@ export interface EngineUiSnapshot {
   fuelPct: number;
   lifecycle: LifecycleHudInfo;
   gateRecoveryCue?: string | null;
+  combatScore: number;
+  combatCombo: number;
+  dronesDestroyed: number;
+  circuitLap: number;
+  lockedTarget: LockedTargetHudInfo | null;
   settings: UserSettings;
 }
 
@@ -300,6 +312,11 @@ const DEFAULT_SETTINGS: UserSettings = {
   waterQuality: baseDefaults.graphics.waterQuality,
   cloudQuality: baseDefaults.graphics.cloudQuality,
   terrainDetail: baseDefaults.graphics.terrainDetail,
+  terrainQuality: 'high',
+  terrainDetailDistance: baseDefaults.graphics.terrainDetailDistance ?? 2400,
+  groundTextureResolution: 2048,
+  anisotropicLevel: baseDefaults.graphics.anisotropicLevel,
+  cloudShadows: baseDefaults.graphics.cloudShadows,
   shadowQuality: baseDefaults.graphics.shadowQuality,
   reflectionQuality: baseDefaults.graphics.reflectionQuality,
   visualFilter: baseDefaults.graphics.visualFilter,
@@ -382,6 +399,7 @@ export class NabhoyoddhaEngine {
   private readonly speedLines = new SpeedLines();
   private readonly landingSmoke = new LandingSmoke();
   private readonly flares = new FlareSystem();
+  private readonly worldTargets = new WorldTargetsManager();
   private equippedFlareId = 'flare-amber-std';
   private jet: ProceduralAircraft = new ProceduralAircraft('vayu-mk1', false);
   private leadWingman: ProceduralAircraft | null = null;
@@ -464,6 +482,12 @@ export class NabhoyoddhaEngine {
   private horizonStabilization = true;
   private healthPct = 100;
   private fuelPct = 100;
+  private combatScore = 0;
+  private combatCombo = 1;
+  private comboTimerSec = 0;
+  private dronesDestroyed = 0;
+  private circuitLap = 1;
+  private lockedTarget: LockedTargetHudInfo | null = null;
 
   onFlightEnded?: (summary: {
     modeId: GameModeId;
@@ -608,6 +632,7 @@ export class NabhoyoddhaEngine {
       this.speedLines.group,
       this.landingSmoke.mesh,
       this.flares.group,
+      this.worldTargets.group,
       this.shadowManager.contactDisc,
       this.jet.group,
     );
@@ -727,8 +752,33 @@ export class NabhoyoddhaEngine {
         this.lifecycle.resetForHangar();
         this.emitSnapshot();
       }
+    } else if (cmd === 'fire-weapon') {
+      this.fireWeapon();
     }
     this.onCommandExternal?.(cmd);
+  }
+
+  fireWeapon(): boolean {
+    if (!this.started || this.paused || this.flight.crashed || this.replay.active) return false;
+    this.flight.getForward(_flareBack);
+    const fired = this.worldTargets.fire(
+      this.flight.position,
+      _flareBack,
+      this.flight.quaternion,
+      this.flight.speedMs,
+    );
+    if (fired) {
+      this.audio.playFlarePop();
+      this.cameraRig.addTrauma(0.05);
+      this.input.rumble(35, 0.14, 0.08);
+    }
+    return fired;
+  }
+
+  finishCurrentFlight(): void {
+    if (this.flightEndedEmitted) return;
+    this.modeComplete = true;
+    this.emitFlightEnd('completed');
   }
 
   setEquippedFlarePack(packId: string): void {
@@ -958,6 +1008,13 @@ export class NabhoyoddhaEngine {
     this.horizonStabilization = full.camera.horizonStabilization;
     this.cameraRig.baseFov = full.camera.fov;
     this.cameraRig.controller.fovController.reset(full.camera.fov);
+    const texTier =
+      full.graphics.textureResolutions?.terrain === 'ultra'
+        ? '4k'
+        : full.graphics.textureResolutions?.terrain === 'high'
+          ? '2k'
+          : '1k';
+    setPbrTextureTier(texTier);
     this.camera.fov = full.camera.fov;
     this.camera.updateProjectionMatrix();
     this.reducedMotion = full.accessibility.reducedMotion;
@@ -1007,6 +1064,25 @@ export class NabhoyoddhaEngine {
       waterQuality: full.graphics.waterQuality,
       cloudQuality: full.graphics.cloudQuality,
       terrainDetail: full.graphics.terrainDetail,
+      terrainQuality:
+        full.graphics.preset === 'low' || full.graphics.preset === 'battery-saver'
+          ? 'low'
+          : full.graphics.preset === 'medium' || full.graphics.preset === 'smooth'
+            ? 'medium'
+            : full.graphics.preset === 'ultra' || full.graphics.preset === 'ultra-hd' || full.graphics.preset === 'extreme'
+              ? 'ultra'
+              : 'high',
+      terrainDetailDistance: full.graphics.terrainDetailDistance ?? 2400,
+      groundTextureResolution:
+        full.graphics.textureResolutions?.terrain === 'ultra'
+          ? 4096
+          : full.graphics.textureResolutions?.terrain === 'high'
+            ? 2048
+            : full.graphics.textureResolutions?.terrain === 'medium'
+              ? 1024
+              : 512,
+      anisotropicLevel: full.graphics.anisotropicLevel,
+      cloudShadows: full.graphics.cloudShadows,
       shadowQuality: full.graphics.shadowQuality,
       reflectionQuality: full.graphics.reflectionQuality,
       visualFilter: full.graphics.visualFilter,
@@ -1066,6 +1142,11 @@ export class NabhoyoddhaEngine {
     this.audio.setLevels(this.settings.audio);
     this.input.deadZone = this.settings.deadZone;
     this.input.setTiltEnabled(this.settings.tiltSteering);
+    this.world.setTerrainSettings({
+      terrainQuality: this.settings.terrainQuality,
+      detailDistanceM: this.settings.terrainDetailDistance,
+      anisotropy: this.settings.anisotropicLevel,
+    });
     this.applyShadowQuality();
     this.handleResize();
     this.saveProgress();
@@ -1114,6 +1195,7 @@ export class NabhoyoddhaEngine {
     const activeColor = this.customRouteWaypoints ? this.customRouteColor : route.color;
     this.landmarks.setRouteGates(activeWps, activeColor);
     this.destructibles.reset();
+    this.worldTargets.reset();
 
     this.activeGateIndex = 0;
     this.modeTimerSec = 0;
@@ -1121,6 +1203,14 @@ export class NabhoyoddhaEngine {
     this.penaltySec = 0;
     this.cleanRun = true;
     this.modeComplete = false;
+    this.combatScore = 0;
+    this.combatCombo = 1;
+    this.comboTimerSec = 0;
+    this.dronesDestroyed = 0;
+    this.circuitLap = 1;
+    this.lockedTarget = null;
+    this.healthPct = 100;
+    this.fuelPct = 100;
     this.prevGateDist = Infinity;
     this.gateResetGuardSec = 0.35;
     this.gateRecoveryCue = null;
@@ -1243,6 +1333,12 @@ export class NabhoyoddhaEngine {
 
   private applyShadowQuality(): void {
     this.shadowManager.configure(this.settings.shadowQuality, this.isMobileDevice);
+    this.world.terrainMesh.receiveShadow = this.settings.shadowQuality !== 'off';
+    this.world.group.traverse((obj) => {
+      if (obj instanceof THREE.InstancedMesh) {
+        obj.castShadow = false;
+      }
+    });
   }
 
   private applyLighting(): void {
@@ -1479,7 +1575,8 @@ export class NabhoyoddhaEngine {
       if (this.evolutionElapsedSec >= 55) {
         this.evolutionComplete = true;
         this.evolutionActiveStep = 11;
-        this.modeStatusText = 'All 11 upgrades active! Press G to compare Basic vs Ultra';
+        this.audio.playStarChime(3);
+        this.modeStatusText = 'Tour complete! All 11 upgrades active — Press Finish or G to Compare';
       }
     }
 
@@ -1741,10 +1838,7 @@ export class NabhoyoddhaEngine {
       (this.settings.preset === 'ultra' ||
         this.settings.preset === 'ultra-hd' ||
         this.settings.preset === 'extreme' ||
-        this.settings.preset === 'cinematic' ||
-        this.settings.preset === 'high' ||
-        this.settings.preset === 'hd' ||
-        this.settings.preset === 'hdr');
+        this.settings.preset === 'cinematic');
     this.clouds.update(
       animDelta,
       this.simTime,
@@ -1758,9 +1852,10 @@ export class NabhoyoddhaEngine {
       rayCloudSlab,
     );
 
-    const cloudShadowStrength = gfx.volumetricClouds
-      ? THREE.MathUtils.clamp(this.weatherSystem.current.cloudDensity * 0.85, 0.0, 0.9)
-      : 0.0;
+    const cloudShadowStrength =
+      gfx.volumetricClouds && this.settings.cloudShadows
+        ? THREE.MathUtils.clamp(this.weatherSystem.current.cloudDensity * 0.85, 0.0, 0.9)
+        : 0.0;
     this.world.setCloudShadowParams(this.clouds.windOffsetX, this.clouds.windOffsetZ, cloudShadowStrength);
 
     this.transportNetwork.update(animDelta, gfx.city, pal.isNight);
@@ -1799,6 +1894,40 @@ export class NabhoyoddhaEngine {
     this.destructibles.update(animDelta);
     this.kaalgarh.update(animDelta, this.simTime);
     this.explosions.update(animDelta);
+
+    if (this.started && !this.paused && !this.flight.crashed && !this.replay.active && this.input.touchFire) {
+      this.fireWeapon();
+    }
+    if (this.comboTimerSec > 0) {
+      this.comboTimerSec = Math.max(0, this.comboTimerSec - activeDt);
+      if (this.comboTimerSec <= 0) this.combatCombo = 1;
+    }
+
+    this.flight.getForward(_flareBack);
+    const targetOutcome = this.worldTargets.update(
+      animDelta,
+      this.simTime,
+      this.flight.position,
+      _flareBack,
+      this.camera,
+    );
+    this.lockedTarget = targetOutcome.lockedTarget;
+    if (targetOutcome.hits > 0) {
+      this.cameraRig.addTrauma(0.1);
+    }
+    if (targetOutcome.kills > 0) {
+      for (const pos of targetOutcome.explosionPositions) {
+        this.explosions.trigger(pos, 1.45);
+      }
+      this.dronesDestroyed += targetOutcome.kills;
+      this.combatScore += targetOutcome.kills * 150 * this.combatCombo;
+      this.combatCombo = Math.min(5, this.combatCombo + 1);
+      this.comboTimerSec = 10;
+      this.flight.afterburnerSystem.energy = Math.min(1, this.flight.afterburnerSystem.energy + 0.35 * targetOutcome.kills);
+      this.audio.playStarChime(Math.min(3, this.combatCombo));
+      this.cameraRig.addTrauma(0.28);
+      this.input.rumble(120, 0.35, 0.2);
+    }
 
     this.landmarks.update(
       animDelta,
@@ -1853,6 +1982,16 @@ export class NabhoyoddhaEngine {
     if (activeDt > 0) {
       const burnRate = this.flight.afterburnerActive ? 0.55 : 0.14 + this.flight.throttle * 0.16;
       this.fuelPct = Math.max(5, this.fuelPct - burnRate * activeDt);
+
+      // Low-altitude terrain skim bonus charges boost energy
+      if (!this.flight.onGround && aglM < 75 && tel.speedKmh > 520) {
+        this.flight.afterburnerSystem.energy = Math.min(1, this.flight.afterburnerSystem.energy + 0.08 * activeDt);
+      }
+      // Airbase tarmac safe stop refuels & repairs aircraft
+      if (this.flight.onGround && this.flight.speedMs < 12 && this.distanceFlownKm > 1.5) {
+        this.fuelPct = Math.min(100, this.fuelPct + 25 * activeDt);
+        this.healthPct = Math.min(100, this.healthPct + 20 * activeDt);
+      }
     }
 
     this.cameraRig.update(
@@ -2171,6 +2310,11 @@ export class NabhoyoddhaEngine {
 
       this.lastPassedWaypoint = targetWpId;
       this.onWaypointDiscovered?.(targetWpId);
+      this.flight.afterburnerSystem.energy = Math.min(1, this.flight.afterburnerSystem.energy + 0.25);
+      this.fuelPct = Math.min(100, this.fuelPct + 5);
+      this.combatScore += 100 * this.combatCombo;
+      this.combatCombo = Math.min(5, this.combatCombo + 1);
+      this.comboTimerSec = 12;
       this.activeGateIndex += 1;
       this.prevGateDist = Infinity;
 
@@ -2181,7 +2325,11 @@ export class NabhoyoddhaEngine {
           this.modeId === 'cinematic-mode'
         ) {
           this.activeGateIndex = 0;
-          this.modeStatusText = `Circuit completed! Continuing ${route.name}`;
+          this.circuitLap += 1;
+          this.flight.afterburnerSystem.energy = 1.0;
+          this.fuelPct = 100;
+          this.audio.playStarChime(2);
+          this.modeStatusText = `Circuit cleared (Lap ${this.circuitLap})! Continuing ${route.name}`;
         } else {
           this.modeComplete = true;
           if (this.modeId === 'canyon-run') {
@@ -2216,6 +2364,8 @@ export class NabhoyoddhaEngine {
       this.modeStatusText = `Gate ${targetWpId} missed! +5s penalty`;
       if (this.activeGateIndex >= route.waypointIds.length) {
         this.modeComplete = true;
+        this.modeStatusText = `Island Relay Complete! Final: ${(this.modeTimerSec + this.penaltySec).toFixed(1)}s (${this.missedGates} missed)`;
+        this.emitFlightEnd('completed');
       }
       return;
     }
@@ -2243,7 +2393,7 @@ export class NabhoyoddhaEngine {
       maxSpeedKmh: this.maxSpeedKmh,
       checkpointsCompleted: this.activeGateIndex,
       totalCheckpoints: route.waypointIds.length,
-      stuntScore: this.flight.stunt.stars * 500,
+      stuntScore: Math.max(this.flight.stunt.stars * 500, this.combatScore),
       penaltiesSec: this.penaltySec,
       result,
       assisted: this.autopilot || this.settings.flightAssist,
@@ -2330,6 +2480,11 @@ export class NabhoyoddhaEngine {
       fuelPct: Math.round(this.fuelPct),
       lifecycle: this.lifecycle.update(0, this.flight.position, this.flight.getTelemetry()).hudInfo,
       gateRecoveryCue: this.gateRecoveryCue,
+      combatScore: this.combatScore,
+      combatCombo: this.combatCombo,
+      dronesDestroyed: this.dronesDestroyed,
+      circuitLap: this.circuitLap,
+      lockedTarget: this.lockedTarget,
       settings: {
         ...this.settings,
         audio: { ...this.settings.audio },
@@ -2367,14 +2522,14 @@ export class NabhoyoddhaEngine {
       this.settings.reflectionQuality === 'high' &&
       this.settings.waterQuality === 'spectrum' &&
       this.camera.position.y > 4 &&
-      this.camera.position.y < 6500;
+      this.camera.position.y < 2200;
     if (!usePlanar) {
       this.ocean.setPlanarReflection(null, null);
       return;
     }
 
-    const w = Math.max(128, Math.floor(this.canvas.clientWidth * 0.35));
-    const h = Math.max(96, Math.floor(this.canvas.clientHeight * 0.35));
+    const w = Math.max(128, Math.floor(this.canvas.clientWidth * 0.24));
+    const h = Math.max(96, Math.floor(this.canvas.clientHeight * 0.24));
     if (!this.reflTarget || this.reflTarget.width !== w || this.reflTarget.height !== h) {
       this.reflTarget?.dispose();
       this.reflTarget = new THREE.WebGLRenderTarget(w, h, {
@@ -2382,6 +2537,10 @@ export class NabhoyoddhaEngine {
         magFilter: THREE.LinearFilter,
         depthBuffer: true,
       });
+    } else if (this.frameCount % 3 !== 0) {
+      // Reuse planar reflection buffer smoothly across wave motion to cut GPU pass cost by 66%
+      this.ocean.setPlanarReflection(this.reflTarget.texture, this.reflMatrix);
+      return;
     }
 
     this.reflCamera.fov = this.camera.fov;
@@ -2403,9 +2562,22 @@ export class NabhoyoddhaEngine {
 
     const prevOceanVis = this.ocean.mesh.visible;
     const prevLinesVis = this.speedLines.group.visible;
+    const prevTransportVis = this.transportNetwork.group.visible;
+    const prevCitiesVis = this.proceduralCities.group.visible;
+    const prevLandmarksVis = this.landmarks.group.visible;
+    const prevKaalVis = this.kaalgarh.group.visible;
+    const prevDestrVis = this.destructibles.group.visible;
+    const prevVegVis = this.world.group.children.map((c) => c.visible);
     const prevSkyPos = this.atmosphere.skyDome.position.clone();
     this.ocean.mesh.visible = false;
     this.speedLines.group.visible = false;
+    this.transportNetwork.group.visible = false;
+    this.proceduralCities.group.visible = false;
+    this.landmarks.group.visible = false;
+    this.kaalgarh.group.visible = false;
+    this.destructibles.group.visible = false;
+    this.world.setVegetationVisibility(false);
+    this.world.terrainMesh.visible = true;
     this.atmosphere.skyDome.position.copy(this.reflCamera.position);
 
     const prevTarget = this.renderer.getRenderTarget();
@@ -2415,8 +2587,16 @@ export class NabhoyoddhaEngine {
     this.renderer.setRenderTarget(prevTarget);
 
     this.atmosphere.skyDome.position.copy(prevSkyPos);
+    for (let i = 0; i < this.world.group.children.length; i += 1) {
+      this.world.group.children[i].visible = prevVegVis[i] ?? true;
+    }
     this.ocean.mesh.visible = prevOceanVis;
     this.speedLines.group.visible = prevLinesVis;
+    this.transportNetwork.group.visible = prevTransportVis;
+    this.proceduralCities.group.visible = prevCitiesVis;
+    this.landmarks.group.visible = prevLandmarksVis;
+    this.kaalgarh.group.visible = prevKaalVis;
+    this.destructibles.group.visible = prevDestrVis;
 
     this.reflCamera.matrixWorldInverse.copy(this.reflCamera.matrixWorld).invert();
     this.reflMatrix.multiplyMatrices(
@@ -2868,6 +3048,32 @@ export class NabhoyoddhaEngine {
           this.startMode('graphics-evolution', true);
           this.evolutionElapsedSec = 52;
           this.evolutionActiveStep = 11;
+        } else if (name === 'kaalgarh') {
+          this.startMode('free-flight', true);
+          const wp = WAYPOINT_BY_ID['38'];
+          this.flight.spawnAt(wp.x - 1900, 480, wp.z - 1400, 128, 205);
+          this.paused = false;
+        } else if (name === 'carrier-tara') {
+          this.startMode('free-flight', true);
+          this.flight.spawnAt(46950, 220, 32950, 128, 195);
+          this.paused = false;
+        } else if (name.startsWith('alt-')) {
+          this.startMode('free-flight', true);
+          const altM = Math.max(120, Number(name.slice(4)) || 500);
+          const sx = 24200;
+          const sz = 31500;
+          const groundH = Math.max(0, sampleTerrainHeight(sx, sz, true));
+          this.flight.spawnAt(sx, Math.max(altM, groundH + 100), sz, 58, 220);
+          this.paused = false;
+        } else if (name === 'daytime' || name === 'sunset-test' || name === 'nighttime') {
+          this.startMode('free-flight', true);
+          const sx = 24200;
+          const sz = 31500;
+          const groundH = Math.max(0, sampleTerrainHeight(sx, sz, true));
+          this.flight.spawnAt(sx, Math.max(1200, groundH + 250), sz, 58, 220);
+          this.timeOfDay = name === 'daytime' ? 'noon' : name === 'sunset-test' ? 'sunset' : 'night';
+          this.applyLighting();
+          this.paused = false;
         } else {
           throw new Error(`Unknown test state: ${name}`);
         }
@@ -2911,6 +3117,7 @@ export class NabhoyoddhaEngine {
     this.speedLines.dispose();
     this.landingSmoke.dispose();
     this.flares.dispose();
+    this.worldTargets.dispose();
     this.atmosphere.dispose();
     this.shadowManager.dispose();
     this.reflTarget?.dispose();

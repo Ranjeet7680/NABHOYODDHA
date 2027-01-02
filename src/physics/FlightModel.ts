@@ -468,12 +468,14 @@ export class FlightModel {
     _velDir.copy(this.velocity).normalize();
     this.aoaDeg = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(_forward.dot(_velDir), -1, 1)));
 
-    // World boundary & altitude ceiling clamp (smooth inward turn push near border)
+    // 96x96 km Expanded World boundary (-24 km to +72 km) & altitude ceiling clamp
     const margin = 850;
-    if (this.position.x < margin) this.position.x = margin;
-    if (this.position.x > 48000 - margin) this.position.x = 48000 - margin;
-    if (this.position.z < margin) this.position.z = margin;
-    if (this.position.z > 48000 - margin) this.position.z = 48000 - margin;
+    const minCoord = -24000 + margin;
+    const maxCoord = 72000 - margin;
+    if (this.position.x < minCoord) this.position.x = minCoord;
+    if (this.position.x > maxCoord) this.position.x = maxCoord;
+    if (this.position.z < minCoord) this.position.z = minCoord;
+    if (this.position.z > maxCoord) this.position.z = maxCoord;
     if (this.position.y > DEFAULT_FLIGHT_TUNING.maxAltitudeM) {
       this.position.y = DEFAULT_FLIGHT_TUNING.maxAltitudeM;
     }

@@ -131,7 +131,7 @@ export const MissionCompletePage: React.FC = () => {
 
         <div className="relative z-10 text-center space-y-3">
           <div className="font-hud text-xs font-bold tracking-[0.35em] text-[#36F5A1]">
-            {cinematicSec >= 2 ? 'GOLDEN WING COMMENDATION' : 'FINAL OBJECTIVE'}
+            WINNER WINNER CHOLA BATORA DINNER!
           </div>
           <h1 className="font-heading text-4xl sm:text-6xl font-black tracking-[0.18em] text-transparent bg-clip-text bg-gradient-to-r from-[#FFBC32] via-[#FFE49A] to-[#FFBC32] drop-shadow-[0_4px_24px_rgba(255,188,50,0.45)]">
             {phaseText}
@@ -167,7 +167,10 @@ export const MissionCompletePage: React.FC = () => {
       <div className="relative z-10 w-full max-w-4xl rounded-3xl border border-[#FFBC32]/40 bg-[#060D18]/90 p-5 sm:p-7 backdrop-blur-xl shadow-2xl space-y-5">
         {/* TOP CENTER */}
         <div className="text-center">
-          <div className="text-xs font-bold tracking-[0.28em] text-[#36F5A1] uppercase">
+          <div className="inline-block rounded-full border border-[#FFB83D]/55 bg-[#FFB83D]/15 px-4 py-1 text-xs font-black tracking-[0.22em] text-[#FFE49A] uppercase">
+            WINNER WINNER CHOLA BATORA DINNER!
+          </div>
+          <div className="mt-2 text-xs font-bold tracking-[0.28em] text-[#36F5A1] uppercase">
             MISSION ACCOMPLISHED
           </div>
           <h1 className="font-heading mt-1 text-2xl sm:text-4xl font-black text-white">
@@ -352,7 +355,10 @@ export const FlightFailedPage: React.FC = () => {
     <div className="flex min-h-[100dvh] items-center justify-center bg-[#060D18] p-4 text-white">
       <div className="w-full max-w-md rounded-2xl border border-[#FF404D]/55 bg-[#08131F]/92 p-6 text-center shadow-2xl">
         <AlertTriangle className="mx-auto h-11 w-11 text-[#FF404D]" />
-        <div className="mt-2 font-hud text-xs font-bold tracking-[0.25em] text-[#FF404D] uppercase">
+        <div className="mt-2 font-hud text-sm font-black tracking-[0.22em] text-[#FFB83D] uppercase">
+          NEXT TIME BETTER LUCK
+        </div>
+        <div className="mt-0.5 font-hud text-[11px] font-bold tracking-[0.25em] text-[#FF404D] uppercase">
           MISSION FAILED
         </div>
         <h1 className="font-heading mt-1 text-2xl font-black text-white">

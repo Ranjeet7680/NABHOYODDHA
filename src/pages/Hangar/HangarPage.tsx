@@ -33,7 +33,9 @@ import {
 import logoImg from '../../assets/logo-nabhoyoddha.jpg';
 import sunsetCoastImg from '../../assets/art-sunset-coast.jpg';
 import { JetPreviewCanvas } from '../../components/game/JetPreviewCanvas';
+import { LobbyModeBrowserModal } from '../../components/lobby/LobbyModeBrowserModal';
 import { LobbyModals, type LobbyModalKind } from '../../components/lobby/LobbyModals';
+import type { LobbyCategoryId } from '../../game/combat/CombatCatalog';
 import { AIRCRAFT_BY_ID, WORLD_AIRCRAFT } from '../../game/aircraft/AircraftRegistry';
 import {
   computeRankAndLevel,
@@ -62,6 +64,13 @@ export const HangarPage: React.FC = () => {
   const t = useT(settings.general.language);
 
   const [activeModal, setActiveModal] = useState<LobbyModalKind>(null);
+  const [modeBrowserOpen, setModeBrowserOpen] = useState(false);
+  const [modeBrowserCat, setModeBrowserCat] = useState<LobbyCategoryId>('multiplayer');
+
+  const openPlaylist = (cat: LobbyCategoryId) => {
+    setModeBrowserCat(cat);
+    setModeBrowserOpen(true);
+  };
 
   const aircraft = AIRCRAFT_BY_ID[profile.selectedAircraft] ?? WORLD_AIRCRAFT[0];
   const activeMode = GAME_MODES.find((m) => m.id === selectedMission) ?? GAME_MODES[0];
@@ -284,23 +293,26 @@ export const HangarPage: React.FC = () => {
               </div>
             </button>
 
-            <Link
-              to="/tdm?mode=tdm"
-              className="flex min-h-[34px] lg:min-h-[54px] shrink-0 items-center justify-between gap-2 rounded-xl border border-[#55E6FF]/55 bg-gradient-to-r from-[#07213d]/92 via-[#0d2238]/88 to-[#2b140d]/90 px-2.5 lg:px-3.5 text-left backdrop-blur-md transition hover:border-[#FFB341]"
+            <button
+              type="button"
+              onClick={() => openPlaylist('multiplayer')}
+              className="flex min-h-[34px] lg:min-h-[54px] shrink-0 items-center justify-between gap-1.5 rounded-xl border border-[#42E8FF]/60 bg-gradient-to-r from-[#07213d]/92 via-[#0d2238]/88 to-[#2b140d]/90 px-2.5 lg:px-3 text-left backdrop-blur-md transition hover:border-[#FFB83D]"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <Swords className="h-3.5 w-3.5 lg:h-5 lg:w-5 shrink-0 text-[#FFB341]" />
-                <div className="min-w-0 whitespace-nowrap">
-                  <div className="font-heading text-[10px] lg:text-[11px] font-black tracking-wide text-white">
-                    AKASHA YUDDHA
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <Swords className="h-3.5 w-3.5 lg:h-4 lg:w-4 shrink-0 text-[#FFB341]" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-heading text-[10px] lg:text-[11px] font-black tracking-wide text-white">
+                    COMBAT OPS
                   </div>
-                  <div className="hidden lg:block text-[10px] font-bold text-[#55E6FF]">4v4 TDM · आकाश युद्ध</div>
+                  <div className="hidden lg:block truncate text-[9px] font-bold text-[#55E6FF]">
+                    TDM · BR · Modes
+                  </div>
                 </div>
               </div>
-              <span className="hidden xl:inline shrink-0 rounded bg-orange-500/20 px-1.5 py-0.5 text-[9px] font-black text-orange-300">
-                PLAY
+              <span className="hidden xl:inline shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-black text-amber-300">
+                15+
               </span>
-            </Link>
+            </button>
           </div>
 
           {/* Secondary Utility Chips preserving all existing modules */}
@@ -399,19 +411,19 @@ export const HangarPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Rank & RP Card */}
-          <div className="[@media(max-height:460px)]:hidden flex items-center gap-3 rounded-xl border border-amber-400/35 bg-[#061425]/86 px-4 py-2.5 backdrop-blur-md">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-amber-500/15 text-[#FFB341] shadow-[0_0_14px_rgba(255,179,65,0.28)]">
-              <Award className="h-5 w-5" />
+          {/* Rank & RP Card (overflow-safe) */}
+          <div className="[@media(max-height:460px)]:hidden flex items-center gap-2.5 rounded-xl border border-amber-400/35 bg-[#061425]/86 px-3.5 py-2.5 backdrop-blur-md">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/50 bg-amber-500/15 text-[#FFB341] shadow-[0_0_14px_rgba(255,179,65,0.28)]">
+              <Award className="h-4 w-4" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between text-xs gap-2">
-                <div>
-                  <div className="text-[9px] font-bold tracking-[0.2em] text-slate-400 uppercase">RANK</div>
-                  <div className="font-heading text-xs font-black tracking-wider text-white truncate">{rankTitle}</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[9px] font-bold tracking-[0.18em] text-slate-400 uppercase">RANK</div>
+                  <div className="font-heading text-[11px] font-black tracking-wide text-white truncate">{rankTitle}</div>
                 </div>
-                <div className="text-right font-mono text-[10px] font-bold text-[#FFB341] whitespace-nowrap">
-                  {lobbyState.rankPoints.toLocaleString()} / {nextRpFloor.toLocaleString()} RP
+                <div className="shrink-0 text-right font-mono text-[10px] font-bold text-[#FFB341] tabular-nums">
+                  {lobbyState.rankPoints.toLocaleString()}/{nextRpFloor.toLocaleString()}
                 </div>
               </div>
               <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -421,6 +433,26 @@ export const HangarPage: React.FC = () => {
                 />
               </div>
             </div>
+          </div>
+
+          {/* COD Warzone-Style Quick Playlist Pills */}
+          <div className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#050e1c]/88 p-1.5 text-[9px] font-black uppercase">
+            {[
+              { id: 'multiplayer' as LobbyCategoryId, label: 'MP' },
+              { id: 'battle-royale' as LobbyCategoryId, label: 'BR 32' },
+              { id: 'special' as LobbyCategoryId, label: 'SPECIAL' },
+              { id: 'ranked' as LobbyCategoryId, label: 'RANKED' },
+              { id: 'training' as LobbyCategoryId, label: 'TRAIN' },
+            ].map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => openPlaylist(pill.id)}
+                className="flex-1 rounded-lg border border-white/10 bg-[#081729] px-1.5 py-1.5 text-slate-200 transition hover:border-[#FFB83D] hover:text-[#FFE49A]"
+              >
+                {pill.label}
+              </button>
+            ))}
           </div>
 
           {/* Selected Mission Card with Cinematic Sunset Runway Artwork + Solo / Duo / Squad */}
@@ -435,9 +467,13 @@ export const HangarPage: React.FC = () => {
             <div className="relative z-10">
               <div className="flex items-center justify-between text-[9px] lg:text-[10px] font-bold tracking-widest text-[#55E6FF] uppercase">
                 <span>// SELECTED MISSION</span>
-                <Link to="/missions" className="text-amber-300 hover:underline">
+                <button
+                  type="button"
+                  onClick={() => openPlaylist('multiplayer')}
+                  className="text-amber-300 hover:underline font-bold"
+                >
                   Change Mode
-                </Link>
+                </button>
               </div>
               <div className="mt-0.5 flex items-center justify-between gap-2">
                 <div className="font-heading text-xs lg:text-sm font-black text-white">
@@ -549,6 +585,11 @@ export const HangarPage: React.FC = () => {
 
       {/* Modals for Store, Events, Inventory, Clan, Mail, Friends, Notifications */}
       <LobbyModals activeModal={activeModal} onClose={() => setActiveModal(null)} />
+      <LobbyModeBrowserModal
+        open={modeBrowserOpen}
+        initialCategory={modeBrowserCat}
+        onClose={() => setModeBrowserOpen(false)}
+      />
     </div>
   );
 };

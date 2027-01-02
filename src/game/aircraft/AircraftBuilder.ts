@@ -5,6 +5,7 @@ import { DecalManager } from '../customization/DecalManager';
 import type { AircraftCustomizationConfig } from '../customization/types';
 import { EngineExhaust } from '../effects/EngineExhaust';
 import { ShockCone } from '../effects/ShockCone';
+import { getAircraftDetailPbrSet } from '../../world/PbrTextureLibrary';
 import type { LiveryId } from '../../types/game';
 import {
   AIRCRAFT_BY_ID,
@@ -13,170 +14,6 @@ import {
   type AircraftCatalogEntry,
 } from './AircraftRegistry';
 import { LandingGearSystem } from './LandingGearSystem';
-
-function createFuselageTextures(): {
-  albedo: THREE.CanvasTexture;
-  normal: THREE.CanvasTexture;
-  roughness: THREE.CanvasTexture;
-} {
-  const size = 1024;
-  const cAlb = document.createElement('canvas');
-  cAlb.width = size;
-  cAlb.height = size;
-  const ctxA = cAlb.getContext('2d')!;
-  ctxA.fillStyle = '#dde4ec';
-  ctxA.fillRect(0, 0, size, size);
-
-  // Subtle alternating machined alloy panel tonal variation
-  for (let y = 0; y < size; y += 128) {
-    for (let x = 0; x < size; x += 128) {
-      const tone = 216 + (((x / 128) * 7 + (y / 128) * 13) % 18);
-      ctxA.fillStyle = `rgb(${tone}, ${tone + 4}, ${tone + 10})`;
-      ctxA.fillRect(x, y, 128, 128);
-    }
-  }
-
-  // Fine brushed directional aluminum micro-grain
-  ctxA.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-  ctxA.lineWidth = 1;
-  for (let y = 0; y < size; y += 6) {
-    ctxA.beginPath();
-    ctxA.moveTo(0, y);
-    ctxA.lineTo(size, y);
-    ctxA.stroke();
-  }
-
-  // Crisp recessed aircraft panel seams (major & sub-panels)
-  ctxA.strokeStyle = 'rgba(14, 24, 38, 0.36)';
-  ctxA.lineWidth = 2.5;
-  for (let p = 128; p < size; p += 128) {
-    ctxA.beginPath();
-    ctxA.moveTo(0, p);
-    ctxA.lineTo(size, p);
-    ctxA.stroke();
-    ctxA.beginPath();
-    ctxA.moveTo(p, 0);
-    ctxA.lineTo(p, size);
-    ctxA.stroke();
-  }
-  ctxA.strokeStyle = 'rgba(18, 30, 48, 0.20)';
-  ctxA.lineWidth = 1.5;
-  for (let p = 64; p < size; p += 128) {
-    ctxA.beginPath();
-    ctxA.moveTo(0, p);
-    ctxA.lineTo(size, p);
-    ctxA.stroke();
-    ctxA.beginPath();
-    ctxA.moveTo(p, 0);
-    ctxA.lineTo(p, size);
-    ctxA.stroke();
-  }
-
-  // Double-row precision micro-rivet lines along structural seams
-  ctxA.fillStyle = 'rgba(20, 32, 48, 0.34)';
-  for (let y = 128; y < size; y += 128) {
-    for (let x = 10; x < size; x += 18) {
-      ctxA.fillRect(x, y - 8, 2.5, 2.5);
-      ctxA.fillRect(x, y + 6, 2.5, 2.5);
-    }
-  }
-  for (let x = 128; x < size; x += 128) {
-    for (let y = 10; y < size; y += 18) {
-      ctxA.fillRect(x - 8, y, 2.5, 2.5);
-      ctxA.fillRect(x + 6, y, 2.5, 2.5);
-    }
-  }
-
-  // Detailed avionics access hatches & corner fasteners
-  const hatches = [
-    [156, 152, 86, 64],
-    [544, 412, 96, 72],
-    [288, 676, 82, 58],
-    [796, 168, 72, 52],
-  ];
-  ctxA.strokeStyle = 'rgba(22, 36, 54, 0.44)';
-  ctxA.lineWidth = 2;
-  for (const [hx, hy, hw, hh] of hatches) {
-    ctxA.strokeRect(hx, hy, hw, hh);
-    ctxA.fillStyle = 'rgba(22, 36, 54, 0.45)';
-    ctxA.fillRect(hx + 5, hy + 5, 3, 3);
-    ctxA.fillRect(hx + hw - 8, hy + 5, 3, 3);
-    ctxA.fillRect(hx + 5, hy + hh - 8, 3, 3);
-    ctxA.fillRect(hx + hw - 8, hy + hh - 8, 3, 3);
-  }
-  // Restrained aviation maintenance stencils
-  ctxA.fillStyle = 'rgba(218, 92, 28, 0.48)';
-  ctxA.fillRect(190, 226, 24, 5);
-  ctxA.fillRect(720, 580, 24, 5);
-  ctxA.fillStyle = 'rgba(18, 32, 48, 0.36)';
-  ctxA.fillRect(558, 496, 36, 4);
-
-  const cNorm = document.createElement('canvas');
-  cNorm.width = size;
-  cNorm.height = size;
-  const ctxN = cNorm.getContext('2d')!;
-  ctxN.fillStyle = 'rgb(128, 128, 255)';
-  ctxN.fillRect(0, 0, size, size);
-  // Recessed bevel seams in normal map for sharp sun-grazing highlights
-  ctxN.strokeStyle = 'rgb(84, 128, 240)';
-  ctxN.lineWidth = 3.5;
-  for (let p = 128; p < size; p += 128) {
-    ctxN.strokeRect(3, p, size - 6, 122);
-  }
-  ctxN.strokeStyle = 'rgb(168, 128, 242)';
-  ctxN.lineWidth = 1.5;
-  for (let p = 128; p < size; p += 128) {
-    ctxN.beginPath();
-    ctxN.moveTo(0, p + 3);
-    ctxN.lineTo(size, p + 3);
-    ctxN.stroke();
-  }
-  ctxN.strokeStyle = 'rgb(88, 128, 240)';
-  ctxN.lineWidth = 2.5;
-  for (const [hx, hy, hw, hh] of hatches) {
-    ctxN.strokeRect(hx, hy, hw, hh);
-  }
-
-  const cRough = document.createElement('canvas');
-  cRough.width = size;
-  cRough.height = size;
-  const ctxR = cRough.getContext('2d')!;
-  ctxR.fillStyle = 'rgb(90, 90, 90)';
-  ctxR.fillRect(0, 0, size, size);
-  for (let y = 0; y < size; y += 128) {
-    for (let x = 0; x < size; x += 128) {
-      const shade = 74 + ((x * 7 + y * 13) % 48);
-      ctxR.fillStyle = `rgb(${shade},${shade},${shade})`;
-      ctxR.fillRect(x + 4, y + 4, 120, 120);
-    }
-  }
-  // Restrained micro-scratches along leading seam lines
-  ctxR.strokeStyle = 'rgba(195, 195, 195, 0.28)';
-  ctxR.lineWidth = 1.5;
-  for (let i = 0; i < 28; i += 1) {
-    const sx = (i * 113) % (size - 60);
-    const sy = (i * 197) % (size - 30);
-    ctxR.beginPath();
-    ctxR.moveTo(sx, sy);
-    ctxR.lineTo(sx + 16, sy + 2);
-    ctxR.stroke();
-  }
-
-  const albedo = new THREE.CanvasTexture(cAlb);
-  albedo.colorSpace = THREE.SRGBColorSpace;
-  albedo.wrapS = albedo.wrapT = THREE.RepeatWrapping;
-  albedo.repeat.set(2, 2);
-
-  const normal = new THREE.CanvasTexture(cNorm);
-  normal.wrapS = normal.wrapT = THREE.RepeatWrapping;
-  normal.repeat.set(2, 2);
-
-  const roughness = new THREE.CanvasTexture(cRough);
-  roughness.wrapS = roughness.wrapT = THREE.RepeatWrapping;
-  roughness.repeat.set(2, 2);
-
-  return { albedo, normal, roughness };
-}
 
 /**
  * Unified runtime aircraft controller supporting all 38 international airframe archetypes
@@ -242,20 +79,21 @@ export class ProceduralAircraft {
     this.spec = AIRCRAFT_BY_ID[aircraftId] ?? WORLD_AIRCRAFT[0];
     const shape = this.spec.shape;
 
-    const { albedo, normal, roughness } = createFuselageTextures();
-    this.textures.push(albedo, normal, roughness);
+    const pbrSet = getAircraftDetailPbrSet(1024, 8);
+    const { map: albedo, normalMap: normal, roughnessMap: roughness, metalnessMap } = pbrSet;
 
     this.hullMat = new THREE.MeshPhysicalMaterial({
       color: isWingman ? 0x8b99ab : 0x9aa6b4,
       map: albedo,
       normalMap: normal,
-      normalScale: new THREE.Vector2(0.45, 0.45),
+      normalScale: new THREE.Vector2(0.62, 0.62),
       roughnessMap: roughness,
-      metalness: 0.62,
-      roughness: 0.36,
-      clearcoat: 0.42,
-      clearcoatRoughness: 0.22,
-      envMapIntensity: 0.78,
+      metalnessMap,
+      metalness: 0.72,
+      roughness: 0.34,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.2,
+      envMapIntensity: 0.88,
     });
     this.wingMat = this.hullMat.clone();
     this.trimMat = new THREE.MeshStandardMaterial({ color: 0x3b4758, metalness: 0.7, roughness: 0.35 });
@@ -832,7 +670,11 @@ export class ProceduralAircraft {
     this.airbrakeFlap.rotation.x = this.currentAirbrake;
 
     const nozzleScale = 0.86 + throttle * 0.14 + abLevel * 0.24;
-    for (const r of this.nozzleRings) r.scale.set(nozzleScale, nozzleScale, 1);
+    const vectorPitch = THREE.MathUtils.clamp(pitchInput * 0.16, -0.18, 0.18);
+    for (const r of this.nozzleRings) {
+      r.scale.set(nozzleScale, nozzleScale, 1);
+      r.rotation.x = vectorPitch;
+    }
     this.nozzleMat.emissive.setHex(abLevel > 0.25 ? 0xff9a3c : 0x38bdf8);
     this.nozzleMat.emissiveIntensity = (0.15 + throttle * 0.7 + abLevel * 1.4) * Math.max(0.15, this.cockpitPower);
 

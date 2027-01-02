@@ -34,9 +34,9 @@ export class VolumetricClouds {
 
   constructor() {
     const rng = createSeededRandom(42);
-    const count = 320;
+    const count = 260;
 
-    const geo = new THREE.IcosahedronGeometry(1, 2);
+    const geo = new THREE.IcosahedronGeometry(1, 1);
     this.material = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -110,9 +110,10 @@ export class VolumetricClouds {
           float rim = abs(dot(N, V));
           float edgeSoft = pow(max(0.0001, rim), mix(1.4, 3.1, uVolumetric));
 
+          float dist = length(vWorldPos - cameraPosition);
           float n1 = noise(vLocalPos * 2.3 + vec3(uTime * 0.025, 0.0, uTime * 0.014));
           float n2 = noise(vLocalPos * 5.2 - vec3(uTime * 0.042, 0.0, uTime * 0.018));
-          float n3 = noise(vLocalPos * 10.4 + vec3(0.0, uTime * 0.018, 0.0));
+          float n3 = dist < 9500.0 ? noise(vLocalPos * 10.4 + vec3(0.0, uTime * 0.018, 0.0)) : n2;
           float wisp = n1 * 0.52 + n2 * 0.32 + n3 * 0.16;
           float eroded = smoothstep(0.24, 0.88, wisp * 0.78 + rim * 0.54);
           float density = edgeSoft * mix(0.58, eroded, uVolumetric);
@@ -123,12 +124,11 @@ export class VolumetricClouds {
 
           float sunLight = clamp(dot(N, sunD) * 0.52 + 0.54, 0.0, 1.0);
           float heightGrad = clamp(vLocalPos.y * 0.5 + 0.5, 0.0, 1.0);
-          vec3 brightTop = mix(vec3(0.96, 0.98, 1.0), uSunColor, 0.42);
+          vec3 brightTop = mix(uAmbientColor * 1.25, uSunColor * 1.08, 0.72);
           vec3 coolBase = mix(uAmbientColor * 0.62, vec3(0.20, 0.30, 0.46), 0.56);
           vec3 litColor = mix(coolBase, brightTop, sunLight * 0.55 + heightGrad * 0.45);
           litColor += uSunColor * silverLining;
 
-          float dist = length(vWorldPos - cameraPosition);
           float distFade = 1.0 - smoothstep(19000.0, 42000.0, dist);
           float nearFade = smoothstep(65.0, 260.0, length(cameraPosition - vWorldPos));
 

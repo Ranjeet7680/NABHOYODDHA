@@ -43,7 +43,7 @@ export class ChunkTerrainStreamer {
   }
 
   private buildChunkGeometry(cx: number, cz: number, lod: 'high' | 'low'): THREE.BufferGeometry {
-    const segs = lod === 'high' ? 32 : 14;
+    const segs = lod === 'high' ? 36 : 16;
     const x0 = cx * CHUNK_SIZE_M;
     const z0 = cz * CHUNK_SIZE_M;
     const geo = new THREE.PlaneGeometry(CHUNK_SIZE_M, CHUNK_SIZE_M, segs, segs);
@@ -80,10 +80,10 @@ export class ChunkTerrainStreamer {
         cTmp.copy(cDesert).lerp(cRock, THREE.MathUtils.clamp((h - 140) / 360, 0, 0.75) * macro);
       } else if (h < 240) {
         cTmp.copy(cMeadow).lerp(cForest, THREE.MathUtils.clamp((h - 35) / 205, 0, 1));
-      } else if (h < 820) {
-        cTmp.copy(cForest).lerp(cRock, THREE.MathUtils.clamp((h - 240) / 380, 0, 1));
+      } else if (h < 1080) {
+        cTmp.copy(cForest).lerp(cRock, THREE.MathUtils.clamp((h - 240) / 460, 0, 1));
       } else {
-        cTmp.copy(cRock).lerp(cSnow, THREE.MathUtils.clamp((h - 820) / 280, 0, 1));
+        cTmp.copy(cRock).lerp(cSnow, THREE.MathUtils.clamp((h - 1080) / 360, 0, 1));
       }
 
       colors[i * 3] = cTmp.r;

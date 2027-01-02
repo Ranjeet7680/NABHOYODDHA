@@ -347,13 +347,40 @@ export function getRankByRp(rp: number): RankTier {
   return current;
 }
 
-export type CombatModeId = 'tdm' | 'duel' | 'raksha' | 'jivana' | 'training' | 'testing';
+export type CombatModeId =
+  | 'tdm'
+  | 'domination'
+  | 'snd'
+  | 'ffa'
+  | 'hardpoint'
+  | 'ctf'
+  | 'gun-game'
+  | 'last-squadron'
+  | 'battle-royale'
+  | 'base-assault'
+  | 'vip-escort'
+  | 'air-racing'
+  | 'jivana'
+  | 'boss-battle'
+  | 'duel'
+  | 'wingman-2v2'
+  | 'squadron-4v4'
+  | 'warfare-8v8'
+  | 'raksha'
+  | 'training'
+  | 'testing';
+
+export type LobbyCategoryId = 'multiplayer' | 'battle-royale' | 'special' | 'ranked' | 'training';
 
 export interface CombatModeDef {
   id: CombatModeId;
   name: string;
   sanskrit: string;
   subtitle: string;
+  playersLabel: string;
+  gameplaySummary: string;
+  category: LobbyCategoryId;
+  priorityFeatured?: boolean;
   teamSize: number;
   defaultDurationSec: number;
   defaultVictoryScore: number;
@@ -362,59 +389,304 @@ export interface CombatModeDef {
 export const COMBAT_MODES: Record<CombatModeId, CombatModeDef> = {
   tdm: {
     id: 'tdm',
-    name: 'Akasha Yuddha',
-    sanskrit: 'आकाश युद्ध',
-    subtitle: '4 vs 4 Team Deathmatch',
+    name: 'Team Deathmatch',
+    sanskrit: 'आकाश युद्ध · TDM',
+    subtitle: '4v4 Squadron Arena',
+    playersLabel: '4v4',
+    gameplaySummary: 'First team to 40 kills wins.',
+    category: 'multiplayer',
+    priorityFeatured: true,
     teamSize: 4,
     defaultDurationSec: 600,
+    defaultVictoryScore: 40,
+  },
+  domination: {
+    id: 'domination',
+    name: 'Air Domination',
+    sanskrit: 'व्योम वर्चस्व',
+    subtitle: '6v6 Sky Zone Control',
+    playersLabel: '6v6',
+    gameplaySummary: 'Capture & hold A, B, C sky zones.',
+    category: 'multiplayer',
+    priorityFeatured: true,
+    teamSize: 6,
+    defaultDurationSec: 540,
+    defaultVictoryScore: 200,
+  },
+  snd: {
+    id: 'snd',
+    name: 'Search & Destroy',
+    sanskrit: 'अन्वेषण विनाश',
+    subtitle: '5v5 Tactical Strike',
+    playersLabel: '5v5',
+    gameplaySummary: 'Destroy enemy airbase — no respawn.',
+    category: 'multiplayer',
+    teamSize: 5,
+    defaultDurationSec: 300,
+    defaultVictoryScore: 4,
+  },
+  ffa: {
+    id: 'ffa',
+    name: 'Free For All',
+    sanskrit: 'सर्वयुद्धम्',
+    subtitle: '8-Pilot Solo Skirmish',
+    playersLabel: '8 Pilots',
+    gameplaySummary: 'Every pilot fights against all others.',
+    category: 'multiplayer',
+    teamSize: 1,
+    defaultDurationSec: 420,
     defaultVictoryScore: 25,
+  },
+  hardpoint: {
+    id: 'hardpoint',
+    name: 'Hardpoint',
+    sanskrit: 'गतिशील क्षेत्र',
+    subtitle: '4v4 Shifting Sky Zone',
+    playersLabel: '4v4',
+    gameplaySummary: 'Control moving tactical airspace zones.',
+    category: 'multiplayer',
+    teamSize: 4,
+    defaultDurationSec: 480,
+    defaultVictoryScore: 150,
+  },
+  ctf: {
+    id: 'ctf',
+    name: 'Capture The Flag',
+    sanskrit: 'ध्वज हरण',
+    subtitle: '5v5 Intel Retrieval',
+    playersLabel: '5v5',
+    gameplaySummary: 'Capture enemy intel core and return to base.',
+    category: 'multiplayer',
+    teamSize: 5,
+    defaultDurationSec: 480,
+    defaultVictoryScore: 5,
+  },
+  'gun-game': {
+    id: 'gun-game',
+    name: 'Gun Game',
+    sanskrit: 'शस्त्र चक्र',
+    subtitle: '8-Pilot Weapon Ladder',
+    playersLabel: '8 Pilots',
+    gameplaySummary: 'Weapon upgrades automatically after each kill.',
+    category: 'multiplayer',
+    teamSize: 1,
+    defaultDurationSec: 420,
+    defaultVictoryScore: 10,
+  },
+  'last-squadron': {
+    id: 'last-squadron',
+    name: 'Last Squadron Standing',
+    sanskrit: 'अन्तिम स्क्वाड्रन',
+    subtitle: '4v4 Single-Life Survival',
+    playersLabel: '4v4',
+    gameplaySummary: 'Single life per pilot — eliminate enemy squad.',
+    category: 'multiplayer',
+    teamSize: 4,
+    defaultDurationSec: 360,
+    defaultVictoryScore: 4,
+  },
+  'battle-royale': {
+    id: 'battle-royale',
+    name: 'Battle Royale',
+    sanskrit: 'महासमर · 32 Jets',
+    subtitle: '32-Jet Shrinking Storm Zone',
+    playersLabel: '32 Jets',
+    gameplaySummary: 'Last surviving jet / squad claims Chola Batora Dinner.',
+    category: 'battle-royale',
+    priorityFeatured: true,
+    teamSize: 1,
+    defaultDurationSec: 600,
+    defaultVictoryScore: 31,
+  },
+  'base-assault': {
+    id: 'base-assault',
+    name: 'Base Assault',
+    sanskrit: 'दुर्ग आक्रमण',
+    subtitle: '8v8 Heavy Siege',
+    playersLabel: '8v8',
+    gameplaySummary: 'Destroy enemy radar, hangars & command center.',
+    category: 'special',
+    priorityFeatured: true,
+    teamSize: 8,
+    defaultDurationSec: 540,
+    defaultVictoryScore: 6,
+  },
+  'vip-escort': {
+    id: 'vip-escort',
+    name: 'VIP Escort',
+    sanskrit: 'राजदूत रक्षा',
+    subtitle: '6v6 Command Convoy',
+    playersLabel: '6v6',
+    gameplaySummary: 'Protect or intercept presidential transport aircraft.',
+    category: 'special',
+    teamSize: 6,
+    defaultDurationSec: 420,
+    defaultVictoryScore: 10,
+  },
+  'air-racing': {
+    id: 'air-racing',
+    name: 'Air Racing',
+    sanskrit: 'वेग स्पर्धा',
+    subtitle: '8-Pilot Checkpoint Sprint',
+    playersLabel: '8 Pilots',
+    gameplaySummary: 'High-speed aerial checkpoint racing with slipstreams.',
+    category: 'special',
+    teamSize: 1,
+    defaultDurationSec: 360,
+    defaultVictoryScore: 10,
+  },
+  jivana: {
+    id: 'jivana',
+    name: 'Survival Waves',
+    sanskrit: 'जीवन · Survival',
+    subtitle: '1–4 Co-op Escalating Waves',
+    playersLabel: '1–4 Co-op',
+    gameplaySummary: 'Survive intensifying AI fighter & drone waves.',
+    category: 'special',
+    teamSize: 2,
+    defaultDurationSec: 480,
+    defaultVictoryScore: 20,
+  },
+  'boss-battle': {
+    id: 'boss-battle',
+    name: 'Boss Battle',
+    sanskrit: 'कालासुर संहार',
+    subtitle: '4-Player Flagship Raid',
+    playersLabel: '4 Players',
+    gameplaySummary: 'Squad up to defeat the massive Black Vortex Leviathan.',
+    category: 'special',
+    teamSize: 4,
+    defaultDurationSec: 480,
+    defaultVictoryScore: 1,
   },
   duel: {
     id: 'duel',
-    name: 'Eka Yuddha',
-    sanskrit: 'एक युद्ध',
-    subtitle: '1 vs 1 Aerial Duel',
+    name: '1v1 Dogfight',
+    sanskrit: 'एक युद्ध · Bo5',
+    subtitle: 'Best of 5 Pure Aerial Combat',
+    playersLabel: '1v1',
+    gameplaySummary: 'Pure 1v1 aerial dogfight — first to 3 round wins (Bo5).',
+    category: 'ranked',
+    priorityFeatured: true,
     teamSize: 1,
-    defaultDurationSec: 300,
-    defaultVictoryScore: 7,
+    defaultDurationSec: 360,
+    defaultVictoryScore: 3,
+  },
+  'wingman-2v2': {
+    id: 'wingman-2v2',
+    name: '2v2 Wingman',
+    sanskrit: 'द्वि-वीर रैंक',
+    subtitle: 'Ranked Pair Skirmish',
+    playersLabel: '2v2',
+    gameplaySummary: 'Coordinated wingman pair dogfight for RP.',
+    category: 'ranked',
+    teamSize: 2,
+    defaultDurationSec: 420,
+    defaultVictoryScore: 15,
+  },
+  'squadron-4v4': {
+    id: 'squadron-4v4',
+    name: '4v4 Squadron',
+    sanskrit: 'चतुर्वीर रैंक',
+    subtitle: 'Ranked Tactical Squadron',
+    playersLabel: '4v4',
+    gameplaySummary: 'Competitive 4v4 squadron engagement for RP.',
+    category: 'ranked',
+    teamSize: 4,
+    defaultDurationSec: 540,
+    defaultVictoryScore: 30,
+  },
+  'warfare-8v8': {
+    id: 'warfare-8v8',
+    name: '8v8 Air Warfare',
+    sanskrit: 'महायुद्ध रैंक',
+    subtitle: 'Ranked Full-Scale Warfare',
+    playersLabel: '8v8',
+    gameplaySummary: 'Massive 8v8 ranked aerial battle.',
+    category: 'ranked',
+    teamSize: 8,
+    defaultDurationSec: 600,
+    defaultVictoryScore: 50,
   },
   raksha: {
     id: 'raksha',
-    name: 'Raksha',
+    name: 'Raksha Defense',
     sanskrit: 'रक्षा',
-    subtitle: 'Defense Challenge',
+    subtitle: 'Airbase Defense Challenge',
+    playersLabel: '2v4',
+    gameplaySummary: 'Defend friendly Surya hangars against raid waves.',
+    category: 'special',
     teamSize: 2,
     defaultDurationSec: 360,
     defaultVictoryScore: 15,
   },
-  jivana: {
-    id: 'jivana',
-    name: 'Jivana',
-    sanskrit: 'जीवन',
-    subtitle: 'Survival Mode',
-    teamSize: 1,
-    defaultDurationSec: 420,
-    defaultVictoryScore: 20,
-  },
   training: {
     id: 'training',
-    name: 'Abhyasa',
+    name: 'Target Practice',
     sanskrit: 'अभ्यासः',
-    subtitle: 'Combat Training Range',
+    subtitle: 'Combat Gunnery Range',
+    playersLabel: 'Training',
+    gameplaySummary: 'Sharpen 30mm & Astra precision on live targets.',
+    category: 'training',
     teamSize: 1,
     defaultDurationSec: 300,
     defaultVictoryScore: 12,
   },
   testing: {
     id: 'testing',
-    name: 'Vimana Pariksha',
+    name: 'AI Bot Practice',
     sanskrit: 'विमान परीक्षा',
-    subtitle: 'Aircraft & Weapon Proving Ground',
+    subtitle: 'Live AI Bot & Weapon Sim',
+    playersLabel: 'Training',
+    gameplaySummary: 'Test airframes and Astra loadouts against adaptive bots.',
+    category: 'training',
     teamSize: 1,
     defaultDurationSec: 300,
     defaultVictoryScore: 10,
   },
 };
+
+export interface LobbyCategoryGroup {
+  id: LobbyCategoryId;
+  label: string;
+  tagline: string;
+  combatModes: CombatModeId[];
+  flightModes?: ('free-flight' | 'canyon-run' | 'time-trial' | 'stunt-mode' | 'formation-flight' | 'graphics-evolution' | 'cinematic-mode')[];
+}
+
+export const LOBBY_MODE_CATEGORIES: LobbyCategoryGroup[] = [
+  {
+    id: 'multiplayer',
+    label: 'MULTIPLAYER',
+    tagline: 'Team Deathmatch, Air Domination, Search & Destroy, FFA & Hardpoint',
+    combatModes: ['tdm', 'domination', 'snd', 'ffa', 'hardpoint', 'ctf', 'gun-game', 'last-squadron'],
+  },
+  {
+    id: 'battle-royale',
+    label: 'BATTLE ROYALE',
+    tagline: '32 Jets · Shrinking Storm Circle · Solo / Duo / Squad',
+    combatModes: ['battle-royale'],
+  },
+  {
+    id: 'special',
+    label: 'SPECIAL MODES',
+    tagline: 'Base Assault, VIP Escort, Air Racing, Survival Waves & Boss Raid',
+    combatModes: ['base-assault', 'vip-escort', 'air-racing', 'jivana', 'boss-battle', 'raksha'],
+  },
+  {
+    id: 'ranked',
+    label: 'RANKED',
+    tagline: '1v1 Dogfight Bo5, 2v2 Wingman, 4v4 Squadron & 8v8 Air Warfare',
+    combatModes: ['duel', 'wingman-2v2', 'squadron-4v4', 'warfare-8v8'],
+  },
+  {
+    id: 'training',
+    label: 'TRAINING & CAMPAIGN',
+    tagline: 'Free Flight, Target Practice, Landing & Coastal Circuits',
+    combatModes: ['training', 'testing'],
+    flightModes: ['free-flight', 'canyon-run', 'time-trial', 'stunt-mode', 'formation-flight', 'graphics-evolution', 'cinematic-mode'],
+  },
+];
 
 export type ArenaMapId = 'nila-coast' | 'hima-shikhara' | 'maru-bhoomi' | 'megha-loka' | 'vajra-nagari' | 'agni-dweep';
 

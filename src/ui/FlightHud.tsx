@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Camera,
+  CheckCircle2,
   Compass as CompassIcon,
   Eye,
   EyeOff,
@@ -46,6 +47,7 @@ interface FlightHudProps {
   onToggleFullscreen?: () => void;
   onEnterPhotoMode?: () => void;
   onEnterReplay?: () => void;
+  onFinishFlight?: () => void;
 }
 
 const formatClock = (sec: number): string => {
@@ -73,6 +75,7 @@ export const FlightHud: React.FC<FlightHudProps> = ({
   onToggleFullscreen,
   onEnterPhotoMode,
   onEnterReplay,
+  onFinishFlight,
 }) => {
   const [actionsOpen, setActionsOpen] = useState(false);
 
@@ -130,6 +133,24 @@ export const FlightHud: React.FC<FlightHudProps> = ({
         />
       )}
 
+      {/* 3D->2D Target Lock Diamond on Patrolling Drones */}
+      {snap.started && !snap.photoMode.active && snap.lockedTarget && snap.lockedTarget.onScreen && (
+        <div
+          className="pointer-events-none fixed z-25 -translate-x-1/2 -translate-y-1/2"
+          style={{
+            left: `${snap.lockedTarget.xPct}%`,
+            top: `${snap.lockedTarget.yPct}%`,
+          }}
+        >
+          <div className="relative flex flex-col items-center">
+            <div className="h-9 w-9 rotate-45 border-2 border-[#FF4141] shadow-[0_0_14px_rgba(255,65,65,0.65)]" />
+            <div className="mt-2 whitespace-nowrap rounded border border-[#FF4141]/70 bg-[#08131F]/80 px-1.5 py-0.5 font-hud text-[9px] font-bold tracking-wider text-[#FFB83D]">
+              LOCK · {snap.lockedTarget.name} · {snap.lockedTarget.distanceM}m
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Center Minimal Targeting Reticle, Horizon & Flight Path Vector */}
       {snap.started && !snap.photoMode.active && (hudSettings?.artificialHorizon ?? true) && (
         <ArtificialHorizon
@@ -175,6 +196,16 @@ export const FlightHud: React.FC<FlightHudProps> = ({
                   {String(snap.totalGates).padStart(2, '0')}
                 </span>
               </div>
+
+              {snap.combatScore > 0 && (
+                <div
+                  className="flex items-center gap-1 rounded-lg border border-[#FFB83D]/45 px-2 py-1 font-hud text-[10px] font-extrabold tracking-wider text-[#FFB83D] backdrop-blur-[3px]"
+                  style={{ backgroundColor: 'rgba(8, 19, 31, 0.45)' }}
+                >
+                  <span>{snap.combatScore}</span>
+                  {snap.combatCombo > 1 && <span className="text-[#42F5A1]">×{snap.combatCombo}</span>}
+                </div>
+              )}
 
               {snap.basicPreview && (
                 <span className="rounded border border-[#FFB83D]/60 bg-amber-500/20 px-1.5 py-0.5 font-hud text-[10px] font-bold text-[#FFB83D]">
@@ -373,6 +404,18 @@ export const FlightHud: React.FC<FlightHudProps> = ({
                     className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left font-bold hover:bg-white/10"
                   >
                     <Settings className="h-3.5 w-3.5 text-[#F1F6FA]" /> Settings
+                  </button>
+                )}
+                {onFinishFlight && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActionsOpen(false);
+                      onFinishFlight();
+                    }}
+                    className="flex items-center gap-2 rounded-lg border border-[#42F5A1]/40 bg-[#42F5A1]/15 px-2.5 py-1.5 text-left font-bold text-[#42F5A1] hover:bg-[#42F5A1]/25"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Complete &amp; Save Flight
                   </button>
                 )}
               </div>

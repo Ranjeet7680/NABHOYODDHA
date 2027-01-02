@@ -548,6 +548,8 @@ export function createDefaultSettings(): FullSettings {
       cloudShadows: true,
       cloudRenderDistance: 42000,
       terrainDetail: 'ridged',
+      terrainQuality: 'high',
+      terrainDetailDistance: 2400,
       vegetationDensity: 0.85,
       drawDistance: 45000,
       particleEffects: true,

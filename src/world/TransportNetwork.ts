@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WORLD_ROADS, type RoadSegmentDef } from '../data/worldData';
 import { getRoadAsphaltPbrSet } from './PbrTextureLibrary';
 import { sampleTerrainHeight } from './TerrainHeight';
@@ -56,11 +57,17 @@ export class TransportNetwork {
           const z0 = az + (bz - az) * t0;
           const x1 = ax + (bx - ax) * t1;
           const z1 = az + (bz - az) * t1;
-          const y0 = Math.max(3, sampleTerrainHeight(x0, z0, true)) + 1.5;
-          const y1 = Math.max(3, sampleTerrainHeight(x1, z1, true)) + 1.5;
+          const h0 = sampleTerrainHeight(x0, z0, true);
+          const h1 = sampleTerrainHeight(x1, z1, true);
           const mx = (x0 + x1) * 0.5;
-          const my = (y0 + y1) * 0.5;
           const mz = (z0 + z1) * 0.5;
+          const hm = sampleTerrainHeight(mx, mz, true);
+          // Skip segments that cut across open ocean bay or conflict directly with airport runways
+          if (Math.min(h0, h1, hm) < -2.5) continue;
+          if (Math.hypot(mx - 11200, mz - 35680) < 1150) continue; // Keep Vayu Field runways clear
+          const y0 = Math.max(2.0, h0) + 1.1;
+          const y1 = Math.max(2.0, h1) + 1.1;
+          const my = (y0 + y1) * 0.5;
           const dx = x1 - x0;
           const dz = z1 - z0;
           const horiz = Math.hypot(dx, dz) || 1;
@@ -153,8 +160,20 @@ export class TransportNetwork {
     });
     this.shipMat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.2 });
 
+    // Sculpted 3D Vehicle geometry (chassis + tapered greenhouse cabin + wheel fenders)
+    const vHull = new THREE.BoxGeometry(1.0, 0.44, 1.0);
+    vHull.translate(0, -0.1, 0);
+    const vCabin = new THREE.BoxGeometry(0.84, 0.36, 0.52);
+    vCabin.translate(0, 0.28, -0.04);
+    const vHood = new THREE.BoxGeometry(0.92, 0.18, 0.28);
+    vHood.translate(0, 0.12, 0.32);
+    const vehicleGeo = mergeGeometries([vHull, vCabin, vHood]) ?? new THREE.BoxGeometry(1, 1, 1);
+    vHull.dispose();
+    vCabin.dispose();
+    vHood.dispose();
+
     this.vehicleMesh = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(1, 1, 1),
+      vehicleGeo,
       this.vehicleMat,
       Math.max(1, vehicles.length),
     );

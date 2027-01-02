@@ -1,14 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Play, Sparkles, Star, Trophy } from 'lucide-react';
+import { Crosshair, Play, Sparkles, Star, Swords, Trophy } from 'lucide-react';
+import { LobbyModeBrowserModal } from '../../components/lobby/LobbyModeBrowserModal';
 import { TopNavBar } from '../../components/layout/TopNavBar';
 import { MISSION_BRIEFINGS } from '../../data/gameCatalog';
 import { GAME_MODES } from '../../data/worldData';
+import { COMBAT_MODES, type CombatModeId } from '../../game/combat/CombatCatalog';
 import { useGameStore } from '../../store/useGameStore';
+
+const PRIORITY_COMBAT_IDS: CombatModeId[] = [
+  'tdm',
+  'domination',
+  'base-assault',
+  'duel',
+  'battle-royale',
+];
 
 export const MissionsPage: React.FC = () => {
   const navigate = useNavigate();
   const { progress, selectedMission, setSelectedMission } = useGameStore();
+  const [browserOpen, setBrowserOpen] = useState(false);
 
   return (
     <div className="scrollable-page min-h-[100dvh] bg-[#040810] text-white">
@@ -16,13 +27,63 @@ export const MissionsPage: React.FC = () => {
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-xs font-bold tracking-[0.2em] text-cyan-300 uppercase">Seven Ways to Fly</div>
+            <div className="text-xs font-bold tracking-[0.2em] text-cyan-300 uppercase">Warzone Operations &amp; Coastal Missions</div>
             <h1 className="font-heading text-2xl sm:text-3xl font-black text-white">Select Mission</h1>
           </div>
-          <Link to="/world-map" className="min-h-[44px] flex items-center rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-4 text-xs font-bold text-cyan-200">
-            Open Interactive World Map →
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setBrowserOpen(true)}
+              className="ny-btn-gold min-h-[44px] flex items-center gap-1.5 rounded-xl px-4 text-xs font-black text-[#071321]"
+            >
+              <Swords className="h-4 w-4" /> All 15 Combat &amp; BR Modes
+            </button>
+            <Link to="/world-map" className="min-h-[44px] flex items-center rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-4 text-xs font-bold text-cyan-200">
+              Open Interactive World Map →
+            </Link>
+          </div>
         </div>
+
+        {/* Priority Combat Modes Quick-Launch Strip */}
+        <section className="rounded-2xl border border-[#FFB83D]/35 bg-[#071426]/85 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-black tracking-[0.2em] text-[#FFB83D] uppercase">
+              PRIORITY MULTIPLAYER &amp; BATTLE ROYALE
+            </div>
+            <button
+              type="button"
+              onClick={() => setBrowserOpen(true)}
+              className="text-xs font-bold text-[#42E8FF] hover:underline"
+            >
+              View All 15+ Modes →
+            </button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {PRIORITY_COMBAT_IDS.map((cid) => {
+              const def = COMBAT_MODES[cid];
+              return (
+                <button
+                  key={cid}
+                  type="button"
+                  onClick={() => navigate(`/tdm?mode=${cid}`)}
+                  className="flex flex-col justify-between rounded-xl border border-white/12 bg-[#040c17] p-3 text-left transition hover:border-[#FFB83D]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] font-bold">
+                      <span className="text-[#42E8FF]">{def.playersLabel}</span>
+                      <Crosshair className="h-3.5 w-3.5 text-[#FFB83D]" />
+                    </div>
+                    <div className="font-heading mt-1 text-sm font-black text-white">{def.name}</div>
+                    <div className="mt-0.5 text-[11px] text-slate-400">{def.gameplaySummary}</div>
+                  </div>
+                  <div className="mt-2.5 text-[10px] font-black text-[#FFB83D] uppercase">Deploy →</div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <LobbyModeBrowserModal open={browserOpen} onClose={() => setBrowserOpen(false)} />
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {GAME_MODES.map((m, idx) => {

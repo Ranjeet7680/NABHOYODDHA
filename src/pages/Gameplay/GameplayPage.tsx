@@ -125,11 +125,15 @@ export const GameplayPage: React.FC = () => {
     // Free orbit, Right-Mouse Free Look, Optional Mouse Steering, Photo Mode & Wheel Zoom
     let dragging = false;
     let rightFreeLook = false;
+    let downX = 0;
+    let downY = 0;
     let lastX = 0;
     let lastY = 0;
     const onContextMenu = (e: MouseEvent) => e.preventDefault();
     const onDown = (e: PointerEvent) => {
       if (!engine) return;
+      downX = e.clientX;
+      downY = e.clientY;
       if (e.button === 2) {
         rightFreeLook = true;
         engine.input.freeLookActive = true;
@@ -138,6 +142,9 @@ export const GameplayPage: React.FC = () => {
         return;
       }
       if (engine.cameraRig.mode !== 'free-orbit' && !engine.cameraRig.controller.photoOverride.active) {
+        if (e.button === 0 && e.pointerType === 'mouse') {
+          engine.fireWeapon();
+        }
         return;
       }
       dragging = true;
@@ -172,7 +179,11 @@ export const GameplayPage: React.FC = () => {
         engine.cameraRig.addOrbitDrag(dx, dy);
       }
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      const distMoved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (dragging && e.button === 0 && e.pointerType === 'mouse' && distMoved < 5 && engine && !engine.cameraRig.controller.photoOverride.active) {
+        engine.fireWeapon();
+      }
       dragging = false;
       if (rightFreeLook && engine) {
         rightFreeLook = false;
@@ -438,6 +449,7 @@ export const GameplayPage: React.FC = () => {
                   });
                 }
               }}
+              onFinishFlight={() => engine.finishCurrentFlight()}
             />
 
             {!snap.paused && !snap.hudHidden && !snap.photoMode.active && !snap.replay.active && (

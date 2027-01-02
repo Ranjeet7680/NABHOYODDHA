@@ -407,6 +407,62 @@ export const SettingsPage: React.FC = () => {
                     ))}
                   </div>
 
+                  {/* Direct 1K / 2K / 4K Graphic & Texture Tier Selector */}
+                  <div className="rounded-xl border border-[#42E8FF]/35 bg-[#061221]/85 p-3">
+                    <div className="mb-2 flex items-center justify-between text-xs">
+                      <span className="font-heading font-black tracking-wider text-[#42E8FF] uppercase">
+                        GRAPHIC RESOLUTION TIER (1K – 4K)
+                      </span>
+                      <span className="font-mono text-[10px] font-bold text-[#FFB83D]">
+                        {draft.graphics.textureResolutions.aircraft === 'ultra'
+                          ? '4K ULTRA ACTIVE'
+                          : draft.graphics.textureResolutions.aircraft === 'high'
+                            ? '2K HIGH ACTIVE'
+                            : '1K STANDARD ACTIVE'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { id: '1k', label: '1K Standard', tex: 'medium' as TextureResolutionId, scale: 1.0, aniso: 4 as const, qual: 'medium' as const, desc: '1024px PBR · Fast' },
+                          { id: '2k', label: '2K High', tex: 'high' as TextureResolutionId, scale: 1.25, aniso: 8 as const, qual: 'high' as const, desc: '2048px PBR · Balanced' },
+                          { id: '4k', label: '4K Ultra', tex: 'ultra' as TextureResolutionId, scale: 1.5, aniso: 16 as const, qual: 'high' as const, desc: '4096px PBR · Maximum' },
+                        ]
+                      ).map((tier) => {
+                        const active = draft.graphics.textureResolutions.aircraft === tier.tex;
+                        return (
+                          <button
+                            key={tier.id}
+                            type="button"
+                            onClick={() =>
+                              patch('graphics', {
+                                textureQuality: tier.qual,
+                                resolutionScale: tier.scale,
+                                anisotropicLevel: tier.aniso,
+                                textureResolutions: {
+                                  aircraft: tier.tex,
+                                  terrain: tier.tex,
+                                  city: tier.tex,
+                                  ocean: tier.tex,
+                                  clouds: tier.tex,
+                                  effects: tier.tex,
+                                },
+                              })
+                            }
+                            className={`rounded-xl border p-2.5 text-left transition ${
+                              active
+                                ? 'border-[#FFB83D] bg-[#FFB83D]/18 text-[#FFE49A]'
+                                : 'border-white/10 bg-slate-900/70 text-slate-300 hover:border-[#42E8FF]/45'
+                            }`}
+                          >
+                            <div className="font-heading text-xs font-black">{tier.label}</div>
+                            <div className="text-[10px] text-slate-400">{tier.desc}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {isHeavyPreset && (
                     <div className="rounded-xl border border-[#FF8533]/50 bg-[#FF8533]/12 px-3.5 py-2 text-xs text-[#FF8533]">
                       High quality configuration may increase battery usage on mobile devices.
@@ -432,7 +488,79 @@ export const SettingsPage: React.FC = () => {
                       </select>
                     </div>
                     <Slider label="Draw Distance" value={draft.graphics.drawDistance} min={20000} max={55000} step={2500} unit=" m" onChange={(v) => patch('graphics', { drawDistance: v })} />
-                    <Slider label="Vegetation Density" value={draft.graphics.vegetationDensity} min={0} max={1} step={0.1} onChange={(v) => patch('graphics', { vegetationDensity: v })} />
+                    <Slider label="Terrain Detail Distance" value={draft.graphics.terrainDetailDistance ?? 2400} min={800} max={6000} step={200} unit=" m" onChange={(v) => patch('graphics', { terrainDetailDistance: v })} />
+                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">
+                      <div className="font-semibold mb-1.5">Terrain Quality</div>
+                      <select
+                        value={draft.graphics.terrainQuality ?? 'high'}
+                        onChange={(e) => {
+                          const tq = e.target.value as 'low' | 'medium' | 'high' | 'ultra';
+                          patch('graphics', {
+                            terrainQuality: tq,
+                            terrainDetail: tq === 'low' ? 'basic' : 'ridged',
+                          });
+                        }}
+                        className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5"
+                      >
+                        <option value="low">Low (Fast Flat/Smooth)</option>
+                        <option value="medium">Medium (Balanced FBM)</option>
+                        <option value="high">High (Satellite & Ridged)</option>
+                        <option value="ultra">Ultra (Maximum Terrain Detail)</option>
+                      </select>
+                    </div>
+                    <div className="rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">
+                      <div className="font-semibold mb-1.5">Ground Texture Resolution</div>
+                      <select
+                        value={draft.graphics.textureResolutions.terrain}
+                        onChange={(e) => {
+                          const res = e.target.value as TextureResolutionId;
+                          patch('graphics', {
+                            textureResolutions: {
+                              ...draft.graphics.textureResolutions,
+                              terrain: res,
+                              ground: res,
+                            },
+                          });
+                        }}
+                        className="min-h-[40px] w-full rounded-lg border border-white/15 bg-slate-900 px-2.5"
+                      >
+                        <option value="low">512 px (Mobile Fast)</option>
+                        <option value="medium">1024 px (Standard)</option>
+                        <option value="high">2048 px (High)</option>
+                        <option value="ultra">4096 px (Ultra)</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-slate-950/60 p-3 text-xs">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-slate-200">Vegetation Density</span>
+                        <span className="font-mono text-[#FFB83D]">{Math.round(draft.graphics.vegetationDensity * 100)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.25}
+                        max={1}
+                        step={0.05}
+                        value={draft.graphics.vegetationDensity}
+                        onChange={(e) => patch('graphics', { vegetationDensity: Number(e.target.value) })}
+                        className="w-full accent-[#FFB83D]"
+                      />
+                      <div className="grid grid-cols-4 gap-1">
+                        {[0.25, 0.5, 0.75, 1.0].map((v) => (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => patch('graphics', { vegetationDensity: v })}
+                            className={`rounded py-1 font-mono text-[10px] ${
+                              Math.abs(draft.graphics.vegetationDensity - v) < 0.03
+                                ? 'bg-[#FFB83D]/25 text-[#FFE49A] border border-[#FFB83D]/50'
+                                : 'bg-slate-900 text-slate-400 border border-white/10'
+                            }`}
+                          >
+                            {Math.round(v * 100)}%
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <Toggle label="Dynamic Resolution Scaling" checked={draft.graphics.dynamicResolution} onChange={(v) => patch('graphics', { dynamicResolution: v })} />
                     <Toggle label="Anti-Aliasing (FXAA)" checked={draft.graphics.antiAliasing} onChange={(v) => patch('graphics', { antiAliasing: v })} />
                     <Toggle label="Ocean Wave Spectrum" checked={draft.graphics.waterQuality === 'spectrum'} onChange={(v) => patch('graphics', { waterQuality: v ? 'spectrum' : 'basic' })} />
@@ -485,6 +613,7 @@ export const SettingsPage: React.FC = () => {
                     <Toggle label="Heat Distortion" checked={draft.graphics.heatDistortion} onChange={(v) => patch('graphics', { heatDistortion: v })} />
                     <Toggle label="Wingtip Vapor & Shock Cone" checked={draft.graphics.vaporEffects} onChange={(v) => patch('graphics', { vaporEffects: v })} />
                     <Toggle label="Ocean Reflections & Foam" checked={draft.graphics.oceanReflections} onChange={(v) => patch('graphics', { oceanReflections: v, shorelineFoam: v })} />
+                    <Toggle label="Ground Shadows (Aircraft & Terrain)" checked={draft.graphics.shadowQuality !== 'off'} onChange={(v) => patch('graphics', { shadowQuality: v ? 'high' : 'off', contactShadows: v })} />
                     <Toggle label="Cloud Shadows & Night Lights" checked={draft.graphics.cloudShadows} onChange={(v) => patch('graphics', { cloudShadows: v, nightLighting: v })} />
                     <Toggle label="Speed-Based Motion Blur" checked={draft.graphics.motionBlur} onChange={(v) => patch('graphics', { motionBlur: v })} />
                     <Slider label="Motion Blur Strength" value={Math.round(draft.graphics.motionBlurIntensity * 100)} min={0} max={100} step={5} unit="%" onChange={(v) => patch('graphics', { motionBlurIntensity: v / 100 })} />

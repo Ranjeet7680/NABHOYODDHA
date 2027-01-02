@@ -210,6 +210,8 @@ export interface FullSettings {
     cloudShadows: boolean;
     cloudRenderDistance: number;
     terrainDetail: 'basic' | 'ridged';
+    terrainQuality?: 'low' | 'medium' | 'high' | 'ultra';
+    terrainDetailDistance?: number;
     vegetationDensity: number; // 0..1
     drawDistance: number; // 20000..55000
     particleEffects: boolean;
